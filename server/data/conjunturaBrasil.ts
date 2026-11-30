@@ -11,18 +11,19 @@
  * Os indicadores numéricos (Selic, IPCA, dólar, PIB, desemprego, confiança)
  * NÃO ficam aqui: vêm atualizados do Banco Central (services/economic.ts).
  */
-export const CONJUNTURA_ATUALIZADA_EM = "2026-11-23";
+export const CONJUNTURA_ATUALIZADA_EM = "2026-11-29";
 
 export const CONJUNTURA_PADRAO = `ECONOMIA
-- Juros: em 4/11/2026, o Copom manteve a Selic em 13,75% ao ano e interrompeu a sequência de cortes iniciada em janeiro, citando a inflação resistente e os riscos domésticos e externos. O crédito segue caro.
-- Inflação: o IPCA subiu 0,14% em outubro, depois de 0,82% em setembro, e acumula 4,10% no ano e 4,63% em 12 meses, acima do teto da meta (4,5%). Em outubro, alimentação e bebidas subiram 1,04%, e transportes (-0,59%) e habitação (-0,51%) recuaram.
-- Atividade: o PIB cresceu 0,5% no 2º trimestre de 2026 (1,9% em quatro trimestres), puxado pela agropecuária e pela indústria extrativa; o consumo das famílias recuou 0,4% no trimestre.
-- Emprego e renda: a desocupação ficou em 5,2% no 3º trimestre de 2026, a menor para o período desde 2012, com 103,6 milhões de pessoas ocupadas, recorde da série. O rendimento médio de todos os trabalhos foi de R$ 3.762 no trimestre de maio a julho. Desde 2026, a isenção do Imposto de Renda para quem ganha até R$ 5 mil por mês ampliou a renda disponível.
-- Câmbio e mercado: depois do 2º turno (25/10), o dólar subiu de forma contínua: fechou em R$ 5,87 em 18/11, alta de 17,6% desde a eleição e maior valor desde abril de 2025, e a cotação oficial (PTAX) de 23/11 foi de R$ 5,97. O Ibovespa fechou em 167,5 mil pontos em 18/11, abaixo dos 205 mil da véspera da eleição. Dólar mais alto encarece insumos e produtos importados.
+- Juros: em 4/11/2026, o Copom manteve a Selic em 13,75% ao ano e interrompeu a sequência de cortes iniciada em janeiro, citando a inflação resistente e os riscos domésticos e externos. A próxima decisão será em 9/12. O Boletim Focus de 23/11 projeta a Selic em 13,75% no fim de 2026. O crédito segue caro.
+- Inflação: o IPCA subiu 0,14% em outubro e acumula 4,63% em 12 meses, acima do teto da meta (4,5%). A prévia de novembro (IPCA-15) foi de 0,22%, abaixo do esperado, com 4,64% em 12 meses; alimentação e bebidas subiram 1,51%, e transportes caíram 0,71%. O Focus de 23/11 projeta IPCA de 5,15% em 2026.
+- Atividade: o PIB cresceu 0,5% no 2º trimestre de 2026 (1,9% em quatro trimestres); o consumo das famílias recuou 0,4% no trimestre. O Focus de 23/11 projeta crescimento de 1,70% em 2026.
+- Emprego e renda: a desocupação foi de 5,1% no trimestre de agosto a outubro de 2026, igual à menor da série histórica, com 103,7 milhões de pessoas ocupadas, recorde. Desde 2026, a isenção do Imposto de Renda para quem ganha até R$ 5 mil por mês ampliou a renda disponível.
+- Câmbio e mercado: depois do 2º turno (25/10), o dólar subiu até a cotação oficial (PTAX) de R$ 5,97 em 23/11. Na semana seguinte, após a confirmação do novo ministro da Fazenda, caiu cerca de 7%, a maior queda semanal desde 2008, e a PTAX de 27/11 foi de R$ 5,54. O Ibovespa subiu cerca de 6% na semana e fechou perto de 177 mil pontos em 27/11. Dólar mais baixo reduz o custo de insumos e produtos importados.
 
 POLÍTICA E REGULAÇÃO
 - Eleições gerais: no 2º turno presidencial (25/10/2026), Luiz Inácio Lula da Silva (PT) foi reeleito com 51,79% dos votos válidos, contra 48,21% de Flávio Bolsonaro (PL), segundo o TSE.
-- Ajuste fiscal: em 11/11/2026, o governo apresentou ao Congresso um pacote com economia estimada de R$ 50 bilhões a R$ 60 bilhões em 2027: limite de 2% para o crescimento real das despesas federais, redução adicional de 10% nos benefícios fiscais, limite ao uso de créditos tributários para pagar impostos e revisão de supersalários. A meta é superávit primário de 0,5% do PIB em 2027. O projeto está em votação no Congresso, e a incerteza sobre as contas públicas tem pressionado o câmbio e os juros.
-- Reforma tributária: 2026 é o ano de testes da CBS (0,9%) e do IBS (0,1%), compensados nos tributos atuais. Desde 03/08/2026, os campos de CBS e IBS são obrigatórios nas notas fiscais eletrônicas, com novas etapas até janeiro de 2027, inclusive para o Simples Nacional.
+- Equipe econômica: em 26/11, o governo confirmou Luiz Carlos Trabuco, presidente do Conselho de Administração do Bradesco, como ministro da Fazenda a partir de janeiro de 2027.
+- Ajuste fiscal: a lei de ajuste fiscal para 2027, apresentada em 11/11, foi aprovada pelo Congresso e sancionada sem vetos em 24/11. Ela permite limitar a execução de despesas para cumprir a meta de superávit primário de 0,5% do PIB em 2027 e prevê medidas de corte de gastos e de aumento de arrecadação. O Orçamento de 2027 segue em análise no Congresso.
+- Reforma tributária: 2026 é o ano de testes da CBS (0,9%) e do IBS (0,1%). Em 1º/1/2027, PIS e Cofins são extintos e começa a cobrança da CBS e do Imposto Seletivo; o IBS fica em 0,1% em 2027 e 2028. O TCU calculou em 11,3% a alíquota de referência da CBS para 2027, e entidades empresariais pedem o adiamento da cobrança.
 
-Fontes: IBGE (IPCA de outubro, PIB do 2º trimestre, PNAD Contínua do 3º trimestre), Banco Central (Selic e PTAX), TSE, Agência Brasil, IstoÉ, O Liberal e Correio.`;
+Fontes: IBGE (IPCA de outubro, IPCA-15 de novembro, PIB do 2º trimestre, PNAD Contínua até outubro), Banco Central (Selic, PTAX e Boletim Focus de 23/11), TSE, Congresso Nacional e imprensa (Agência Gov, CNN Brasil, Conjur, InfoMoney).`;
