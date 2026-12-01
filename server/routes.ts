@@ -2337,6 +2337,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Selecione pelo menos uma equipe" });
     }
 
+    // Dez/2026: anexos opcionais — só PDF, até 10 MB no total por e-mail.
+    const LIMITE_ANEXOS_BYTES = 10 * 1024 * 1024;
+    const anexos: { filename: string; content: Buffer }[] = [];
+    const anexosRecebidos = req.body.attachments;
+    if (anexosRecebidos !== undefined && anexosRecebidos !== null) {
+      if (!Array.isArray(anexosRecebidos) || anexosRecebidos.length > 5) {
+        return res.status(400).json({ error: "Anexos inválidos (máximo de 5 arquivos PDF)" });
+      }
+      let totalBytes = 0;
+      for (const a of anexosRecebidos) {
+        const nome = typeof a?.filename === "string" ? a.filename.trim() : "";
+        if (!nome || !/\.pdf$/i.test(nome) || typeof a?.content !== "string") {
+          return res.status(400).json({ error: "Somente arquivos PDF podem ser anexados" });
+        }
+        const buffer = Buffer.from(a.content, "base64");
+        if (buffer.length === 0 || buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
+          return res.status(400).json({ error: `O arquivo "${nome}" não é um PDF válido` });
+        }
+        totalBytes += buffer.length;
+        anexos.push({ filename: nome.replace(/[\\/\r\n"]/g, "_").slice(0, 150), content: buffer });
+      }
+      if (totalBytes > LIMITE_ANEXOS_BYTES) {
+        return res.status(400).json({ error: "Os anexos passam de 10 MB no total" });
+      }
+    }
+
     try {
       const results: { teamId: string; teamName: string; success: boolean; error?: string }[] = [];
 
@@ -2377,7 +2403,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           subject,
           message,
           team.name,
-          classData.name
+          classData.name,
+          anexos
         );
 
         results.push({ 

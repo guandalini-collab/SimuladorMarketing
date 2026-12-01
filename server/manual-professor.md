@@ -497,7 +497,7 @@ A aba **Configurar** reúne o que você mexe com pouca frequência, depois da co
 1. **Abrir Configurações de Mercado** — já descrita na Seção 3.1.
 - **Conjuntura Brasil (economia e política)** — mostra os indicadores oficiais (IBGE e Banco Central do Brasil) e o texto de conjuntura que a IA usa na PESTEL, nos eventos e no boletim. O texto padrão é atualizado pelo sistema (com data e fontes); se quiser, edite-o para a sua turma e clique em **Salvar para esta turma**, ou use **Voltar ao texto padrão**. Mantenha o texto factual, datado e neutro em temas políticos.
 - **Relatório de Acessos** — um painel expansível que mostra o histórico de acessos dos alunos à turma (quem acessou, quando), com exportação em CSV.
-- **Enviar Email para Equipes** — permite mandar uma mensagem por email para uma ou mais equipes da turma diretamente pelo sistema.
+- **Enviar Email para Equipes** — permite mandar uma mensagem por email para uma ou mais equipes da turma diretamente pelo sistema. Pelo botão **Anexar PDF** é possível incluir arquivos em PDF (até 5 arquivos, no máximo 10 MB no total); outros formatos não são aceitos. Cada membro das equipes selecionadas recebe o email com os anexos, e você recebe uma cópia.
 2. **Excluir Turma** (dentro da **Zona de Perigo**) — exclusão definitiva da turma. Apaga permanentemente equipes, alunos matriculados nela, rodadas e todas as decisões. Não há como desfazer; use apenas quando tiver certeza absoluta.
 
 ## 13. Painel de Administração (Dados Brutos)

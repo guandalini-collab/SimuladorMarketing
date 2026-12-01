@@ -7,6 +7,7 @@ export interface EmailOptions {
   html: string;
   cc?: string[];
   replyTo?: string;
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; error?: string }> {
@@ -27,6 +28,10 @@ export async function sendEmail(options: EmailOptions): Promise<{ success: boole
       subject: options.subject,
       html: options.html,
       replyTo: options.replyTo,
+      // Conteúdo em base64 (forma que a API do Resend aceita em qualquer versão do SDK).
+      ...(options.attachments && options.attachments.length > 0
+        ? { attachments: options.attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) }
+        : {}),
     });
 
     if (result.error) {
@@ -47,7 +52,8 @@ export async function sendTeamEmail(
   subject: string,
   message: string,
   teamName: string,
-  className: string
+  className: string,
+  attachments?: { filename: string; content: Buffer }[]
 ): Promise<{ success: boolean; error?: string }> {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -84,5 +90,6 @@ export async function sendTeamEmail(
     subject: `[Simula+] ${subject}`,
     html,
     replyTo: professorEmail,
+    attachments,
   });
 }

@@ -34,6 +34,15 @@ declare module 'http' {
     rawBody: unknown
   }
 }
+// Dez/2026: o envio de e-mail às equipes aceita um anexo PDF de até 10 MB
+// (em base64, ~13,4 MB). Limite maior SÓ nesta rota; as demais seguem o
+// padrão do Express (o parser global abaixo ignora corpo já lido).
+app.use("/api/classes/:classId/send-email", express.json({
+  limit: "15mb",
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.json({
   verify: (req, _res, buf) => {
     req.rawBody = buf;

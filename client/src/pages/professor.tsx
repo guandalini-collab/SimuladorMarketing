@@ -63,7 +63,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Eye, Zap, AlertTriangle, Key, CalendarCheck, CalendarDays, Flag, FileText } from "lucide-react";
+import { Eye, Zap, AlertTriangle, Key, CalendarCheck, CalendarDays, Flag, FileText, Paperclip, X } from "lucide-react";
 import { BotaoVerComoEquipe } from "@/components/ver-como-equipe";
 import { Textarea } from "@/components/ui/textarea";
 import { insertMarketEventSchema } from "@shared/schema";
@@ -440,9 +440,53 @@ function SendEmailToTeams({ classId, teams, className }: { classId: string; team
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [selectAll, setSelectAll] = useState(false);
+  // Dez/2026: anexos opcionais — só PDF, até 10 MB no total.
+  const LIMITE_ANEXOS_BYTES = 10 * 1024 * 1024;
+  const [anexos, setAnexos] = useState<{ filename: string; size: number; content: string }[]>([]);
+  const totalAnexos = anexos.reduce((s, a) => s + a.size, 0);
+  const formatarMB = (bytes: number) => (bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB";
+
+  const lerComoBase64 = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const resultado = String(reader.result || "");
+        resolve(resultado.slice(resultado.indexOf(",") + 1));
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+
+  const handleAnexar = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const novos: { filename: string; size: number; content: string }[] = [];
+    let total = totalAnexos;
+    for (const file of Array.from(files)) {
+      const ehPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      if (!ehPdf) {
+        toast({ title: "Arquivo não aceito", description: `"${file.name}" não é PDF. Só é possível anexar arquivos PDF.`, variant: "destructive" });
+        continue;
+      }
+      if (total + file.size > LIMITE_ANEXOS_BYTES) {
+        toast({ title: "Limite de 10 MB", description: `"${file.name}" não foi anexado: os anexos passariam de 10 MB no total.`, variant: "destructive" });
+        continue;
+      }
+      if (anexos.length + novos.length >= 5) {
+        toast({ title: "Limite de anexos", description: "É possível anexar no máximo 5 arquivos por envio.", variant: "destructive" });
+        break;
+      }
+      try {
+        novos.push({ filename: file.name, size: file.size, content: await lerComoBase64(file) });
+        total += file.size;
+      } catch {
+        toast({ title: "Erro ao ler arquivo", description: `Não foi possível ler "${file.name}".`, variant: "destructive" });
+      }
+    }
+    if (novos.length > 0) setAnexos(prev => [...prev, ...novos]);
+  };
 
   const sendEmailMutation = useMutation({
-    mutationFn: async (data: { teamIds: string[]; subject: string; message: string }) => {
+    mutationFn: async (data: { teamIds: string[]; subject: string; message: string; attachments?: { filename: string; content: string }[] }) => {
       const res = await apiRequest("POST", `/api/classes/${classId}/send-email`, data);
       return res.json();
     },
@@ -457,6 +501,7 @@ function SendEmailToTeams({ classId, teams, className }: { classId: string; team
         setMessage("");
         setSelectedTeams([]);
         setSelectAll(false);
+        setAnexos([]);
       }
     },
     onError: (error: any) => {
@@ -516,6 +561,7 @@ function SendEmailToTeams({ classId, teams, className }: { classId: string; team
       teamIds: selectedTeams,
       subject,
       message,
+      ...(anexos.length > 0 ? { attachments: anexos.map(a => ({ filename: a.filename, content: a.content })) } : {}),
     });
   };
 
@@ -527,7 +573,7 @@ function SendEmailToTeams({ classId, teams, className }: { classId: string; team
           Enviar Email para Equipes
         </CardTitle>
         <CardDescription>
-          Envie mensagens para as equipes da turma. Uma cópia será enviada para seu email.
+          Envie mensagens para as equipes da turma, com anexo em PDF se quiser. Uma cópia será enviada para seu email.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -604,6 +650,53 @@ function SendEmailToTeams({ classId, teams, className }: { classId: string; team
                 className="resize-none"
                 data-testid="textarea-email-message"
               />
+            </div>
+
+            {/* Anexos (opcional): só PDF, até 10 MB no total */}
+            <div className="space-y-2">
+              <Label htmlFor="email-anexo">Anexo (opcional)</Label>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outline" size="sm" asChild>
+                  <label htmlFor="email-anexo" className="cursor-pointer">
+                    <Paperclip className="h-4 w-4 mr-2" />
+                    Anexar PDF
+                  </label>
+                </Button>
+                <input
+                  id="email-anexo"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => { handleAnexar(e.target.files); e.target.value = ""; }}
+                  data-testid="input-email-anexo"
+                />
+                <span className="text-xs text-muted-foreground">Somente PDF, até 10 MB no total.</span>
+              </div>
+              {anexos.length > 0 && (
+                <ul className="space-y-1">
+                  {anexos.map((a, i) => (
+                    <li key={`${a.filename}-${i}`} className="flex items-center justify-between gap-2 rounded border px-3 py-1.5 text-sm">
+                      <span className="flex items-center gap-2 truncate">
+                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{a.filename}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">({formatarMB(a.size)})</span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAnexos(prev => prev.filter((_, j) => j !== i))}
+                        aria-label={`Remover ${a.filename}`}
+                        data-testid={`button-remover-anexo-${i}`}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                  <li className="text-xs text-muted-foreground">Total: {formatarMB(totalAnexos)} de 10 MB</li>
+                </ul>
+              )}
             </div>
 
             {/* Botão enviar */}
