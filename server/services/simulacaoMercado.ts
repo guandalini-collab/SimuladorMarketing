@@ -103,8 +103,8 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
   const linhasGravadas = equipes.filter((e) => e.gravado.revenue !== null).map((e) => e.gravado);
   const linhasSimuladas = equipes.map((e) => e.simulado);
   for (const e of equipes) {
-    e.gravado.nota = e.gravado.revenue !== null && linhasGravadas.length > 0 ? r2(notaDaRodada(e.gravado, linhasGravadas).total) as number : null;
-    e.simulado.nota = r2(notaDaRodada(e.simulado, linhasSimuladas, regras.pesosNota).total) as number;
+    e.gravado.nota = e.gravado.revenue !== null && linhasGravadas.length > 0 ? r2(notaDaRodada(e.gravado, linhasGravadas, undefined, regrasDaTurma(classData).notaRelativa).total) as number : null;
+    e.simulado.nota = r2(notaDaRodada(e.simulado, linhasSimuladas, regras.pesosNota, regras.notaRelativa).total) as number;
   }
 
   const simuladas = new Set(calc.finais.keys());

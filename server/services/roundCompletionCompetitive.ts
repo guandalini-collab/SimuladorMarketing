@@ -521,6 +521,7 @@ export async function calcularMercadoCompetitivo(
         analisesProntas,
         ...(regras.pesoPreenchimentoAlinhamento !== REGRAS_ATUAIS.pesoPreenchimentoAlinhamento ? { pesoPreenchimento: regras.pesoPreenchimentoAlinhamento } : {}),
         rivalidadePreco: regras.rivalidadePreco,
+        modificadorAlinhamento: regras.modificadorAlinhamento,
       });
       const alinhamentoNeutro = analisesProntas && (!swot || !porter || !pestel || !bcgDoProduto);
       const lista = porCategoria.get(categoria.id) ?? [];

@@ -4786,6 +4786,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       alignmentScore: result.alignmentScore ?? null,
       alignmentIssues: result.alignmentIssues ?? [],
       calculatedAt: result.calculatedAt,
+      // Dez/2026: turmas novas usam o efeito contínuo do alinhamento.
+      modificadorAlinhamento: (await import("@shared/regrasTurma")).turmaComRegrasDez2026(await storage.getClass(team.classId)) ? "continuo" : "faixas",
     });
   });
 

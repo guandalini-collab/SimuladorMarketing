@@ -772,7 +772,9 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
   // =================== 9 Nota ===================
   if (r.nota) {
     secao("10 Nota da rodada");
-    paragrafo("Cada indicador vira uma pontuação de 0 a 100 dentro da turma: a melhor equipe da rodada recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas. O alinhamento entra pelo próprio valor.");
+    paragrafo(r.nota.modo === "fracao-do-melhor"
+      ? "Cada indicador vira uma pontuação de 0 a 100 dentro da turma: a melhor equipe da rodada recebe 100 e as demais recebem a fração do valor da melhor (valor ÷ melhor × 100). Valor zero ou negativo vale 0. O alinhamento entra pelo próprio valor."
+      : "Cada indicador vira uma pontuação de 0 a 100 dentro da turma: a melhor equipe da rodada recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas. O alinhamento entra pelo próprio valor.");
     tabela(
       `Composição da nota da ${r.empresa} na Rodada ${r.rodada}`,
       [

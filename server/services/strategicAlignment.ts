@@ -56,6 +56,8 @@ export interface AlignmentParams {
   pesoPreenchimento?: number;
   /** Dez/2026 (pendência 14.8): regra "rivalidade alta × preço". Sem valor, a regra até nov/2026. */
   rivalidadePreco?: "preco-alto" | "preco-alto-sem-diferenciacao";
+  /** Dez/2026: efeito do alinhamento em faixas (padrão) ou contínuo. */
+  modificadorAlinhamento?: "faixas" | "continuo";
   /**
    * Nov/2026: régua de preço e de investimento do mercado da rodada. As
    * regras abaixo usam limites fixos em reais (preço de R$ 15 a R$ 30;
@@ -191,7 +193,7 @@ export function calculateStrategicAlignment(params: AlignmentParams): AlignmentA
 
   const adjustedScore = Math.max(0, Math.min(100, overallScore + totalAiPenalty));
 
-  const kpiModifiers = calculateKPIModifiers(adjustedScore);
+  const kpiModifiers = calculateKPIModifiers(adjustedScore, params.modificadorAlinhamento ?? "faixas");
   const alignmentPenalties = compilePenalties(swotAlignment, porterAlignment, bcgAlignment, pestelAlignment, segmentationAlignment, completionScore);
   const allPenalties = [...alignmentPenalties, ...aiPenalties];
 

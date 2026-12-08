@@ -143,7 +143,7 @@ export interface RelatorioGerencial {
   decisoes: DecisaoProduto[];
   /** Limite de comunicação usado pelas regras (15% da verba de referência do produto). */
   limiteComunicacao: number;
-  nota: { itens: ItemNota[]; total: number; anterior: number | null; posicao: number | null } | null;
+  nota: { itens: ItemNota[]; total: number; anterior: number | null; posicao: number | null; modo?: ModoNotaRelativa } | null;
   formulas: { indicador: string; conta: string; fonte: string }[];
   resumo: ResumoRodada;
 }
@@ -190,7 +190,8 @@ function somaDre(lista: Dre[]): Dre {
   return z;
 }
 
-const normaliza = (v: number, min: number, max: number) => (max === min ? 50 : Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)));
+import { pontosDoIndicador, type ModoNotaRelativa } from "@shared/notaRodada";
+import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 
 /** Nota da rodada: mesma conta do painel do professor (professor.tsx, calculateGrade). */
 export function notaDaRodada(
@@ -198,6 +199,8 @@ export function notaDaRodada(
   todos: any[],
   // Dez/2026 (simulação, item 6.3): pesos alternativos. Sem valor, os pesos em produção.
   pesos: { profit: number; roi: number; marketShare: number; nps: number; margin: number; alignment: number } = { ...PESOS_NOTA, alignment: 0.1 },
+  // Dez/2026 (pendência 14.4): turmas novas usam "fracao-do-melhor".
+  modo: ModoNotaRelativa = "minmax",
 ): { itens: ItemNota[]; total: number } {
   const faixa = (campo: string) => {
     const v = todos.map((r) => Number(r[campo]) || 0);
@@ -216,7 +219,7 @@ export function notaDaRodada(
   for (const campo of Object.keys(PESOS_NOTA) as (keyof typeof PESOS_NOTA)[]) {
     const f = faixa(campo);
     const valor = Number(resultado[campo]) || 0;
-    const pontos = normaliza(valor, f.min, f.max);
+    const pontos = pontosDoIndicador(valor, f.min, f.max, modo);
     pontosLista.push(pontos);
     const peso = pesos[campo];
     itens.push({ indicador: nomes[campo].nome, valor, menor: f.min, maior: f.max, pontos, peso, contribuicao: pontos * peso, casas: nomes[campo].casas, moeda: nomes[campo].moeda });
@@ -542,15 +545,16 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
   // ---------- Nota ----------
   let nota: RelatorioGerencial["nota"] = null;
   if (doAtual.length) {
-    const n = notaDaRodada(atual, doAtual);
-    const ant = anteriorN != null && minha(anteriorN) ? notaDaRodada(minha(anteriorN), porRodada.get(anteriorN) ?? []).total : null;
-    const notas = doAtual.map((r) => notaDaRodada(r, doAtual).total);
-    nota = { ...n, anterior: ant, posicao: 1 + notas.filter((x) => x > n.total + 1e-9).length };
+    const modoNota = turmaComRegrasDez2026(classData) ? "fracao-do-melhor" : "minmax";
+    const n = notaDaRodada(atual, doAtual, undefined, modoNota);
+    const ant = anteriorN != null && minha(anteriorN) ? notaDaRodada(minha(anteriorN), porRodada.get(anteriorN) ?? [], undefined, modoNota).total : null;
+    const notas = doAtual.map((r) => notaDaRodada(r, doAtual, undefined, modoNota).total);
+    nota = { ...n, anterior: ant, posicao: 1 + notas.filter((x) => x > n.total + 1e-9).length, modo: modoNota };
     painel.push({
       grupo: "Decisões de marketing",
       indicador: "Nota da rodada (0 a 100)",
       casas: 1,
-      valores: Object.fromEntries(rodadas.map((k) => [k, minha(k) ? notaDaRodada(minha(k), porRodada.get(k) ?? []).total : null])),
+      valores: Object.fromEntries(rodadas.map((k) => [k, minha(k) ? notaDaRodada(minha(k), porRodada.get(k) ?? [], undefined, turmaComRegrasDez2026(classData) ? "fracao-do-melhor" : "minmax").total : null])),
       mediaTurma: notas.reduce((s, x) => s + x, 0) / notas.length,
       posicao: nota.posicao,
       equipesNaTurma: doAtual.length,

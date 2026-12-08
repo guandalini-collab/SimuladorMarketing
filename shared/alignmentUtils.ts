@@ -70,7 +70,45 @@ export interface KpiModifiers {
 // Market Share -5%" — dizendo ao aluno que ele foi penalizado quando na
 // verdade foi bonificado. Movida para cá para que os dois lados usem sempre
 // a mesma tabela, no mesmo padrão de shared/budgetUtils.ts.
-export function calculateKPIModifiers(overallScore: number): KpiModifiers {
+export type ModoModificadorAlinhamento = "faixas" | "continuo";
+
+/**
+ * Dez/2026 (pendência 6/14): versão contínua da tabela abaixo, para turmas
+ * criadas a partir de 09/12/2026. Usa os mesmos valores da tabela de faixas
+ * nos pontos de corte (0, 20, 40, 60, 75 e 90) e liga esses pontos por
+ * retas, para que 1 ponto de alinhamento (89 × 90) não valha 10 pontos
+ * percentuais de receita. Os valores são parâmetros do simulador [Sem literatura].
+ */
+const PONTOS_MODIFICADOR: [number, KpiModifiers][] = [
+  [0, { revenueModifier: -0.50, profitModifier: -0.60, marketShareModifier: -0.35 }],
+  [20, { revenueModifier: -0.20, profitModifier: -0.30, marketShareModifier: -0.15 }],
+  [40, { revenueModifier: -0.08, profitModifier: -0.12, marketShareModifier: -0.05 }],
+  [60, { revenueModifier: 0.03, profitModifier: 0.05, marketShareModifier: 0.02 }],
+  [75, { revenueModifier: 0.10, profitModifier: 0.15, marketShareModifier: 0.08 }],
+  [90, { revenueModifier: 0.20, profitModifier: 0.25, marketShareModifier: 0.15 }],
+  [100, { revenueModifier: 0.20, profitModifier: 0.25, marketShareModifier: 0.15 }],
+];
+
+function modificadoresContinuos(score: number): KpiModifiers {
+  const s = Math.max(0, Math.min(100, score));
+  for (let i = 1; i < PONTOS_MODIFICADOR.length; i++) {
+    const [x1, m1] = PONTOS_MODIFICADOR[i];
+    if (s <= x1) {
+      const [x0, m0] = PONTOS_MODIFICADOR[i - 1];
+      const t = (s - x0) / (x1 - x0);
+      const r = (a: number, b: number) => Math.round((a + (b - a) * t) * 10000) / 10000;
+      return {
+        revenueModifier: r(m0.revenueModifier, m1.revenueModifier),
+        profitModifier: r(m0.profitModifier, m1.profitModifier),
+        marketShareModifier: r(m0.marketShareModifier, m1.marketShareModifier),
+      };
+    }
+  }
+  return PONTOS_MODIFICADOR[PONTOS_MODIFICADOR.length - 1][1];
+}
+
+export function calculateKPIModifiers(overallScore: number, modo: ModoModificadorAlinhamento = "faixas"): KpiModifiers {
+  if (modo === "continuo") return modificadoresContinuos(overallScore);
   if (overallScore >= 90) {
     return { revenueModifier: 0.20, profitModifier: 0.25, marketShareModifier: 0.15 };
   } else if (overallScore >= 75) {

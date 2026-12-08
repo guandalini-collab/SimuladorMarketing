@@ -17,6 +17,7 @@ interface AlignmentData {
   alignmentScore: number | null;
   alignmentIssues: string[];
   calculatedAt: string;
+  modificadorAlinhamento?: "faixas" | "continuo";
 }
 
 export function AlignmentScoreCard({ teamId, roundId }: AlignmentScoreCardProps) {
@@ -64,7 +65,7 @@ export function AlignmentScoreCard({ teamId, roundId }: AlignmentScoreCardProps)
   // equipe com pontuação 65 chegava a ver "Penalidades aplicadas" quando o
   // servidor na verdade aplicou um bônus. Agora os dois números vêm da
   // mesma função usada pelo servidor.
-  const kpiModifiers = calculateKPIModifiers(score);
+  const kpiModifiers = calculateKPIModifiers(score, alignmentData.modificadorAlinhamento ?? "faixas");
   const hasBonus = kpiModifiers.revenueModifier >= 0;
   
   // Map score to icon

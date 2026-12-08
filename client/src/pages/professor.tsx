@@ -44,6 +44,7 @@ import { Link, useLocation } from "wouter";
 import type { Class, Round } from "@shared/schema";
 import { getProductCountBudgetPreview } from "@shared/budgetUtils";
 import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { pontosDoIndicador } from "@shared/notaRodada";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -2357,11 +2358,11 @@ function GradesRanking({
     return mapa;
   }, [classGradableResults]);
   
-  const normalizeScore = (value: number, min: number, max: number): number => {
-    if (max === min) return 50;
-    const normalized = ((value - min) / (max - min)) * 100;
-    return Math.min(100, Math.max(0, normalized));
-  };
+  // Dez/2026 (pendência 14.4): turmas criadas a partir de 09/12/2026 usam a
+  // fração do melhor (shared/notaRodada.ts); as anteriores, o mínimo–máximo.
+  const { data: turmaDoRanking } = useQuery<Class>({ queryKey: [`/api/classes/${classId}`], enabled: !!classId });
+  const modoNota = turmaComRegrasDez2026(turmaDoRanking) ? "fracao-do-melhor" : "minmax";
+  const normalizeScore = (value: number, min: number, max: number): number => pontosDoIndicador(value, min, max, modoNota);
   
   const calculateGrade = (results: any[], benchmarks: Benchmarks | null | undefined): number => {
     if (results.length === 0 || !benchmarks) return 0;
