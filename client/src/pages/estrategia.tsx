@@ -18,6 +18,7 @@ import { classificarBcg, participacaoRelativa } from "@shared/bcg";
 import { SwotSomenteLeitura, PorterSomenteLeitura, BcgSomenteLeitura, PestelSomenteLeitura } from "@/components/analises-prontas";
 import { SegmentacaoPorProduto } from "@/components/segmentacao-por-produto";
 import { PorterEquipeTab } from "@/components/porter-equipe";
+import { AnaliseItensEquipe } from "@/components/analise-itens-equipe";
 
 export default function Estrategia() {
   const { toast } = useToast();
@@ -173,7 +174,9 @@ export default function Estrategia() {
         {/* Out/2026: nas turmas com análises prontas da rodada, SWOT, Porter,
             BCG e PESTEL são somente leitura; a Segmentação segue com a equipe. */}
         <TabsContent value="swot" forceMount className="data-[state=inactive]:hidden">
-          {strategy?.analisesDaIA && !strategy?.analisesDasEquipes
+          {strategy?.analisesDasEquipes
+            ? <AnaliseItensEquipe tipo="swot" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.swot} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={currentRound.status === "active"} />
+            : strategy?.analisesDaIA
             ? <SwotSomenteLeitura data={strategy?.swot} />
             : <SwotTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.swot} />}
         </TabsContent>
@@ -193,7 +196,9 @@ export default function Estrategia() {
         </TabsContent>
 
         <TabsContent value="pestel" forceMount className="data-[state=inactive]:hidden">
-          {strategy?.analisesDaIA && !strategy?.analisesDasEquipes
+          {strategy?.analisesDasEquipes
+            ? <AnaliseItensEquipe tipo="pestel" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.pestel} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={currentRound.status === "active"} />
+            : strategy?.analisesDaIA
             ? <PestelSomenteLeitura data={strategy?.pestel} />
             : <PestelTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.pestel} />}
         </TabsContent>
