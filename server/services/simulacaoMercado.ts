@@ -80,7 +80,8 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
         simulado: { revenue: r2(l.kpis.revenue) as number, profit: r2(l.kpis.profit) as number },
       };
     });
-    const mesmo = (a: number | null, b: number | null) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) <= TOL);
+    // O banco guarda números com ~7 dígitos de precisão: aceita R$ 1 por R$ 1 milhão (ou 1 centavo).
+    const mesmo = (a: number | null, b: number | null) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) <= Math.max(TOL, Math.abs(a) * 1e-6));
     const igual =
       !!g &&
       (Object.keys(simulado) as (keyof typeof simulado)[]).every((k) => mesmo(gravado[k], simulado[k])) &&

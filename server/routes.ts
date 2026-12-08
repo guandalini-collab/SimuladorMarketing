@@ -5307,6 +5307,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Nov/2026 (correções da Rodada 3): relatório didático do professor, por
   // equipe, de uma rodada encerrada. Calculado na hora a partir do que já está
   // gravado; só leitura (não grava nem altera resultados).
+  // Dez/2026: turma de demonstração (alunos e equipes fictícios) — só professor.
+  app.post("/api/professor/turma-demonstracao", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Não autenticado" });
+    }
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") {
+      return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    }
+    try {
+      const { criarTurmaDemonstracao } = await import("./services/turmaDemonstracao");
+      res.json(await criarTurmaDemonstracao(storage, user, req.body ?? {}));
+    } catch (error: any) {
+      console.error("Erro ao criar turma de demonstração:", error);
+      res.status(500).json({ error: "Não foi possível criar a turma de demonstração." });
+    }
+  });
+
+  app.delete("/api/professor/turma-demonstracao/:classId", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Não autenticado" });
+    }
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") {
+      return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    }
+    try {
+      const { apagarTurmaDemonstracao } = await import("./services/turmaDemonstracao");
+      const r = await apagarTurmaDemonstracao(storage, user, req.params.classId);
+      if (!r.ok) return res.status(r.status).json({ error: r.erro });
+      res.json(r);
+    } catch (error: any) {
+      console.error("Erro ao apagar turma de demonstração:", error);
+      res.status(500).json({ error: "Não foi possível apagar a turma de demonstração." });
+    }
+  });
+
   // Dez/2026 (item 6.3): simulação completa do mercado — só leitura, só professor.
   // Reprocessa uma rodada encerrada e compara com o resultado gravado. Não grava nada.
   app.get("/api/professor/simulacao/:classId/:roundId", async (req, res) => {
