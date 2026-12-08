@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 import { MIN_ALUNOS_POR_EQUIPE, MAX_ALUNOS_POR_EQUIPE } from "@shared/tamanhoEquipe";
+import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import heroBanner from "@assets/generated_images/Marketing_dashboard_hero_banner_7c645c89.png";
 
 interface Team {
@@ -548,8 +549,24 @@ export default function Dashboard() {
         // provisória (o motor recalcula na abertura, conforme o setor e o
         // número de equipes da turma).
         const jogoComecou = rounds.some((r: any) => !r.isPractice && (r.status === "active" || r.status === "completed"));
+        // Dez/2026 (item 11, turmas novas): encerrada a última rodada, empresa
+        // com patrimônio líquido negativo (passivo a descoberto) = falida, e a
+        // diretoria demite o departamento de marketing.
+        const demitida = turmaComRegrasDez2026(currentClass ?? {}) && !!lastCompletedRound?.isLastRound
+          && latestResult != null && Number(latestResult.patrimonioLiquido) < 0;
         return (
           <>
+            {demitida && (
+              <div className="flex items-start gap-3 rounded-xl border-2 border-[#b42318] bg-[#fde8e6] p-5 text-[#7a1a12] dark:bg-red-950/40 dark:text-red-200" role="alert" data-testid="alert-demitida">
+                <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0" />
+                <div>
+                  <p className="text-lg font-bold">Comunicado da diretoria: o departamento de marketing está demitido</p>
+                  <p className="text-sm">
+                    Ao fim da última rodada, a empresa {team.companyName || team.name} terminou com patrimônio líquido negativo de {moedaCurta(Math.abs(Number(latestResult.patrimonioLiquido)))}: as dívidas superam tudo o que a empresa tem. A empresa está falida e a diretoria encerrou o contrato da equipe {team.name}.
+                  </p>
+                </div>
+              </div>
+            )}
             {(team.memberIds?.length ?? 0) < MIN_ALUNOS_POR_EQUIPE && (
               <div className="flex items-start gap-3 rounded-xl border-2 border-[#b42318]/40 bg-[#fde8e6] p-4 text-[#7a1a12] dark:bg-red-950/30 dark:text-red-200" role="alert" data-testid="alert-team-too-small">
                 <Users className="mt-0.5 h-5 w-5 shrink-0" />
@@ -589,9 +606,10 @@ export default function Dashboard() {
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <TrendKPI
-                title="Orçamento disponível"
+                title="Verba do marketing"
                 value={moedaCurta(team.budget ?? 0)}
                 icon={DollarSign}
+                note="Parte da receita que a empresa repassa ao departamento de marketing; não é o faturamento da empresa." 
                 delta={budgetDelta !== null ? { value: budgetDelta, text: `${pp(budgetDelta)}% desde o início` } : null}
                 series={points.filter((p) => p.budgetAfter > 0).map((p) => p.budgetAfter)}
                 testId="text-budget"

@@ -3056,6 +3056,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Out/2026 (motor competitivo): parâmetros para a tela de decisões mostrar
   // o custo de distribuição junto com a comunicação. Somente leitura.
+  // Dez/2026 (item 11.1, turmas novas): pedido de aporte de verba à diretoria.
+  async function contextoDoAporte(userId: string) {
+    const team = await storage.getTeamByUser(userId);
+    if (!team) return { erro: { status: 404, msg: "Você não está em uma equipe" } } as const;
+    const classData = await storage.getClass(team.classId);
+    const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+    if (!classData || !turmaComRegrasDez2026(classData)) return { team, classData, ativo: false } as const;
+    const round = await storage.getCurrentRound(team.classId);
+    const rodadaValendo = !!round && round.status === "active" && !(round as any).isPractice;
+    return { team, classData, round, rodadaValendo, ativo: true } as const;
+  }
+
+  async function verbaInicialDaEquipe(classId: string, teamId: string, fallback: number): Promise<number> {
+    const r = await pool.query<{ estado: any }>(
+      `SELECT ms.estado FROM market_states ms JOIN rounds r ON r.id = ms.round_id WHERE r.class_id = $1 ORDER BY r.round_number DESC LIMIT 1`,
+      [classId],
+    ).catch(() => ({ rows: [] as { estado: any }[] }));
+    const v = Number(r.rows[0]?.estado?.equipes?.[teamId]?.verbaInicial);
+    return Number.isFinite(v) && v > 0 ? v : fallback;
+  }
+
+  app.get("/api/team/aporte", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoDoAporte(req.session.userId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro.status).json({ error: ctx.erro.msg });
+      if (!ctx.ativo) return res.json({ ativo: false });
+      const ap = await import("./services/aporteVerba");
+      const aportes = await ap.aportesDaEquipe(ctx.team.id);
+      const verbaIni = await verbaInicialDaEquipe(ctx.team.classId, ctx.team.id, ctx.team.initialBudget ?? 0);
+      const rodada = ctx.round?.roundNumber ?? 0;
+      res.json({
+        ativo: true,
+        rodadaValendo: ctx.rodadaValendo,
+        roundId: ctx.round?.id ?? null,
+        rodada,
+        souLider: ctx.team.leaderId === req.session.userId,
+        teto: Math.round(verbaIni * ap.APORTE_TETO_PCT_VERBA_INICIAL),
+        parcelas: ap.APORTE_PARCELAS,
+        selicAA: ap.SELIC_META_AA,
+        jurosSemanalPct: ap.JURO_SEMANAL * 100,
+        justificativaMin: ap.APORTE_JUSTIFICATIVA_MIN,
+        destinos: ap.DESTINOS_APORTE,
+        emAberto: ap.temAporteEmAberto(aportes, rodada),
+        aportes: aportes.map((a) => ({ ...a, ...(a.status === "aceito" ? { situacao: Array.from({ length: ap.APORTE_PARCELAS }, (_, k) => ({ rodada: a.roundNumber + k, ...ap.situacaoNoFechamento(a, a.roundNumber + k) })) } : {}) })),
+      });
+    } catch (error) {
+      console.error("Erro ao consultar aporte:", error);
+      res.status(500).json({ error: "Erro ao consultar aporte" });
+    }
+  });
+
+  app.post("/api/team/aporte", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoDoAporte(req.session.userId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro.status).json({ error: ctx.erro.msg });
+      if (!ctx.ativo) return res.status(403).json({ error: "O pedido de aporte não está disponível nesta turma." });
+      if (recusaSeNaoLider(ctx.team, req.session.userId, res)) return;
+      if (!ctx.rodadaValendo || !ctx.round) return res.status(409).json({ error: "O pedido de aporte só pode ser feito com uma rodada aberta." });
+      const ap = await import("./services/aporteVerba");
+      const { valor, destinos, justificativa } = req.body ?? {};
+      const invalido = ap.validarPedido(valor, destinos, justificativa);
+      if (invalido) return res.status(400).json({ error: invalido });
+      const aportes = await ap.aportesDaEquipe(ctx.team.id);
+      const verbaIni = await verbaInicialDaEquipe(ctx.team.classId, ctx.team.id, ctx.team.initialBudget ?? 0);
+      const decisao = ap.decidirAporte({ valor, destinos, justificativa, verbaInicial: verbaIni, aportes, rodada: ctx.round.roundNumber, roundId: ctx.round.id });
+      // Caixa da empresa no último resultado: negativo = a empresa precisa tomar empréstimo (juros).
+      const ultimo = await storage.getPreviousRoundResult(ctx.team.id, ctx.round.id).catch(() => undefined);
+      const financiado = Number((ultimo as any)?.caixa ?? 0) < 0;
+      const aporte = await ap.registrarPedido({
+        teamId: ctx.team.id, classId: ctx.team.classId, roundId: ctx.round.id, roundNumber: ctx.round.roundNumber,
+        valorPedido: valor, valorOferecido: decisao.valorOferecido, destinos, justificativa,
+        status: decisao.status, motivo: decisao.motivo, financiado: decisao.status === "proposto" && financiado,
+      });
+      res.json(aporte);
+    } catch (error) {
+      console.error("Erro ao registrar pedido de aporte:", error);
+      res.status(500).json({ error: "Erro ao registrar pedido de aporte" });
+    }
+  });
+
+  app.post("/api/team/aporte/:id/responder", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoDoAporte(req.session.userId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro.status).json({ error: ctx.erro.msg });
+      if (!ctx.ativo) return res.status(403).json({ error: "O pedido de aporte não está disponível nesta turma." });
+      if (recusaSeNaoLider(ctx.team, req.session.userId, res)) return;
+      const ap = await import("./services/aporteVerba");
+      const pendente = (await ap.aportesDaEquipe(ctx.team.id)).find((a) => a.id === req.params.id);
+      if (!pendente || pendente.status !== "proposto") return res.status(409).json({ error: "Esta proposta já foi respondida." });
+      if (!ctx.rodadaValendo || ctx.round?.id !== pendente.roundId) return res.status(409).json({ error: "A rodada do pedido já foi encerrada; a proposta expirou." });
+      const aceitar = req.body?.aceitar === true;
+      const aporte = await ap.responderProposta(req.params.id, ctx.team.id, aceitar);
+      if (!aporte) return res.status(409).json({ error: "Esta proposta já foi respondida." });
+      if (aceitar) {
+        await storage.updateTeam(ctx.team.id, { budget: (ctx.team.budget ?? 0) + aporte.valorOferecido });
+      }
+      res.json(aporte);
+    } catch (error) {
+      console.error("Erro ao responder proposta de aporte:", error);
+      res.status(500).json({ error: "Erro ao responder proposta de aporte" });
+    }
+  });
+
+  app.get("/api/professor/aportes/:classId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    const classData = await storage.getClass(req.params.classId);
+    if (!classData) return res.status(404).json({ error: "Turma não encontrada" });
+    if (classData.professorId !== user.id) return res.status(403).json({ error: "Você não tem permissão para acessar esta turma" });
+    try {
+      const ap = await import("./services/aporteVerba");
+      const teams = await storage.getTeamsByClass(classData.id);
+      const nome = new Map(teams.map((t) => [t.id, t.companyName ? `${t.name} (${t.companyName})` : t.name]));
+      res.json((await ap.aportesDaTurma(classData.id)).map((a) => ({ ...a, equipe: nome.get(a.teamId) ?? a.teamId })));
+    } catch (error) {
+      console.error("Erro ao listar aportes:", error);
+      res.status(500).json({ error: "Erro ao listar aportes" });
+    }
+  });
+
   app.get("/api/team/custos-da-decisao", async (req, res) => {
     if (!req.session.userId) {
       return res.status(401).json({ error: "Não autenticado" });

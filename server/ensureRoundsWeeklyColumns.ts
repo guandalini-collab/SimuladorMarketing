@@ -24,6 +24,10 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     // Dez/2026 (pendência 14b): marketplaces escolhidos (nulo nas decisões antigas).
     await pool.query(`ALTER TABLE marketing_mix ADD COLUMN IF NOT EXISTS marketplaces text[]`);
     console.log(`[BOOT] Coluna "marketplaces" em "marketing_mix" ok.`);
+    // Dez/2026 (item 11.1): pedidos de aporte de verba (tabela nova, vazia).
+    const { garantirTabelaAportes } = await import("./services/aporteVerba");
+    await garantirTabelaAportes();
+    console.log(`[BOOT] Tabela "aportes_verba" ok.`);
   } catch (e) {
     console.log(`[BOOT] Falha ao garantir a coluna "is_last_round" em "rounds": ${e}`);
   }

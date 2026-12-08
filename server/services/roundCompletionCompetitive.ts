@@ -694,15 +694,25 @@ export async function calcularMercadoCompetitivo(
 
   // Valores finais de cada equipe que enviou decisão (cálculo, sem gravar)
   const finais = new Map<string, ResultadoFinalEquipe>();
+  // Dez/2026 (item 11.1, turmas novas): aportes de verba aceitos (parcelas e juros).
+  const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+  const aportesTurma = turmaComRegrasDez2026(classData)
+    ? await (await import("./aporteVerba")).aportesDaTurma(classData.id).catch(() => [])
+    : [];
+  const modAporte = aportesTurma.length > 0 ? await import("./aporteVerba") : null;
   for (const team of teams) {
     const lista = kpisPorEquipe.get(team.id);
     if (!lista || lista.length === 0) continue;
-    const consolidado = consolidateKpis(lista.map((l) => l.kpis));
+    const efeitoAporte = modAporte ? modAporte.efeitoDosAportes(aportesTurma.filter((a) => a.teamId === team.id), round.roundNumber) : null;
+    const consolidado = efeitoAporte
+      ? modAporte!.aplicarAportesNoResultado(consolidateKpis(lista.map((l) => l.kpis)), efeitoAporte, ALIQUOTA_IR_CSLL)
+      : consolidateKpis(lista.map((l) => l.kpis));
     const previousResult = await storage.getPreviousRoundResult(team.id, round.id);
     const comPatrimonio = applyEquityCarryover(consolidado, team.initialBudget * 0.5, previousResult?.lucrosAcumulados ?? 0);
     const melhor = lista.reduce((a, b) => (b.kpis.revenue > a.kpis.revenue ? b : a));
     const verbaIni = novoEstado.equipes[team.id].verbaInicial;
-    const budgetAfter = proximaVerba(consolidado.revenue, setor.verbaMarketingPct, verbaIni);
+    // Parcela do aporte: descontada da verba da próxima rodada (sem ficar negativa).
+    const budgetAfter = Math.max(0, proximaVerba(consolidado.revenue, setor.verbaMarketingPct, verbaIni) - Math.round(efeitoAporte?.parcela ?? 0));
     finais.set(team.id, { lista, consolidado, comPatrimonio, melhor, verbaIni, budgetAfter });
   }
 

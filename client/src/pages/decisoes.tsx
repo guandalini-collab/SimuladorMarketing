@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatarNumeroBR } from "@/lib/formatters";
 import { MARKETPLACES } from "@shared/marketplaces";
+import { AporteVerbaCard } from "@/components/aporte-verba-card";
 import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { fichaDaCategoria, custoUnitarioEstimado } from "@shared/fichaProduto";
 import { useRodadasEncerradas, useDadosDaRodada, custoUnitarioDaRodada, unidadesVendidas } from "@/hooks/use-rodadas-encerradas";
@@ -1308,9 +1309,12 @@ export default function Decisoes() {
               <AlertDescription>
                 <strong>Investimento em marketing no setor:</strong> {String(marketSector.verbaMarketingPct).replace(".", ",")}% da receita, em média
                 {marketSector.fonteVerbaMarketing ? ` (${marketSector.fonteVerbaMarketing})` : ""}.
+                {" "}A verba da equipe é essa parte da receita, que a empresa repassa ao departamento de marketing; não é o faturamento da empresa.
               </AlertDescription>
             </Alert>
           )}
+
+          <AporteVerbaCard />
           
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <Card>

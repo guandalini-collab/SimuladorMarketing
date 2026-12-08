@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { KPICard } from "@/components/kpi-card";
+import { AporteVerbaCard } from "@/components/aporte-verba-card";
 
 export default function Orcamento() {
   const { data: team } = useQuery<any>({
@@ -77,6 +78,8 @@ export default function Orcamento() {
           </>
         )}
       </div>
+
+      <AporteVerbaCard />
 
       <Card>
         <CardHeader>

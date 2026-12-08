@@ -4369,6 +4369,8 @@ export default function Professor() {
                     </Card>
                   )}
 
+                  {selectedClass && <AportesDaTurma classId={selectedClass} />}
+
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de
                       "Configurar", onde ficava sem relação com o resto do
                       que estava lá; é uma ação sobre uma equipe específica,
@@ -5428,5 +5430,35 @@ export default function Professor() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+
+/** Dez/2026 (item 11.1, turmas novas): pedidos de aporte de verba das equipes (só leitura). */
+function AportesDaTurma({ classId }: { classId: string }) {
+  const { data: aportes = [] } = useQuery<any[]>({ queryKey: [`/api/professor/aportes/${classId}`] });
+  if (aportes.length === 0) return null;
+  const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const status: Record<string, string> = { proposto: "Aguardando a equipe", aceito: "Aceito", "recusado-pela-equipe": "Recusado pela equipe", negado: "Negado" };
+  return (
+    <Card data-testid="card-aportes-turma">
+      <CardHeader>
+        <CardTitle className="text-base">Pedidos de aporte de verba</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {aportes.map((a) => (
+          <div key={a.id} className="rounded-md border p-3 space-y-1">
+            <div className="flex flex-wrap justify-between gap-2">
+              <span className="font-medium">Rodada {a.roundNumber} · {a.equipe}</span>
+              <span>{status[a.status] ?? a.status}</span>
+            </div>
+            <p>Pedido {moeda(a.valorPedido)}{a.valorOferecido > 0 ? ` · oferecido ${moeda(a.valorOferecido)}` : ""}{a.financiado ? " · com juros (caixa negativo)" : ""}</p>
+            <p className="text-muted-foreground">Destino: {(a.destinos ?? []).join(", ")}</p>
+            <p className="text-muted-foreground whitespace-pre-wrap">{a.justificativa}</p>
+            {a.status === "negado" && <p className="text-muted-foreground">Motivo: {a.motivo}</p>}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
