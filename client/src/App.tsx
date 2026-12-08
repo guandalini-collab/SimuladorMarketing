@@ -42,6 +42,7 @@ import RodadasAnteriores from "@/pages/rodadas-anteriores";
 import { FaixaVerComoEquipe } from "@/components/ver-como-equipe";
 import AnaliseConcorrentes from "@/pages/analise-concorrentes";
 import ProfessorFechamento from "@/pages/professor-fechamento";
+import ProfessorSimulacao from "@/pages/professor-simulacao";
 import ProfessorRelatorio from "@/pages/professor-relatorio";
 import { TelaRelatorioPendente, CHAVE_PENDENTE, type RelatorioPendente } from "@/components/relatorio-gerencial";
 
@@ -118,6 +119,9 @@ function AuthenticatedApp() {
           </Route>
           <Route path="/professor/fechamento/:classId">
             {(params) => <ProfessorFechamento classId={params.classId} />}
+          </Route>
+          <Route path="/professor/simulacao/:classId">
+            {(params) => <ProfessorSimulacao classId={params.classId} />}
           </Route>
           <Route path="/professor/relatorio/:classId">
             {(params) => <ProfessorRelatorio classId={params.classId} />}

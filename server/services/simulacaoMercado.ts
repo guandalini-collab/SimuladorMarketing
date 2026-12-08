@@ -26,7 +26,7 @@ export interface LinhaSimulacao {
   equipe: string;
   gravado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
   simulado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
-  produtos: { productId: string; gravado: { revenue: number | null; profit: number | null }; simulado: { revenue: number | null; profit: number | null } }[];
+  produtos: { productId: string; nome: string; gravado: { revenue: number | null; profit: number | null }; simulado: { revenue: number | null; profit: number | null } }[];
   igual: boolean;
 }
 
@@ -60,6 +60,7 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
   const gravados = await storage.getResultsByRound(round.id);
   const produtosGravados = await storage.getProductResultsByRound(round.id);
   const nome = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
+  const nomesProdutos = new Map((await storage.getAllProducts()).map((p: any) => [p.id, p.name as string]));
 
   const equipes: LinhaSimulacao[] = [];
   for (const [teamId, fin] of Array.from(calc.finais.entries())) {
@@ -76,6 +77,7 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
       const pg = produtosGravados.find((p: any) => p.teamId === teamId && p.productId === pid) as any;
       return {
         productId: pid,
+        nome: nomesProdutos.get(pid) ?? (pid === "default" ? "Produto único" : pid),
         gravado: { revenue: pg ? (r2(pg.revenue) as number) : null, profit: pg ? (r2(pg.profit) as number) : null },
         simulado: { revenue: r2(l.kpis.revenue) as number, profit: r2(l.kpis.profit) as number },
       };

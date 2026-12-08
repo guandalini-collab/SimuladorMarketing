@@ -63,7 +63,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Eye, Zap, AlertTriangle, Key, CalendarCheck, CalendarDays, Flag, FileText, Paperclip, X } from "lucide-react";
+import { Eye, Zap, AlertTriangle, Key, CalendarCheck, FlaskConical, CalendarDays, Flag, FileText, Paperclip, X } from "lucide-react";
 import { BotaoVerComoEquipe } from "@/components/ver-como-equipe";
 import { Textarea } from "@/components/ui/textarea";
 import { insertMarketEventSchema } from "@shared/schema";
@@ -3653,6 +3653,21 @@ export default function Professor() {
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Fechamento anual e reflexões das equipes</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setLocation(`/professor/simulacao/${selectedClass}`)}
+                      data-testid="button-quick-simulacao"
+                    >
+                      <FlaskConical className="h-4 w-4" />
+                      <span className="hidden sm:inline">Simulação do mercado</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Recalcula uma rodada encerrada e compara com o gravado (não altera nada)</TooltipContent>
                 </Tooltip>
               </div>
             )}
