@@ -3,11 +3,12 @@
  * simulação do mercado, para comparar "regra de hoje" × "regra nova" na mesma
  * rodada, sem gravar nada.
  *
- * REGRAS_ATUAIS reproduz exatamente o cálculo em produção. Uma variante só
+ * REGRAS_ATUAIS reproduz o cálculo das turmas criadas até 08/12/2026;
+ * regrasDaTurma diz quais regras valem para cada turma. Uma variante só
  * troca os parâmetros que declara; o resto continua igual. Uma variante só
  * entra no catálogo quando está registrada nas pendências, com a base dela.
  * Estar no catálogo NÃO põe a regra em produção: o fechamento das rodadas
- * continua usando REGRAS_ATUAIS.
+ * continua usando regrasDaTurma.
  */
 
 export interface PesosNota {
@@ -19,7 +20,18 @@ export interface PesosNota {
   alignment: number;
 }
 
+export type RegraRivalidadePreco = "preco-alto" | "preco-alto-sem-diferenciacao";
+
 export interface RegrasMotor {
+  /**
+   * Regra "rivalidade alta × preço" do alinhamento (strategicAlignment.ts, 5 Forças).
+   * "preco-alto": tira pontos de qualquer preço acima da faixa (regra até nov/2026).
+   * "preco-alto-sem-diferenciacao": só tira pontos quando o produto não é
+   * diferenciado (nem qualidade premium nem recursos completos). Porter (2008,
+   * p. 33-34 e 37): a competição de preços é a forma de rivalidade que mais
+   * reduz a rentabilidade, e a diferenciação protege contra ela.
+   */
+  rivalidadePreco: RegraRivalidadePreco;
   /** Parte do alinhamento que vem do preenchimento das análises (strategicAlignment.ts, calculateOverallScore). */
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
@@ -27,6 +39,7 @@ export interface RegrasMotor {
 }
 
 export const REGRAS_ATUAIS: RegrasMotor = {
+  rivalidadePreco: "preco-alto",
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
 };
@@ -49,16 +62,41 @@ export const VARIANTES: VarianteRegra[] = [
     base: "Pendência 6 (10/11/2026) e complemento de 07/12/2026. O peso de 30% é parâmetro do simulador [Sem literatura].",
     regras: { pesoPreenchimentoAlinhamento: 0 },
   },
+  {
+    id: "rivalidade-sem-diferenciacao",
+    nome: "Rivalidade alta: preço alto só conta sem diferenciação",
+    descricao:
+      "Com rivalidade alta nas 5 Forças, o preço acima da faixa só tira pontos do alinhamento quando o produto não é diferenciado (nem qualidade premium nem recursos completos). Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Porter (2008, p. 33-34 e 37) [Lida]: a competição de preços é a forma de rivalidade mais instável e que mais reduz a rentabilidade; a diferenciação cria proteção contra as guerras competitivas. Pendência 14.8.",
+    regras: { rivalidadePreco: "preco-alto-sem-diferenciacao" },
+  },
 ];
 
-export function regrasDaVariante(id: string | null | undefined): { variante: VarianteRegra | null; regras: RegrasMotor } {
+/**
+ * Regras de dezembro de 2026 valem só para turmas criadas a partir desta data
+ * (00h de 09/12/2026, horário de Brasília). Turmas anteriores continuam com
+ * as regras com que começaram (regra nunca retroativa).
+ */
+export const INICIO_REGRAS_DEZ2026 = new Date("2026-12-09T03:00:00Z");
+
+/** Regras em produção para uma turma, conforme a data de criação dela. */
+export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
+  const criada = classData.createdAt ? new Date(classData.createdAt) : null;
+  const dez2026 = !!criada && criada.getTime() >= INICIO_REGRAS_DEZ2026.getTime();
+  return dez2026 ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao" } : { ...REGRAS_ATUAIS };
+}
+
+export function regrasDaVariante(
+  id: string | null | undefined,
+  base: RegrasMotor = REGRAS_ATUAIS,
+): { variante: VarianteRegra | null; regras: RegrasMotor } {
   const variante = id ? VARIANTES.find((v) => v.id === id) ?? null : null;
   return {
     variante,
     regras: {
-      ...REGRAS_ATUAIS,
+      ...base,
       ...(variante?.regras ?? {}),
-      pesosNota: { ...REGRAS_ATUAIS.pesosNota, ...(variante?.regras.pesosNota ?? {}) },
+      pesosNota: { ...base.pesosNota, ...(variante?.regras.pesosNota ?? {}) },
     },
   };
 }

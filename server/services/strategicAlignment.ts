@@ -54,6 +54,8 @@ export interface AlignmentParams {
   analisesProntas?: boolean;
   /** Dez/2026 (simulação, item 6.3): parte do alinhamento que vem do preenchimento. Sem valor, 0,3 (regra em produção). */
   pesoPreenchimento?: number;
+  /** Dez/2026 (pendência 14.8): regra "rivalidade alta × preço". Sem valor, a regra até nov/2026. */
+  rivalidadePreco?: "preco-alto" | "preco-alto-sem-diferenciacao";
   /**
    * Nov/2026: régua de preço e de investimento do mercado da rodada. As
    * regras abaixo usam limites fixos em reais (preço de R$ 15 a R$ 30;
@@ -143,7 +145,7 @@ export function calculateStrategicAlignment(params: AlignmentParams): AlignmentA
   // entregues pela IA são reconhecidas por virem marcadas como 100% geradas.
   const textoDaIA = params.analisesProntas ?? (swotAiPercentage === 100 && pestelAiPercentage === 100);
   const swotAlignment = textoDaIA && swot ? { score: 100, issues: [], weight: TOOL_WEIGHT } : analyzeSwotAlignment(swot, marketingMix);
-  const porterAlignment = analyzePorterAlignment(porter, marketingMix);
+  const porterAlignment = analyzePorterAlignment(porter, marketingMix, params.rivalidadePreco);
   const bcgAlignment = analyzeBcgAlignment(bcg, marketingMix);
   const pestelAlignment = textoDaIA && pestel ? { score: 100, issues: [], weight: TOOL_WEIGHT } : analyzePestelAlignment(pestel, marketingMix);
   const segmentationAlignment = analyzeSegmentationAlignment(segmentation, businessType, marketingMix);
@@ -400,7 +402,7 @@ function analyzeSwotAlignment(swot: SwotAnalysis | null, mix: MarketingMix): Ali
   return { score, issues, weight: TOOL_WEIGHT };
 }
 
-function analyzePorterAlignment(porter: PorterAnalysis | null, mix: MarketingMix): AlignmentScore {
+function analyzePorterAlignment(porter: PorterAnalysis | null, mix: MarketingMix, rivalidadePreco?: "preco-alto" | "preco-alto-sem-diferenciacao"): AlignmentScore {
   const issues: string[] = [];
   let alignmentPoints = 100;
 
@@ -418,7 +420,17 @@ function analyzePorterAlignment(porter: PorterAnalysis | null, mix: MarketingMix
     alignmentPoints -= 25;
   }
 
-  if (porter.competitiveRivalry >= 8 && mix.priceValue && mix.priceValue > 25) {
+  if (rivalidadePreco === "preco-alto-sem-diferenciacao") {
+    // Dez/2026 (pendência 14.8): Porter (2008, p. 33-34 e 37) — a competição de
+    // preços é a forma de rivalidade que mais reduz a rentabilidade, e a
+    // diferenciação protege contra ela. Preço acima da faixa só é incoerente
+    // com rivalidade alta quando o produto não é diferenciado.
+    const diferenciado = mix.productQuality === "premium" || mix.productFeatures === "completo";
+    if (porter.competitiveRivalry >= 8 && mix.priceValue && mix.priceValue > 25 && !diferenciado) {
+      issues.push("Rivalidade alta, com preço acima da faixa do mercado e produto sem diferenciação (nem qualidade premium nem recursos completos)");
+      alignmentPoints -= 15;
+    }
+  } else if (porter.competitiveRivalry >= 8 && mix.priceValue && mix.priceValue > 25) {
     issues.push("Rivalidade alta indica pressão de preços, mas preço está elevado");
     alignmentPoints -= 15;
   }
@@ -659,7 +671,7 @@ function analyzeSegmentationAlignment(
     }
 
     if (hasDigitalBehavior && !hasDigitalChannel) {
-      issues.push("Segmentação B2C indica consumidor digital, mas os canais de venda são majoritariamente tradicionais");
+      issues.push("Segmentação B2C indica consumidor digital, sem canal de venda digital (e-commerce ou marketplace)");
       alignmentPoints -= 15;
     }
   }

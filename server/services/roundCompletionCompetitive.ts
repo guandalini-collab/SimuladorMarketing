@@ -423,6 +423,9 @@ export async function calcularMercadoCompetitivo(
     throw new Error("Turma sem setor configurado: o motor competitivo precisa do setor para calcular o mercado.");
   }
 
+  // Dez/2026: regras da turma (pela data de criação) e, na simulação, a variante.
+  const { regrasDaTurma, REGRAS_ATUAIS } = await import("./regrasMotor");
+  const regras = { ...regrasDaTurma(classData), ...(opcoes.regras ?? {}) };
   const anterior = await estadoAnterior(classData.id, round.roundNumber);
   const perfis = concorrentesDaTurma(numeroDeConcorrentes(classData));
   const valorSemanal = valorSemanalCategoria(classData);
@@ -516,7 +519,8 @@ export async function calcularMercadoCompetitivo(
         bcgAiPercentage: bcgDoProduto?.aiGeneratedPercentage ?? undefined,
         pestelAiPercentage: pestel?.aiGeneratedPercentage ?? undefined,
         analisesProntas,
-        ...(opcoes.regras?.pesoPreenchimentoAlinhamento !== undefined ? { pesoPreenchimento: opcoes.regras.pesoPreenchimentoAlinhamento } : {}),
+        ...(regras.pesoPreenchimentoAlinhamento !== REGRAS_ATUAIS.pesoPreenchimentoAlinhamento ? { pesoPreenchimento: regras.pesoPreenchimentoAlinhamento } : {}),
+        rivalidadePreco: regras.rivalidadePreco,
       });
       const alinhamentoNeutro = analisesProntas && (!swot || !porter || !pestel || !bcgDoProduto);
       const lista = porCategoria.get(categoria.id) ?? [];

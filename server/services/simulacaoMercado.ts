@@ -16,7 +16,7 @@ import type { Class, Round } from "@shared/schema";
 import { pool } from "../pg-storage";
 import { calcularMercadoCompetitivo, type EstadoMercado } from "./roundCompletionCompetitive";
 import { notaDaRodada } from "./relatorioGerencial";
-import { regrasDaVariante, VARIANTES, type VarianteRegra } from "./regrasMotor";
+import { regrasDaVariante, regrasDaTurma, VARIANTES, type VarianteRegra } from "./regrasMotor";
 
 const CAMPOS = ["revenue", "profit", "margin", "marketShare", "roi", "nps"] as const;
 type Campo = (typeof CAMPOS)[number];
@@ -49,7 +49,7 @@ export interface Simulacao {
 const TOL = 0.011; // diferença máxima aceita depois do arredondamento a 2 casas
 
 export async function simularRodada(storage: IStorage, classData: Class, round: Round, varianteId?: string | null): Promise<Simulacao> {
-  const { variante, regras } = regrasDaVariante(varianteId);
+  const { variante, regras } = regrasDaVariante(varianteId, regrasDaTurma(classData));
   if (varianteId && !variante) throw new Error(`Regra alternativa desconhecida: ${varianteId}`);
   const teams = await storage.getTeamsByClass(classData.id);
   const eventos = (await storage.getMarketEventsByRound(round.id)).filter((e) => e.active);
