@@ -341,15 +341,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return next();
     }
     if (ROTAS_DO_MODO_VER_COMO.has(req.path)) return next();
-    if (req.method !== "GET" && req.method !== "HEAD") {
-      return res.status(403).json({ error: "Modo Ver como equipe: somente leitura. Nada foi salvo." });
-    }
+    const gravacao = req.method !== "GET" && req.method !== "HEAD";
     try {
       const team = await storage.getTeam(modo.teamId);
       const turma = team ? await storage.getClass(team.classId) : undefined;
       if (!team || !turma || turma.professorId !== modo.professorId) {
         delete req.session.verComoEquipe;
+        if (gravacao) return res.status(403).json({ error: "Modo Ver como equipe: somente leitura. Nada foi salvo." });
         return next();
+      }
+      // Dez/2026: só em turma de demonstração (alunos fictícios) o professor
+      // pode gravar pela equipe, para testar o jogo inteiro. Em turma real,
+      // o modo continua somente leitura.
+      if (gravacao) {
+        const { PREFIXO_DEMO, DOMINIO_DEMO } = await import("./services/turmaDemonstracao");
+        const quemGrava = team.leaderId || team.memberIds?.[0];
+        const contaGrava = quemGrava ? await storage.getUser(quemGrava) : undefined;
+        if (!turma.name.startsWith(PREFIXO_DEMO) || !contaGrava?.email?.toLowerCase().endsWith(DOMINIO_DEMO)) {
+          return res.status(403).json({ error: "Modo Ver como equipe: somente leitura. Nada foi salvo." });
+        }
       }
       const membro = team.leaderId || team.memberIds?.[0];
       if (!membro) {
