@@ -5391,7 +5391,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(409).json({ error: "Esta rodada não foi calculada pelo motor de mercado competitivo." });
       }
       const { simularRodada } = await import("./services/simulacaoMercado");
-      res.json(await simularRodada(storage, classData, round));
+      const variante = typeof req.query.variante === "string" && req.query.variante ? req.query.variante : null;
+      const { VARIANTES } = await import("./services/regrasMotor");
+      if (variante && !VARIANTES.some((v) => v.id === variante)) {
+        return res.status(400).json({ error: "Regra alternativa desconhecida." });
+      }
+      res.json(await simularRodada(storage, classData, round, variante));
     } catch (error: any) {
       console.error("Erro na simulação da rodada:", error);
       res.status(500).json({ error: "Não foi possível simular esta rodada." });

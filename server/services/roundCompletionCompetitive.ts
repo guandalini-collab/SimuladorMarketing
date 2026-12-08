@@ -365,6 +365,8 @@ export interface OpcoesCalculoMercado {
   simulacao?: boolean;
   /** Simulação: usa os custos (dólar/IPCA) gravados no estado da rodada, em vez dos indicadores de hoje. */
   custosFixos?: EstadoMercado["custos"];
+  /** Simulação (dez/2026, item 6.3): regras alternativas. Sem valor, vale a regra em produção. */
+  regras?: Partial<import("./regrasMotor").RegrasMotor>;
 }
 
 export interface ResultadoFinalEquipe {
@@ -514,6 +516,7 @@ export async function calcularMercadoCompetitivo(
         bcgAiPercentage: bcgDoProduto?.aiGeneratedPercentage ?? undefined,
         pestelAiPercentage: pestel?.aiGeneratedPercentage ?? undefined,
         analisesProntas,
+        ...(opcoes.regras?.pesoPreenchimentoAlinhamento !== undefined ? { pesoPreenchimento: opcoes.regras.pesoPreenchimentoAlinhamento } : {}),
       });
       const alinhamentoNeutro = analisesProntas && (!swot || !porter || !pestel || !bcgDoProduto);
       const lista = porCategoria.get(categoria.id) ?? [];

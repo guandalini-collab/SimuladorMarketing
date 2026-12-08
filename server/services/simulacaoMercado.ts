@@ -15,6 +15,8 @@ import type { IStorage } from "../storage";
 import type { Class, Round } from "@shared/schema";
 import { pool } from "../pg-storage";
 import { calcularMercadoCompetitivo, type EstadoMercado } from "./roundCompletionCompetitive";
+import { notaDaRodada } from "./relatorioGerencial";
+import { regrasDaVariante, VARIANTES, type VarianteRegra } from "./regrasMotor";
 
 const CAMPOS = ["revenue", "profit", "margin", "marketShare", "roi", "nps"] as const;
 type Campo = (typeof CAMPOS)[number];
@@ -24,8 +26,8 @@ const r2 = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.r
 export interface LinhaSimulacao {
   teamId: string;
   equipe: string;
-  gravado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
-  simulado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
+  gravado: Record<Campo | "alignmentScore" | "budgetAfter" | "nota", number | null>;
+  simulado: Record<Campo | "alignmentScore" | "budgetAfter" | "nota", number | null>;
   produtos: { productId: string; nome: string; gravado: { revenue: number | null; profit: number | null }; simulado: { revenue: number | null; profit: number | null } }[];
   igual: boolean;
 }
@@ -34,6 +36,9 @@ export interface Simulacao {
   rodada: number;
   roundId: string;
   regra: string;
+  /** Variante usada (null = regra em produção) e catálogo disponível. */
+  variante: Pick<VarianteRegra, "id" | "nome" | "descricao" | "base"> | null;
+  variantes: Pick<VarianteRegra, "id" | "nome" | "descricao" | "base">[];
   custosUsados: EstadoMercado["custos"] | null;
   equipes: LinhaSimulacao[];
   equipesSoGravadas: string[];
@@ -43,7 +48,9 @@ export interface Simulacao {
 
 const TOL = 0.011; // diferença máxima aceita depois do arredondamento a 2 casas
 
-export async function simularRodada(storage: IStorage, classData: Class, round: Round): Promise<Simulacao> {
+export async function simularRodada(storage: IStorage, classData: Class, round: Round, varianteId?: string | null): Promise<Simulacao> {
+  const { variante, regras } = regrasDaVariante(varianteId);
+  if (varianteId && !variante) throw new Error(`Regra alternativa desconhecida: ${varianteId}`);
   const teams = await storage.getTeamsByClass(classData.id);
   const eventos = (await storage.getMarketEventsByRound(round.id)).filter((e) => e.active);
   const { getBulletinByRound } = await import("./marketBulletin");
@@ -55,6 +62,7 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
   const calc = await calcularMercadoCompetitivo(storage, round, classData, teams, eventos, boletim, {
     simulacao: true,
     custosFixos: custosUsados ?? undefined,
+    ...(variante ? { regras } : {}),
   });
 
   const gravados = await storage.getResultsByRound(round.id);
@@ -91,6 +99,14 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
     equipes.push({ teamId, equipe: nome(teamId), gravado, simulado, produtos, igual });
   }
 
+  // Nota da rodada (mesma conta do relatório gerencial), entre as equipes com resultado.
+  const linhasGravadas = equipes.filter((e) => e.gravado.revenue !== null).map((e) => e.gravado);
+  const linhasSimuladas = equipes.map((e) => e.simulado);
+  for (const e of equipes) {
+    e.gravado.nota = e.gravado.revenue !== null && linhasGravadas.length > 0 ? r2(notaDaRodada(e.gravado, linhasGravadas).total) as number : null;
+    e.simulado.nota = r2(notaDaRodada(e.simulado, linhasSimuladas, regras.pesosNota).total) as number;
+  }
+
   const simuladas = new Set(calc.finais.keys());
   const equipesSoGravadas = gravados.filter((g) => !simuladas.has(g.teamId)).map((g) => nome(g.teamId));
   const equipesSoSimuladas = equipes.filter((e) => !gravados.some((g) => g.teamId === e.teamId)).map((e) => e.equipe);
@@ -98,7 +114,9 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
   return {
     rodada: round.roundNumber,
     roundId: round.id,
-    regra: "atual (sem mudança)",
+    regra: variante ? variante.nome : "atual (sem mudança)",
+    variante: variante ? { id: variante.id, nome: variante.nome, descricao: variante.descricao, base: variante.base } : null,
+    variantes: VARIANTES.map((v) => ({ id: v.id, nome: v.nome, descricao: v.descricao, base: v.base })),
     custosUsados,
     equipes,
     equipesSoGravadas,

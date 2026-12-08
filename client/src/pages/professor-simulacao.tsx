@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-type Valores = Record<"revenue" | "profit" | "margin" | "marketShare" | "roi" | "nps" | "alignmentScore" | "budgetAfter", number | null>;
+type Valores = Record<"revenue" | "profit" | "margin" | "marketShare" | "roi" | "nps" | "alignmentScore" | "budgetAfter" | "nota", number | null>;
+interface Variante { id: string; nome: string; descricao: string; base: string }
 interface Linha {
   teamId: string;
   equipe: string;
@@ -22,6 +23,8 @@ interface Linha {
 interface Simulacao {
   rodada: number;
   regra: string;
+  variante: Variante | null;
+  variantes: Variante[];
   equipes: Linha[];
   equipesSoGravadas: string[];
   equipesSoSimuladas: string[];
@@ -40,7 +43,61 @@ const CAMPOS: { k: keyof Valores; rotulo: string; fmt: (v: number | null) => str
   { k: "nps", rotulo: "NPS", fmt: (v) => num(v) },
   { k: "alignmentScore", rotulo: "Alinhamento", fmt: (v) => num(v) },
   { k: "budgetAfter", rotulo: "Verba seguinte", fmt: brl },
+  { k: "nota", rotulo: "Nota da rodada (0 a 100)", fmt: (v) => num(v) },
 ];
+
+// Indicadores mostrados na comparação "regra de hoje × regra nova".
+const CAMPOS_COMPARACAO = CAMPOS.filter((c) => ["revenue", "profit", "marketShare", "alignmentScore", "nota"].includes(c.k));
+
+function Comparacao({ atual, nova }: { atual: Simulacao; nova: Simulacao }) {
+  const v = nova.variante!;
+  return (
+    <Card className="border-[#1447e6]/40">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">Regra de hoje × {v.nome}</CardTitle>
+        <CardDescription className="space-y-1">
+          <span className="block">{v.descricao}</span>
+          <span className="block text-xs">Base: {v.base}</span>
+          <span className="block text-xs">Comparação só de teste: a regra nova não está valendo em nenhuma turma.</span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="py-2 pr-3">Equipe</th>
+              <th className="py-2 pr-3">Indicador</th>
+              <th className="py-2 pr-3 text-right">Regra de hoje</th>
+              <th className="py-2 pr-3 text-right">Regra nova</th>
+              <th className="py-2 text-right">Diferença</th>
+            </tr>
+          </thead>
+          <tbody>
+            {atual.equipes.map((e) => {
+              const n = nova.equipes.find((x) => x.teamId === e.teamId);
+              return CAMPOS_COMPARACAO.map((c, i) => {
+                const a = e.simulado[c.k];
+                const b = n?.simulado[c.k] ?? null;
+                const d = a != null && b != null ? b - a : null;
+                return (
+                  <tr key={e.teamId + c.k} className={i === CAMPOS_COMPARACAO.length - 1 ? "border-b-2" : "border-b"}>
+                    <td className="py-1.5 pr-3 font-medium">{i === 0 ? e.equipe : ""}</td>
+                    <td className="py-1.5 pr-3">{c.rotulo}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{c.fmt(a)}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{c.fmt(b)}</td>
+                    <td className={`py-1.5 text-right tabular-nums ${d && Math.abs(d) > 0.005 ? "font-semibold" : "text-muted-foreground"}`}>
+                      {d == null ? "—" : (d > 0.005 ? "+" : d < -0.005 ? "−" : "") + c.fmt(Math.abs(d))}
+                    </td>
+                  </tr>
+                );
+              });
+            })}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  );
+}
 
 // Mesma tolerância do servidor: R$ 1 por R$ 1 milhão, mínimo 1 centavo.
 const difere = (a: number | null, b: number | null) =>
@@ -56,6 +113,12 @@ export default function ProfessorSimulacao({ classId }: { classId: string }) {
   const { data: sim, isLoading, error } = useQuery<Simulacao>({
     queryKey: ["/api/professor/simulacao", classId, roundId],
     enabled: !!roundId,
+    retry: false,
+  });
+  const [varianteId, setVarianteId] = useState<string | null>(null);
+  const { data: simNova, isLoading: carregandoNova, error: erroNova } = useQuery<Simulacao>({
+    queryKey: [`/api/professor/simulacao/${classId}/${roundId}?variante=${encodeURIComponent(varianteId ?? "")}`],
+    enabled: !!roundId && !!varianteId,
     retry: false,
   });
 
@@ -109,6 +172,26 @@ export default function ProfessorSimulacao({ classId }: { classId: string }) {
               </AlertDescription>
             </Alert>
           )}
+
+          {sim.variantes.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">Testar uma regra nova nesta rodada</CardTitle>
+                <CardDescription>Recalcula a rodada com a regra escolhida e compara com a regra de hoje. Nada é gravado.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                <Button size="sm" variant={varianteId === null ? "default" : "outline"} onClick={() => setVarianteId(null)}>Nenhuma</Button>
+                {sim.variantes.map((v) => (
+                  <Button key={v.id} size="sm" variant={varianteId === v.id ? "default" : "outline"} onClick={() => setVarianteId(v.id)} data-testid={`simulacao-variante-${v.id}`}>
+                    {v.nome}
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+          {varianteId && carregandoNova && <p className="text-muted-foreground">Recalculando com a regra nova…</p>}
+          {varianteId && erroNova && <Alert variant="destructive"><AlertDescription>{(erroNova as Error).message}</AlertDescription></Alert>}
+          {varianteId && simNova?.variante && <Comparacao atual={sim} nova={simNova} />}
 
           {sim.equipes.map((e) => (
             <Card key={e.teamId}>

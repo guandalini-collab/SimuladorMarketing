@@ -52,6 +52,8 @@ export interface AlignmentParams {
   // inconsistências; o alinhamento compara as decisões com as 5 Forças, a
   // BCG (calculada pelo jogo) e a Segmentação (escrita pela equipe).
   analisesProntas?: boolean;
+  /** Dez/2026 (simulação, item 6.3): parte do alinhamento que vem do preenchimento. Sem valor, 0,3 (regra em produção). */
+  pesoPreenchimento?: number;
   /**
    * Nov/2026: régua de preço e de investimento do mercado da rodada. As
    * regras abaixo usam limites fixos em reais (preço de R$ 15 a R$ 30;
@@ -181,7 +183,8 @@ export function calculateStrategicAlignment(params: AlignmentParams): AlignmentA
     porterAlignment,
     bcgAlignment,
     pestelAlignment,
-    segmentationAlignment
+    segmentationAlignment,
+    params.pesoPreenchimento
   );
 
   const adjustedScore = Math.max(0, Math.min(100, overallScore + totalAiPenalty));
@@ -692,10 +695,11 @@ function calculateOverallScore(
   porter: AlignmentScore,
   bcg: AlignmentScore,
   pestel: AlignmentScore,
-  segmentation: AlignmentScore
+  segmentation: AlignmentScore,
+  pesoPreenchimento?: number
 ): number {
-  const completionWeight = 0.3;
-  const analysisWeight = 0.7;
+  const completionWeight = pesoPreenchimento ?? 0.3;
+  const analysisWeight = pesoPreenchimento === undefined ? 0.7 : 1 - pesoPreenchimento;
 
   const weightedAnalysisScore = (
     swot.score * swot.weight +

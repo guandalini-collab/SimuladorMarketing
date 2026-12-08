@@ -193,7 +193,12 @@ function somaDre(lista: Dre[]): Dre {
 const normaliza = (v: number, min: number, max: number) => (max === min ? 50 : Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)));
 
 /** Nota da rodada: mesma conta do painel do professor (professor.tsx, calculateGrade). */
-export function notaDaRodada(resultado: any, todos: any[]): { itens: ItemNota[]; total: number } {
+export function notaDaRodada(
+  resultado: any,
+  todos: any[],
+  // Dez/2026 (simulação, item 6.3): pesos alternativos. Sem valor, os pesos em produção.
+  pesos: { profit: number; roi: number; marketShare: number; nps: number; margin: number; alignment: number } = { ...PESOS_NOTA, alignment: 0.1 },
+): { itens: ItemNota[]; total: number } {
   const faixa = (campo: string) => {
     const v = todos.map((r) => Number(r[campo]) || 0);
     return { min: Math.min(...v), max: Math.max(...v) };
@@ -213,19 +218,20 @@ export function notaDaRodada(resultado: any, todos: any[]): { itens: ItemNota[];
     const valor = Number(resultado[campo]) || 0;
     const pontos = normaliza(valor, f.min, f.max);
     pontosLista.push(pontos);
-    const peso = PESOS_NOTA[campo];
+    const peso = pesos[campo];
     itens.push({ indicador: nomes[campo].nome, valor, menor: f.min, maior: f.max, pontos, peso, contribuicao: pontos * peso, casas: nomes[campo].casas, moeda: nomes[campo].moeda });
     total += pontos * peso;
   }
   const alinh = resultado.alignmentScore;
   if (alinh !== null && alinh !== undefined) {
     const v = Number(alinh) || 0;
-    itens.push({ indicador: "Alinhamento estratégico", valor: v, menor: null, maior: null, pontos: v, peso: 0.1, contribuicao: v * 0.1, casas: 0 });
-    total += v * 0.1;
+    itens.push({ indicador: "Alinhamento estratégico", valor: v, menor: null, maior: null, pontos: v, peso: pesos.alignment, contribuicao: v * pesos.alignment, casas: 0 });
+    total += v * pesos.alignment;
   } else {
     // Sem alinhamento: o peso é redistribuído igualmente entre os cinco indicadores.
-    const extra = pontosLista.reduce((s, p) => s + p * 0.02, 0);
-    itens.forEach((it, i) => { it.peso += 0.02; it.contribuicao += pontosLista[i] * 0.02; });
+    const parte = pesos.alignment / pontosLista.length;
+    const extra = pontosLista.reduce((s, p) => s + p * parte, 0);
+    itens.forEach((it, i) => { it.peso += parte; it.contribuicao += pontosLista[i] * parte; });
     total += extra;
   }
   return { itens, total };
