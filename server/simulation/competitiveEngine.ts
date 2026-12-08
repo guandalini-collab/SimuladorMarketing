@@ -1,4 +1,5 @@
 import type { SegmentoConsumidor } from "@shared/segmentacao";
+import { alcanceMarketplaces, tarifasMarketplaces } from "@shared/marketplaces";
 
 /**
  * Motor de mercado competitivo do Simula+ (v3, out/2026).
@@ -104,6 +105,18 @@ export interface DecisaoProduto {
   canais: string[];
   cobertura: string;          // local | regional | nacional | internacional
   investimentoComunicacao: number; // R$ na semana (soma das mídias)
+  /**
+   * Dez/2026 (pendência 14b, turmas novas): marketplaces escolhidos no canal
+   * "Marketplaces" (shared/marketplaces.ts). Ausente = regra anterior: o canal
+   * alcança todo o público de marketplaces e não há comissão por venda.
+   */
+  marketplaces?: string[];
+}
+
+/** Peso do canal no segmento; com marketplaces escolhidos, o canal alcança só a audiência deles. */
+function pesoDoCanal(d: DecisaoProduto, seg: SegmentoConsumidor, c: string): number {
+  const w = seg.canais[c] ?? 0;
+  return c === "marketplace" && d.marketplaces ? w * alcanceMarketplaces(d.marketplaces) : w;
 }
 
 export interface Oferta {
@@ -185,7 +198,7 @@ function fatorDoSegmento(o: Oferta, seg: SegmentoConsumidor, precoEfetivoRelativ
   // Preço: o segmento reage mais (ou menos) ao preço do que a média do setor.
   const preco = limitarFator(Math.pow(Math.max(0.05, precoEfetivoRelativo), -elasticidade * (seg.sensibilidadePreco - 1)), 0.4, 2.5);
   const qualidade = seg.preferenciaQualidade[o.decisao.qualidade] ?? 1;
-  const presenca = o.decisao.canais.reduce((s, c) => s + (seg.canais[c] ?? 0), 0);
+  const presenca = o.decisao.canais.reduce((s, c) => s + pesoDoCanal(o.decisao, seg, c), 0);
   const canais = 0.6 + 0.8 * Math.min(1, presenca);
   const parteMidias = o.midiasPorSegmento?.[seg.id];
   const midias = parteMidias === undefined ? 1 : 0.85 + 0.3 * parteMidias;
@@ -242,6 +255,8 @@ export interface ResultadoOferta {
   comunicacao: number;
   distribuicao: number;
   administrativo: number;
+  /** Dez/2026 (turmas novas): comissão e tarifa dos marketplaces sobre as vendas feitas neles (R$). */
+  comissaoMarketplace: number;
 }
 
 export interface ResultadoCategoria {
@@ -343,20 +358,34 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
   // E1 (nov/2026): com segmentos, a demanda se divide entre eles e cada
   // segmento escolhe entre as ofertas conforme o próprio perfil. A fatia
   // final é a soma ponderada das fatias em cada segmento.
+  // Dez/2026: fração da receita de cada oferta vendida nos marketplaces.
+  const noMarketplace = ofertas.map(() => 0);
+  let fracaoMarketplace = ofertas.map((o) =>
+    o.decisao.marketplaces && o.decisao.canais.includes("marketplace") ? 1 / o.decisao.canais.length : 0);
   if (ctx.segmentos && ctx.segmentos.length > 0) {
     const pesoTotal = ctx.segmentos.reduce((s, x) => s + x.peso, 0) || 1;
     const acumulado = ofertas.map(() => 0);
     for (const { segmento, peso } of ctx.segmentos) {
+      const pesoSeg = peso / pesoTotal;
       const noSegmento = atratividades.map((a, i) => {
         const v = (Number.isFinite(a) ? a : 0) * fatorDoSegmento(ofertas[i], segmento, (ofertas[i].decisao.preco / valorPercebido(ofertas[i].decisao)) / ref, elasticidade);
         return Number.isFinite(v) ? v : 0;
       });
       const soma = noSegmento.reduce((a, b) => a + b, 0);
       if (soma <= 0) continue;
-      noSegmento.forEach((v, i) => { acumulado[i] += (peso / pesoTotal) * (v / soma); });
+      noSegmento.forEach((v, i) => {
+        acumulado[i] += pesoSeg * (v / soma);
+        // Parte das compras deste segmento feita nos marketplaces escolhidos.
+        const d = ofertas[i].decisao;
+        if (d.marketplaces && d.canais.includes("marketplace")) {
+          const presenca = d.canais.reduce((s, c) => s + pesoDoCanal(d, segmento, c), 0);
+          if (presenca > 0) noMarketplace[i] += pesoSeg * (v / soma) * (pesoDoCanal(d, segmento, "marketplace") / presenca);
+        }
+      });
     }
     const somaAcum = acumulado.reduce((a, b) => a + b, 0);
     if (somaAcum > 0) fatias = acumulado.map((v) => v / somaAcum);
+    fracaoMarketplace = acumulado.map((a, i) => (a > 0 ? noMarketplace[i] / a : 0));
   }
 
   // 3) Demanda total da categoria: base real × sazonalidade/eventos × nível de preço
@@ -404,6 +433,11 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
       tributos: receitaBruta * ALIQUOTA_TRIBUTOS_VENDA,
       comunicacao: o.decisao.investimentoComunicacao,
       distribuicao: custoDistribuicao(o.decisao, receitaRef),
+      comissaoMarketplace: (() => {
+        if (!o.decisao.marketplaces || fracaoMarketplace[i] <= 0) return 0;
+        const t = tarifasMarketplaces(o.decisao.marketplaces);
+        return fracaoMarketplace[i] * (receitaBruta * t.comissao + unidades * t.tarifaFixa);
+      })(),
       // Estrutura semifixa: metade proporcional ao porte de referência, metade
       // ao porte real da empresa (uma empresa que vende menos tem estrutura menor).
       administrativo: (0.5 * receitaRef + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),

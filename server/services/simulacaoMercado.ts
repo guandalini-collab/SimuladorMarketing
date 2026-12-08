@@ -105,6 +105,8 @@ export async function simularRodada(storage: IStorage, classData: Class, round: 
   for (const e of equipes) {
     e.gravado.nota = e.gravado.revenue !== null && linhasGravadas.length > 0 ? r2(notaDaRodada(e.gravado, linhasGravadas, undefined, regrasDaTurma(classData).notaRelativa).total) as number : null;
     e.simulado.nota = r2(notaDaRodada(e.simulado, linhasSimuladas, regras.pesosNota, regras.notaRelativa).total) as number;
+    // A nota também entra na comparação (uma regra pode mudar só a nota).
+    if (e.igual && e.gravado.nota != null && e.simulado.nota != null && Math.abs(e.gravado.nota - e.simulado.nota) > 0.01) e.igual = false;
   }
 
   const simuladas = new Set(calc.finais.keys());

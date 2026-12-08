@@ -21,6 +21,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatarNumeroBR } from "@/lib/formatters";
+import { MARKETPLACES } from "@shared/marketplaces";
+import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { fichaDaCategoria, custoUnitarioEstimado } from "@shared/fichaProduto";
 import { useRodadasEncerradas, useDadosDaRodada, custoUnitarioDaRodada, unidadesVendidas } from "@/hooks/use-rodadas-encerradas";
 import { ChoiceCards, ScaleSelector, ToggleTiles, PriceSlider, MediaTile, BudgetMeter, mediaQuantityStep, type ChoiceOption } from "@/components/decision-choices";
@@ -100,6 +102,7 @@ interface ProductDecisions {
   priceValue: number;
   distributionChannels: string[];
   distributionCoverage: string;
+  marketplaces: string[];
   promotionMix: string[];
   promotionIntensity: string;
   promotionBudgets: Record<string, number>;
@@ -114,6 +117,7 @@ const createDefaultDecisions = (): ProductDecisions => ({
   priceValue: 0, // Out/2026: preço em branco (0 = não definido); obrigatório no envio
   distributionChannels: ["varejo"],
   distributionCoverage: "regional",
+  marketplaces: [],
   promotionMix: [],
   promotionIntensity: "medio",
   promotionBudgets: {},
@@ -228,6 +232,7 @@ export default function Decisoes() {
   const price = currentProductDecisions.priceValue;
   const distributionChannels = currentProductDecisions.distributionChannels;
   const distributionCoverage = currentProductDecisions.distributionCoverage;
+  const marketplacesEscolhidos = currentProductDecisions.marketplaces ?? [];
   const promotionMix = currentProductDecisions.promotionMix;
   const promotionIntensity = currentProductDecisions.promotionIntensity;
   const promotionBudgets = currentProductDecisions.promotionBudgets;
@@ -347,6 +352,7 @@ export default function Decisoes() {
               priceValue: mix.priceValue ?? 0,
               distributionChannels: mix.distributionChannels || ["varejo"],
               distributionCoverage: mix.distributionCoverage || "regional",
+              marketplaces: Array.isArray(mix.marketplaces) ? mix.marketplaces : [],
               promotionMix: normalizedPromotionMix,
               promotionIntensity: mix.promotionIntensity || "medio",
               promotionBudgets: normalizedBudgets,
@@ -517,11 +523,29 @@ export default function Decisoes() {
       priceValue: price,
       distributionChannels,
       distributionCoverage,
+      marketplaces: marketplacesEscolhidos,
       promotionMix,
       promotionIntensity,
       promotionBudgets,
     });
   };
+
+  // Dez/2026 (turmas novas): escolha das plataformas no canal Marketplaces.
+  const escolheMarketplaces = turmaComRegrasDez2026(currentClass ?? {});
+  const handleMarketplaceToggle = (id: string) => {
+    updateCurrentDecisions({
+      marketplaces: marketplacesEscolhidos.includes(id)
+        ? marketplacesEscolhidos.filter((m) => m !== id)
+        : [...marketplacesEscolhidos, id],
+    });
+  };
+  const marketplaceOptions: ChoiceOption[] = MARKETPLACES.map((m) => ({
+    value: m.id,
+    label: m.nome,
+    description: `Comissão de ${formatarNumeroBR(m.comissaoPct, 'quantidade')}% por venda${m.tarifaFixaPorItem > 0 ? ` + ${formatarNumeroBR(m.tarifaFixaPorItem, 'moeda')} por item` : ""} · ${m.acessosMilhoes.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mi de acessos/mês (jun/2025)`,
+    icon: Boxes,
+    testId: `checkbox-mkt-${m.id}`,
+  }));
 
   const handleSubmitDecision = async () => {
     // Validar ferramentas estratégicas
@@ -534,6 +558,22 @@ export default function Decisoes() {
         variant: "destructive",
       });
       return;
+    }
+
+    // Dez/2026 (turmas novas): com o canal Marketplaces, ao menos uma plataforma.
+    if (escolheMarketplaces) {
+      const semPlataforma = products.filter((product: any) => {
+        const d = productDecisions[product.id];
+        return d && !d.submittedAt && d.distributionChannels.includes("marketplace") && !(d.marketplaces?.length > 0);
+      });
+      if (semPlataforma.length > 0) {
+        toast({
+          title: "Marketplaces não escolhidos",
+          description: `Na Praça, escolha em quais marketplaces vender: ${semPlataforma.map((p: any) => p.name).join(", ")}.`,
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     // Out/2026: preço é obrigatório (começa em branco) em todos os produtos pendentes.
@@ -1192,6 +1232,21 @@ export default function Decisoes() {
                   options={channelOptionsComCusto}
                   ariaLabel="Canais de distribuição"
                 />
+                {escolheMarketplaces && distributionChannels.includes("marketplace") && (
+                  <div className="mt-6 space-y-2" data-testid="escolha-marketplaces">
+                    <p className="text-sm font-medium">Em quais marketplaces vender?</p>
+                    <p className="text-xs text-muted-foreground">
+                      A comissão de cada plataforma é descontada da receita vendida nela. Comissões das políticas publicadas pelas plataformas (dez/2026); acessos: BTG/Similarweb, jun/2025.
+                    </p>
+                    <ToggleTiles
+                      values={marketplacesEscolhidos}
+                      onToggle={handleMarketplaceToggle}
+                      disabled={!canEdit}
+                      options={marketplaceOptions}
+                      ariaLabel="Marketplaces"
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
 

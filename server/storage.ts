@@ -880,6 +880,7 @@ export class MemStorage implements IStorage {
       priceValue: insertMix.priceValue ?? 50,
       distributionChannels: insertMix.distributionChannels ?? ["varejo"],
       distributionCoverage: insertMix.distributionCoverage ?? "regional",
+      marketplaces: insertMix.marketplaces ?? null,
       promotionMix: insertMix.promotionMix ?? ["digital"],
       promotionIntensity: insertMix.promotionIntensity ?? "medio",
       promotionBudgets: insertMix.promotionBudgets ?? null,

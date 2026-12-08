@@ -21,6 +21,9 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
       ADD COLUMN IF NOT EXISTS is_practice boolean NOT NULL DEFAULT false
     `);
     console.log(`[BOOT] Colunas "is_last_round" e "is_practice" em "rounds" ok.`);
+    // Dez/2026 (pendência 14b): marketplaces escolhidos (nulo nas decisões antigas).
+    await pool.query(`ALTER TABLE marketing_mix ADD COLUMN IF NOT EXISTS marketplaces text[]`);
+    console.log(`[BOOT] Coluna "marketplaces" em "marketing_mix" ok.`);
   } catch (e) {
     console.log(`[BOOT] Falha ao garantir a coluna "is_last_round" em "rounds": ${e}`);
   }

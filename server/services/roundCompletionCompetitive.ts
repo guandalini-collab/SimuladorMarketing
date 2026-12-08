@@ -20,6 +20,8 @@ import { applyEquityCarryover, calculateEventImpact } from "../calculator";
 import { consolidateKpis, type ResultCoreMetrics } from "../utils/consolidateKpis";
 import { calculateStrategicAlignment } from "./strategicAlignment";
 import { categoriaDoProduto, type MarketBulletin } from "./marketBulletin";
+import { MARKETPLACES, marketplacesValidos } from "@shared/marketplaces";
+import type { RegrasMotor } from "./regrasMotor";
 import { identificarSegmento, midiasPorSegmento, segmentosDaCategoria, SEGMENTOS_ELETRONICOS, type IdentificacaoSegmento } from "@shared/segmentacao";
 import {
   ALIQUOTA_IR_CSLL,
@@ -238,7 +240,16 @@ export function custoDecisaoCompetitiva(mix: Pick<MarketingMix, "promotionBudget
 const MULT_DEMANDA: Record<string, number> = { retracao: 0.9, estavel: 1.0, aquecida: 1.1 };
 const MULT_SENSIBILIDADE: Record<string, number> = { alta: 1.2, normal: 1.0, baixa: 0.85 };
 
-function decisaoDaEquipe(mix: MarketingMix): DecisaoProduto {
+/**
+ * Marketplaces escolhidos (regra de dez/2026). Decisão sem a escolha (gravada
+ * antes da regra, ou simulação de turma antiga) conta com os quatro.
+ */
+function marketplacesDaDecisao(mix: MarketingMix): string[] {
+  const escolhidos = marketplacesValidos((mix as any).marketplaces).map((m) => m.id);
+  return escolhidos.length > 0 ? escolhidos : MARKETPLACES.map((m) => m.id);
+}
+
+function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico"): DecisaoProduto {
   const midias = investimentoEmMidias(mix);
   return {
     qualidade: mix.productQuality,
@@ -249,6 +260,7 @@ function decisaoDaEquipe(mix: MarketingMix): DecisaoProduto {
     canais: mix.distributionChannels ?? [],
     cobertura: mix.distributionCoverage ?? "regional",
     investimentoComunicacao: midias,
+    ...(regraMarketplaces === "escolha" ? { marketplaces: marketplacesDaDecisao(mix) } : {}),
   };
 }
 
@@ -260,7 +272,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
   const receitaLiquida = receitaBruta - impostos;
   const cpv = o.cpv;
   const lucroBruto = receitaLiquida - cpv;
-  const despesasVendas = o.comunicacao + o.distribuicao;
+  const despesasVendas = o.comunicacao + o.distribuicao + (o.comissaoMarketplace ?? 0);
   const despesasAdmin = o.administrativo;
   const ebitda = lucroBruto - despesasVendas - despesasAdmin;
   const lair = ebitda;
@@ -296,7 +308,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
     razaoLtvCac: cac > 0 ? ltv / cac : 0,
     nps: Math.max(-100, Math.min(100, (o.satisfacao - 50) * 1.6)),
     tempoMedioConversao: Math.max(1, 30 - 0.25 * o.satisfacao),
-    margemContribuicao: receitaLiquida - cpv - o.distribuicao,
+    margemContribuicao: receitaLiquida - cpv - o.distribuicao - (o.comissaoMarketplace ?? 0),
     receitaBruta,
     receitaLiquida,
     impostos,
@@ -570,7 +582,7 @@ export async function calcularMercadoCompetitivo(
       multiplicadorCusto,
       segmentos: usaSegmentos ? segmentosDaCategoria(setor.id, categoriaId) ?? undefined : undefined,
     };
-    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix));
+    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix, regras.marketplaces));
     const desgaste = new Map<string, { midias: string[]; semanas: number }>();
     const mediaPreco = decisoesEquipes.reduce((s, d) => s + d.preco, 0) / decisoesEquipes.length;
     const mediaComunicacao = decisoesEquipes.reduce((s, d) => s + d.investimentoComunicacao, 0) / decisoesEquipes.length;

@@ -45,6 +45,14 @@ export interface RegrasMotor {
   notaRelativa: "minmax" | "fracao-do-melhor";
   /** Regras de coerência entre segmento e mix no alinhamento (strategicAlignment.ts, Segmentação). */
   coerenciaSegmentoMix: "nov2026" | "dez2026";
+  /**
+   * Canal "Marketplaces" (pendência 14b). "canal-unico": o canal alcança todo
+   * o público de marketplaces e não cobra comissão (até 08/12/2026).
+   * "escolha": a equipe escolhe as plataformas (shared/marketplaces.ts); o
+   * alcance segue a audiência delas e a comissão publicada incide sobre a
+   * parte da receita vendida nelas.
+   */
+  marketplaces: "canal-unico" | "escolha";
   /** Parte do alinhamento que vem do preenchimento das análises (strategicAlignment.ts, calculateOverallScore). */
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
@@ -57,6 +65,7 @@ export const REGRAS_ATUAIS: RegrasMotor = {
   modificadorAlinhamento: "faixas",
   notaRelativa: "minmax",
   coerenciaSegmentoMix: "nov2026",
+  marketplaces: "canal-unico",
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
 };
@@ -119,6 +128,14 @@ export const VARIANTES: VarianteRegra[] = [
     base: "Pendência 6.1. Kotler e Keller (2019, Tabela 13.1, p. 412; p. 599) [Lida]; cobertura: coerência do modelo, com apoio parcial em Kotler e Keller (2019, p. 553 e 556) [Lida]. Pontuação no padrão das regras atuais da Segmentação.",
     regras: { coerenciaSegmentoMix: "dez2026" },
   },
+  {
+    id: "marketplaces-escolha",
+    nome: "Marketplaces escolhidos, com comissão por venda",
+    descricao:
+      "No canal Marketplaces, a equipe escolhe as plataformas (Mercado Livre, Amazon, Shopee, Magalu). O alcance do canal segue a audiência das plataformas escolhidas e a comissão de cada uma incide sobre a parte da receita vendida nelas. Nesta simulação, as decisões antigas contam com as quatro plataformas. Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Pendência 14b. Comissões das páginas oficiais (Mercado Livre, Amazon e Shopee; Magalu por fonte secundária) e audiência BTG/Similarweb (jun/2025), com datas em shared/marketplaces.ts [Prática de mercado].",
+    regras: { marketplaces: "escolha" },
+  },
 ];
 
 import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026 } from "@shared/regrasTurma";
@@ -127,7 +144,7 @@ export { INICIO_REGRAS_DEZ2026 };
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026" }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha" }
     : { ...REGRAS_ATUAIS };
 }
 

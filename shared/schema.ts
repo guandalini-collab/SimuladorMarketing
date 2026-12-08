@@ -154,6 +154,8 @@ export const marketingMix = pgTable("marketing_mix", {
   priceValue: real("price_value").notNull().default(50),
   distributionChannels: text("distribution_channels").array().notNull().default(sql`ARRAY['varejo']::text[]`),
   distributionCoverage: text("distribution_coverage").notNull().default("regional"),
+  // Dez/2026 (turmas novas): marketplaces escolhidos no canal "Marketplaces" (shared/marketplaces.ts).
+  marketplaces: text("marketplaces").array(),
   promotionMix: text("promotion_mix").array().notNull().default(sql`ARRAY['digital']::text[]`),
   promotionIntensity: text("promotion_intensity").notNull().default("medio"),
   promotionBudgets: jsonb("promotion_budgets"),
