@@ -36,6 +36,10 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     const { garantirTabelaLeiturasSwot } = await import("./services/leituraSwot");
     await garantirTabelaLeiturasSwot();
     console.log(`[BOOT] Tabela "leituras_swot" ok.`);
+    // Dez/2026 (item 11.2): abertura dos comunicados da diretoria e respostas ao conselho.
+    const { garantirTabelaComunicados } = await import("./services/memorandoDiretoria");
+    await garantirTabelaComunicados();
+    console.log(`[BOOT] Tabela "comunicados_diretoria" ok.`);
   } catch (e) {
     console.log(`[BOOT] Falha ao garantir a coluna "is_last_round" em "rounds": ${e}`);
   }

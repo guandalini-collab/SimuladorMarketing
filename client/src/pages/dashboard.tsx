@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 import { MIN_ALUNOS_POR_EQUIPE, MAX_ALUNOS_POR_EQUIPE } from "@shared/tamanhoEquipe";
 import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { ComunicadosDiretoria } from "@/components/comunicados-diretoria";
 import heroBanner from "@assets/generated_images/Marketing_dashboard_hero_banner_7c645c89.png";
 
 interface Team {
@@ -567,6 +568,7 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
+            <ComunicadosDiretoria />
             {(team.memberIds?.length ?? 0) < MIN_ALUNOS_POR_EQUIPE && (
               <div className="flex items-start gap-3 rounded-xl border-2 border-[#b42318]/40 bg-[#fde8e6] p-4 text-[#7a1a12] dark:bg-red-950/30 dark:text-red-200" role="alert" data-testid="alert-team-too-small">
                 <Users className="mt-0.5 h-5 w-5 shrink-0" />

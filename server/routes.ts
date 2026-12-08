@@ -3077,6 +3077,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return Number.isFinite(v) && v > 0 ? v : fallback;
   }
 
+  // Dez/2026 (itens 11.2 e 11.3; turmas novas): memorando da diretoria e
+  // carta do conselho (server/services/memorandoDiretoria.ts).
+  app.get("/api/team/comunicados", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const team = await storage.getTeamByUser(req.session.userId);
+      if (!team) return res.json({ ativo: false, comunicados: [] });
+      const md = await import("./services/memorandoDiretoria");
+      const comunicados = await md.comunicadosDaEquipe(storage, team);
+      const registros = await md.registrosDaEquipe(team.id);
+      res.json({
+        ativo: comunicados.length > 0,
+        souLider: team.leaderId === req.session.userId,
+        respostaMin: md.RESPOSTA_CONSELHO_MIN,
+        comunicados: comunicados.map((c) => {
+          const resp = registros.find((x) => x.comunicadoId === c.id && x.tipo === "resposta");
+          return { ...c, aberto: registros.some((x) => x.comunicadoId === c.id && x.tipo === "aberto" && x.userId === req.session.userId), resposta: resp ? { texto: resp.texto, em: resp.createdAt } : null };
+        }).reverse(),
+      });
+    } catch (error) {
+      console.error("Erro ao montar comunicados da diretoria:", error);
+      res.status(500).json({ error: "Erro ao carregar os comunicados" });
+    }
+  });
+
+  app.post("/api/team/comunicados/:id/aberto", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const team = await storage.getTeamByUser(req.session.userId);
+      if (!team) return res.status(404).json({ error: "Você não está em uma equipe" });
+      const md = await import("./services/memorandoDiretoria");
+      const c = (await md.comunicadosDaEquipe(storage, team)).find((x) => x.id === req.params.id);
+      if (!c) return res.status(404).json({ error: "Comunicado não encontrado" });
+      // "Ver como equipe" (professor) não conta como abertura de aluno.
+      if (team.memberIds?.includes(req.session.userId)) await md.registrarAbertura(team.id, c.id, req.session.userId);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Erro ao registrar abertura de comunicado:", error);
+      res.status(500).json({ error: "Erro ao registrar a abertura" });
+    }
+  });
+
+  app.post("/api/team/comunicados/:id/resposta", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const team = await storage.getTeamByUser(req.session.userId);
+      if (!team) return res.status(404).json({ error: "Você não está em uma equipe" });
+      if (recusaSeNaoLider(team, req.session.userId, res)) return;
+      const md = await import("./services/memorandoDiretoria");
+      const c = (await md.comunicadosDaEquipe(storage, team)).find((x) => x.id === req.params.id);
+      if (!c || !c.exigeResposta) return res.status(404).json({ error: "Carta do conselho não encontrada" });
+      const texto = typeof req.body?.texto === "string" ? req.body.texto.trim() : "";
+      if (texto.length < md.RESPOSTA_CONSELHO_MIN) return res.status(400).json({ error: `Escreva a resposta ao conselho com ao menos ${md.RESPOSTA_CONSELHO_MIN} caracteres.` });
+      const ok = await md.registrarResposta(team.id, c.id, req.session.userId, texto);
+      if (!ok) return res.status(409).json({ error: "A equipe já respondeu a esta carta." });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Erro ao registrar resposta ao conselho:", error);
+      res.status(500).json({ error: "Erro ao registrar a resposta" });
+    }
+  });
+
+  app.get("/api/professor/comunicados/:classId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    const classData = await storage.getClass(req.params.classId);
+    if (!classData || classData.professorId !== user.id) return res.status(403).json({ error: "Acesso negado - não é sua turma" });
+    try {
+      const md = await import("./services/memorandoDiretoria");
+      const out = [];
+      for (const t of await storage.getTeamsByClass(classData.id)) {
+        const comunicados = await md.comunicadosDaEquipe(storage, t);
+        if (comunicados.length === 0) continue;
+        const registros = await md.registrosDaEquipe(t.id);
+        const nomes = new Map<string, string>();
+        for (const id of t.memberIds ?? []) { const u = await storage.getUser(id); if (u) nomes.set(id, u.name || u.email); }
+        out.push({
+          equipe: t.companyName || t.name,
+          membros: (t.memberIds ?? []).length,
+          comunicados: comunicados.map((c) => {
+            const resp = registros.find((x) => x.comunicadoId === c.id && x.tipo === "resposta");
+            return {
+              id: c.id, tipo: c.tipo, roundNumber: c.roundNumber, titulo: c.titulo,
+              abriram: registros.filter((x) => x.comunicadoId === c.id && x.tipo === "aberto").map((x) => nomes.get(x.userId) ?? "Membro"),
+              resposta: resp ? { texto: resp.texto, autor: nomes.get(resp.userId) ?? "Líder", em: resp.createdAt } : null,
+              exigeResposta: c.exigeResposta,
+            };
+          }),
+        });
+      }
+      res.json(out);
+    } catch (error) {
+      console.error("Erro ao listar comunicados da turma:", error);
+      res.status(500).json({ error: "Erro ao listar comunicados" });
+    }
+  });
+
   app.get("/api/team/aporte", async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
     try {
@@ -7837,6 +7935,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const produtosSegEnvio = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, round);
         if (!isSegmentationComplete(segmentationList, classDataForGate?.businessType, produtosSegEnvio)) {
           missingAnalyses.push(produtosSegEnvio ? "Segmentação de Mercado de todos os produtos" : "Segmentação de Mercado");
+        }
+
+        // Dez/2026 (item 11.2; turmas novas): carta do conselho sem resposta impede o envio.
+        {
+          const { cartaSemResposta } = await import("./services/memorandoDiretoria");
+          const carta = await cartaSemResposta(storage, team);
+          if (carta) {
+            return res.status(400).json({
+              error: "Carta do conselho sem resposta",
+              details: `A equipe precisa responder à carta do conselho da Rodada ${carta.roundNumber}, na tela inicial, antes de enviar a decisão.`,
+            });
+          }
         }
 
         if (missingAnalyses.length > 0) {

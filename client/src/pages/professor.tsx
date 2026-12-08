@@ -4370,6 +4370,7 @@ export default function Professor() {
                   )}
 
                   {selectedClass && <AportesDaTurma classId={selectedClass} />}
+                  {selectedClass && <ComunicadosDaTurma classId={selectedClass} />}
 
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de
                       "Configurar", onde ficava sem relação com o resto do
@@ -5435,6 +5436,36 @@ export default function Professor() {
 
 
 /** Dez/2026 (item 11.1, turmas novas): pedidos de aporte de verba das equipes (só leitura). */
+// Dez/2026 (item 11.2; turmas novas): memorandos da diretoria e cartas do
+// conselho de cada equipe, com quem abriu e a resposta ao conselho.
+function ComunicadosDaTurma({ classId }: { classId: string }) {
+  const { data: equipes = [] } = useQuery<any[]>({ queryKey: [`/api/professor/comunicados/${classId}`] });
+  if (equipes.length === 0) return null;
+  return (
+    <Card data-testid="card-comunicados-turma">
+      <CardHeader>
+        <CardTitle className="text-base">Memorandos da diretoria e cartas do conselho</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {equipes.map((e) => (
+          <div key={e.equipe} className="rounded-md border p-3 space-y-2">
+            <p className="font-medium">{e.equipe}</p>
+            {e.comunicados.map((c: any) => (
+              <div key={c.id} className="border-t pt-2 space-y-1">
+                <p>{c.titulo}</p>
+                <p className="text-muted-foreground">Abriram ({c.abriram.length} de {e.membros}): {c.abriram.length ? c.abriram.join(", ") : "ninguém"}</p>
+                {c.exigeResposta && (c.resposta
+                  ? <p className="whitespace-pre-wrap"><span className="text-muted-foreground">Resposta ({c.resposta.autor}): </span>{c.resposta.texto}</p>
+                  : <p className="text-[#b42318]">Ainda sem resposta ao conselho.</p>)}
+              </div>
+            ))}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 function AportesDaTurma({ classId }: { classId: string }) {
   const { data: aportes = [] } = useQuery<any[]>({ queryKey: [`/api/professor/aportes/${classId}`] });
   if (aportes.length === 0) return null;
