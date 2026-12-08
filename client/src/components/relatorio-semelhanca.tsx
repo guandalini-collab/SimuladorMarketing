@@ -21,6 +21,8 @@ interface LinhaSemelhanca {
   ferramentas: { ferramenta: string; percentualSugestaoNaoEditada: number }[];
   // Nov/2026 (a partir da R3): comparação das opções marcadas, produto a produto.
   porProduto?: { produto: string; maior: number; equipe: string | null; anterior: number | null }[];
+  // Dez/2026 (turmas novas): SWOT, 5 Forças e PESTEL escritas pelas equipes.
+  analisesEquipe?: { ferramenta: string; preenchida: boolean; maior: number; equipe: string | null; anterior: number | null }[];
 }
 
 const COR_FAIXA: Record<string, string> = {
@@ -46,7 +48,7 @@ export function RelatorioSemelhanca({ classId, rounds }: { classId: string; roun
     if (!roundId || !disponiveis.some((r) => r.id === roundId)) setRoundId(disponiveis[0].id);
   }, [idsDisponiveis, roundId]);
 
-  const { data, isLoading, isError } = useQuery<{ roundNumber: number; analisesProntas: boolean; modoPorProduto?: boolean; linhas: LinhaSemelhanca[] }>({
+  const { data, isLoading, isError } = useQuery<{ roundNumber: number; analisesProntas: boolean; analisesDasEquipes?: boolean; modoPorProduto?: boolean; linhas: LinhaSemelhanca[] }>({
     queryKey: [`/api/classes/${classId}/relatorio-semelhanca?roundId=${roundId}`],
     enabled: !!classId && !!roundId,
   });
@@ -146,6 +148,44 @@ export function RelatorioSemelhanca({ classId, rounds }: { classId: string; roun
                 ))}
               </TableBody>
             </Table>
+          </div>
+        )}
+        {data?.analisesDasEquipes && data.linhas.length > 0 && (
+          <div className="space-y-2" data-testid="semelhanca-analises-equipes">
+            <p className="text-sm font-medium">SWOT, 5 Forças e PESTEL</p>
+            <p className="text-sm text-muted-foreground">
+              Nesta turma, as três análises são escritas pelas equipes. O relatório mede quantas palavras de cada análise coincidem com as da mesma análise de outra equipe e com a da própria equipe na rodada anterior. Como a análise passa de uma rodada para a seguinte, 100% em "igual à rodada anterior" indica que ela não foi revista. Valores a partir de 70% entre equipes merecem uma leitura atenta; são um indício, não uma prova de cópia.
+            </p>
+            <div className="overflow-x-auto rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Equipe</TableHead>
+                    <TableHead>Análise</TableHead>
+                    <TableHead className="text-right">Semelhança com outra equipe</TableHead>
+                    <TableHead>Equipe mais semelhante</TableHead>
+                    <TableHead className="text-right">Igual à rodada anterior</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.linhas.flatMap((l) => (l.analisesEquipe ?? []).map((a, i) => (
+                    <TableRow key={`${l.teamId}-${a.ferramenta}`}>
+                      <TableCell className="font-medium">{i === 0 ? l.equipe : ""}</TableCell>
+                      <TableCell className="text-sm">{a.ferramenta}</TableCell>
+                      {a.preenchida ? (
+                        <>
+                          <TableCell className="text-right"><Valor v={a.maior} /></TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{a.equipe ?? "—"}</TableCell>
+                          <TableCell className="text-right"><Valor v={a.anterior} /></TableCell>
+                        </>
+                      ) : (
+                        <TableCell colSpan={3} className="text-sm text-muted-foreground">Ainda não preenchida</TableCell>
+                      )}
+                    </TableRow>
+                  )))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
       </CardContent>

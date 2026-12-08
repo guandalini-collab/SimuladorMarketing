@@ -5049,8 +5049,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!round || round.classId !== classData.id) return res.status(400).json({ error: "Informe uma rodada da turma" });
 
     try {
-      const { turmaComAnalisesDaIA, MARCA_ANALISES_IA } = await import("./services/analisesDaIA");
+      const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes, MARCA_ANALISES_IA } = await import("./services/analisesDaIA");
       const analisesProntas = await turmaComAnalisesDaIA(storage, classData.id);
+      // Dez/2026 (item 10; turmas novas): SWOT, 5 Forças e PESTEL são escritas
+      // pelas equipes; o relatório compara o texto delas entre equipes e com a
+      // rodada anterior (auditoria de 08/12/2026, ponto 10).
+      const analisesDasEquipes = await turmaComAnalisesDasEquipes(storage, classData.id);
       const teams = await storage.getTeamsByClass(classData.id);
       const rodadas = await storage.getRoundsByClass(classData.id);
       const anterior = rodadas
@@ -5090,9 +5094,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      const textosAnalises = async (teamId: string, rId: string): Promise<Record<string, string>> => {
+        const [sw, po, pe] = await Promise.all([
+          storage.getSwotAnalysis(teamId, rId),
+          storage.getPorterAnalysis(teamId, rId),
+          storage.getPestelAnalysis(teamId, rId),
+        ]);
+        const junta = (o: any, chaves: string[]) => (o ? chaves.map((k) => o[k]).flat().filter(Boolean).join(" ").trim() : "");
+        return {
+          SWOT: junta(sw, ["strengths", "weaknesses", "opportunities", "threats"]),
+          "5 Forças": junta(po, ["rivalryNotes", "supplierNotes", "buyerNotes", "substitutesNotes", "newEntryNotes"]),
+          PESTEL: junta(pe, ["political", "economic", "social", "technological", "environmental", "legal"]),
+        };
+      };
+      const analisesRodada = new Map<string, Record<string, string>>();
+      const analisesAnterior = new Map<string, Record<string, string>>();
+      if (analisesDasEquipes) {
+        for (const t of teams) {
+          analisesRodada.set(t.id, await textosAnalises(t.id, round.id));
+          analisesAnterior.set(t.id, anterior ? await textosAnalises(t.id, anterior.id) : {});
+        }
+      }
+
       const linhas = [];
       for (const t of teams) {
         const meu = segs.get(t.id) ?? "";
+        let analisesEquipe: { ferramenta: string; preenchida: boolean; maior: number; equipe: string | null; anterior: number | null }[] | undefined;
+        if (analisesDasEquipes) {
+          const minhas = analisesRodada.get(t.id) ?? {};
+          analisesEquipe = ["SWOT", "5 Forças", "PESTEL"].map((ferramenta) => {
+            const texto = minhas[ferramenta] ?? "";
+            let maiorA = { valor: 0, equipe: null as string | null };
+            for (const outra of teams) {
+              if (outra.id === t.id || !texto) continue;
+              const v = semelhancaTextual(texto, analisesRodada.get(outra.id)?.[ferramenta] ?? "");
+              if (v > maiorA.valor) maiorA = { valor: v, equipe: outra.companyName || outra.name };
+            }
+            const antes = analisesAnterior.get(t.id)?.[ferramenta] ?? "";
+            return {
+              ferramenta,
+              preenchida: texto.length > 0,
+              maior: maiorA.valor,
+              equipe: maiorA.valor > 0 ? maiorA.equipe : null,
+              anterior: anterior && texto && antes ? semelhancaTextual(texto, antes) : null,
+            };
+          });
+        }
         let porProduto: { produto: string; maior: number; equipe: string | null; anterior: number | null }[] | undefined;
         if (modoPorProduto && produtosSeg) {
           porProduto = [];
@@ -5148,9 +5195,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           equipeMaisSemelhante: maior.equipe,
           semelhancaRodadaAnterior: anterior && meu && textoAnterior ? semelhancaTextual(meu, textoAnterior) : null,
           ferramentas,
+          analisesEquipe,
         });
       }
-      res.json({ roundId: round.id, roundNumber: round.roundNumber, analisesProntas, modoPorProduto, linhas });
+      res.json({ roundId: round.id, roundNumber: round.roundNumber, analisesProntas, analisesDasEquipes, modoPorProduto, linhas });
     } catch (error: any) {
       console.error("Erro no relatório de semelhança:", error);
       res.status(500).json({ error: "Erro ao montar o relatório de semelhança" });
