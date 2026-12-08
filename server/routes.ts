@@ -116,7 +116,10 @@ const STUDENT_REGISTRATION_EMAIL_EXCEPTIONS = new Set<string>(["joaoz@gmail.com"
 // turmas novas. Construção e Materiais tem verba real de marketing de 1% da
 // receita (The CMO Survey), que não paga nenhuma mídia no jogo. Turmas que
 // já usam o setor continuam funcionando.
-const SETORES_FORA_DE_OFERTA = new Set<string>(["construcao"]);
+// Dez/2026 (decisão do professor, 08/12/2026): setores oferecidos para turmas
+// novas: Eletrônicos, Saúde e Bem-estar e Pet Care (Loja de colchões a criar).
+// Turmas já existentes nos setores abaixo continuam funcionando.
+const SETORES_FORA_DE_OFERTA = new Set<string>(["construcao", "alimentos", "moveis", "automotivo", "educacao", "entretenimento", "moda", "cosmeticos", "esportes"]);
 
 const MSG_SEM_SETOR = "Defina o setor da turma (Configurar → Configuração de Mercado) antes de abrir ou agendar uma rodada.";
 const MSG_SEM_LIDER = "A equipe ainda não escolheu o líder. Combinem entre vocês e usem \"Definir como Líder\" na tela da equipe: só o líder envia as decisões.";
@@ -5327,6 +5330,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(403).json({ error: "Acesso negado - apenas professores" });
     }
     try {
+      const setorPedido = typeof req.body?.setor === "string" ? req.body.setor : "eletronicos";
+      if (SETORES_FORA_DE_OFERTA.has(setorPedido)) {
+        return res.status(400).json({ error: "Este setor não está disponível para turmas novas." });
+      }
       const { criarTurmaDemonstracao } = await import("./services/turmaDemonstracao");
       res.json(await criarTurmaDemonstracao(storage, user, req.body ?? {}));
     } catch (error: any) {
