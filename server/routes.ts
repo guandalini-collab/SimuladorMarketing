@@ -5180,8 +5180,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: análises entregues prontas não registram edição da equipe.
     if (["swot", "porter", "bcg", "pestel"].includes(toolType)) {
-      const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
-      if (await turmaComAnalisesDaIA(storage, team.classId)) {
+      const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+      if (await turmaComAnalisesDaIA(storage, team.classId) && (toolType === "bcg" || !(await turmaComAnalisesDasEquipes(storage, team.classId)))) {
         return res.json({ success: true, ignored: true });
       }
     }
@@ -5914,10 +5914,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: indica à tela que SWOT, Porter, BCG e PESTEL são entregues
     // prontas (somente leitura). Campo novo; os demais seguem iguais.
-    const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
+    const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
     const analisesDaIA = await turmaComAnalisesDaIA(storage, team.classId);
+    const analisesDasEquipes = await turmaComAnalisesDasEquipes(storage, team.classId);
 
-    res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA });
+    res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA, analisesDasEquipes });
   });
 
   app.get("/api/admin/results", async (req, res) => {
@@ -5960,8 +5961,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: indica à tela que SWOT, Porter, BCG e PESTEL são entregues
     // prontas (somente leitura). Campo novo; os demais seguem iguais.
-    const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
+    const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
     const analisesDaIA = await turmaComAnalisesDaIA(storage, team.classId);
+    const analisesDasEquipes = await turmaComAnalisesDasEquipes(storage, team.classId);
 
     // Nov/2026 (pedido do professor, 18/11): as análises prontas são geradas
     // 180 minutos antes da abertura para o professor conferir; o aluno só as
@@ -5969,11 +5971,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (analisesDaIA && !req.session.verComoEquipe) {
       const rodada = await storage.getRound(req.params.roundId);
       if (rodada && rodada.status !== "active" && rodada.status !== "completed") {
-        return res.json({ swot: undefined, porter: undefined, bcg: [], pestel: undefined, segmentation, analisesDaIA });
+        return analisesDasEquipes
+          ? res.json({ swot, porter, bcg: [], pestel, segmentation, analisesDaIA, analisesDasEquipes })
+          : res.json({ swot: undefined, porter: undefined, bcg: [], pestel: undefined, segmentation, analisesDaIA });
       }
     }
 
-    res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA });
+    res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA, analisesDasEquipes });
   });
 
   app.post("/api/strategy/swot", async (req, res) => {
@@ -5989,8 +5993,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
-      const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
-      if (await turmaComAnalisesDaIA(storage, team.classId)) {
+      const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+      // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe.
+      if (await turmaComAnalisesDaIA(storage, team.classId) && !(await turmaComAnalisesDasEquipes(storage, team.classId))) {
         return res.status(403).json({ error: "Esta análise é entregue pronta a cada rodada e não pode ser alterada pela equipe." });
       }
     }
@@ -6026,6 +6031,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dez/2026 (item 10, turmas novas): leitura qualitativa das 5 Forças da equipe.
+  async function contextoLeituraPorter(userId: string, roundId: string) {
+    const team = await storage.getTeamByUser(userId);
+    if (!team) return { erro: [404, "Equipe não encontrada"] as const };
+    const { turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+    if (!(await turmaComAnalisesDasEquipes(storage, team.classId))) return { erro: [403, "A leitura das 5 Forças não está disponível nesta turma."] as const };
+    const round = await storage.getRound(roundId);
+    if (!round || round.classId !== team.classId) return { erro: [404, "Rodada não encontrada"] as const };
+    return { team, round };
+  }
+
+  app.get("/api/strategy/porter/leitura/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoLeituraPorter(req.session.userId, req.params.roundId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const lp = await import("./services/leituraPorter");
+      const ultima = await lp.ultimaLeitura(ctx.team!.id, ctx.round!.id);
+      const porter = await storage.getPorterAnalysis(ctx.team!.id, ctx.round!.id);
+      res.json({
+        leitura: ultima?.leitura ?? null,
+        feitas: ultima?.feitas ?? 0,
+        limite: lp.LEITURAS_POR_RODADA,
+        desatualizada: !!ultima && !!porter && ultima.leitura.hash !== lp.hashDaAnalise(porter as any),
+      });
+    } catch (error) {
+      console.error("Erro ao consultar a leitura das 5 Forças:", error);
+      res.status(500).json({ error: "Erro ao consultar a leitura" });
+    }
+  });
+
+  app.post("/api/strategy/porter/leitura", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoLeituraPorter(req.session.userId, String(req.body?.roundId ?? ""));
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const team = ctx.team!, round = ctx.round!;
+      const lp = await import("./services/leituraPorter");
+      const porter = await storage.getPorterAnalysis(team.id, round.id);
+      if (!porter) return res.status(409).json({ error: "Salve a análise das 5 Forças antes de pedir a leitura." });
+      const ultima = await lp.ultimaLeitura(team.id, round.id);
+      if (ultima && ultima.leitura.hash === lp.hashDaAnalise(porter as any)) return res.json({ leitura: ultima.leitura, feitas: ultima.feitas, limite: lp.LEITURAS_POR_RODADA, desatualizada: false });
+      if ((ultima?.feitas ?? 0) >= lp.LEITURAS_POR_RODADA) return res.status(429).json({ error: `A equipe já usou as ${lp.LEITURAS_POR_RODADA} leituras desta rodada.` });
+      const classData = await storage.getClass(team.classId);
+      const { montarAnaliseConcorrentes } = await import("./services/analiseConcorrentes");
+      const analise = classData ? await montarAnaliseConcorrentes(storage, classData, team) : null;
+      const fatores = (analise?.produtos ?? []).map((p: any) => ({ produto: p.produto, fatores: (p.fatoresPorter ?? []) as { forca: string; fator: string; dado: string | null }[] }));
+      const { pedirJson } = await import("./services/analisesDaIA");
+      const leitura = await lp.lerAnalisePorter(porter as any, fatores, pedirJson);
+      await lp.gravarLeitura(team.id, round.id, leitura);
+      res.json({ leitura, feitas: (ultima?.feitas ?? 0) + 1, limite: lp.LEITURAS_POR_RODADA, desatualizada: false });
+    } catch (error) {
+      console.error("Erro na leitura das 5 Forças:", error);
+      res.status(500).json({ error: "Não foi possível fazer a leitura agora. Tente de novo em alguns minutos." });
+    }
+  });
+
   app.post("/api/strategy/porter", async (req, res) => {
     if (!req.session.userId) {
       return res.status(401).json({ error: "Não autenticado" });
@@ -6039,8 +6101,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
-      const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
-      if (await turmaComAnalisesDaIA(storage, team.classId)) {
+      const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+      // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe.
+      if (await turmaComAnalisesDaIA(storage, team.classId) && !(await turmaComAnalisesDasEquipes(storage, team.classId))) {
         return res.status(403).json({ error: "Esta análise é entregue pronta a cada rodada e não pode ser alterada pela equipe." });
       }
     }
@@ -6245,8 +6308,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
-      const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
-      if (await turmaComAnalisesDaIA(storage, team.classId)) {
+      const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+      // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe.
+      if (await turmaComAnalisesDaIA(storage, team.classId) && !(await turmaComAnalisesDasEquipes(storage, team.classId))) {
         return res.status(403).json({ error: "Esta análise é entregue pronta a cada rodada e não pode ser alterada pela equipe." });
       }
     }
@@ -7668,12 +7732,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]);
 
         // Out/2026: com análises prontas da rodada, a equipe só responde pela Segmentação.
-        const { turmaComAnalisesDaIA } = await import("./services/analisesDaIA");
-        const analisesProntas = await turmaComAnalisesDaIA(storage, team.classId);
+        const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+        // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe (obrigatórias); a BCG é do sistema.
+        const dasEquipes = await turmaComAnalisesDasEquipes(storage, team.classId);
+        const analisesProntas = !dasEquipes && (await turmaComAnalisesDaIA(storage, team.classId));
         const missingAnalyses = [];
         if (!analisesProntas && !swot) missingAnalyses.push("Análise SWOT");
         if (!analisesProntas && !porter) missingAnalyses.push("5 Forças de Porter");
-        if (!analisesProntas && (!bcgList || bcgList.length === 0)) missingAnalyses.push("Matriz BCG");
+        if (!analisesProntas && !dasEquipes && (!bcgList || bcgList.length === 0)) missingAnalyses.push("Matriz BCG");
         if (!analisesProntas && !pestel) missingAnalyses.push("Análise PESTEL");
         const { produtosComSegmentacaoObrigatoria } = await import("./services/segmentacaoObrigatoria");
         const produtosSegEnvio = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, round);

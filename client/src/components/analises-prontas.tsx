@@ -92,9 +92,9 @@ export function SwotSomenteLeitura({ data }: { data?: any }) {
 // produto (server/services/analiseConcorrentes.ts). "Não simulado" quando o
 // jogo não tem o dado. A nota continua a da análise da rodada.
 interface FatorPorter { forca: string; fator: string; dado: string | null; pagina: string }
-interface ProdutoFatores { produto: string; categoria: string; fatoresPorter?: FatorPorter[] }
+export interface ProdutoFatores { produto: string; categoria: string; fatoresPorter?: FatorPorter[] }
 
-function FatoresDaForca({ forca, produtos, rodadaBase }: { forca: string; produtos: ProdutoFatores[]; rodadaBase?: number }) {
+export function FatoresDaForca({ forca, produtos, rodadaBase }: { forca: string; produtos: ProdutoFatores[]; rodadaBase?: number }) {
   const linhas = Array.from(new Set(produtos.flatMap((p) => (p.fatoresPorter ?? []).filter((f) => f.forca === forca).map((f) => f.fator))));
   if (!linhas.length) return null;
   return (

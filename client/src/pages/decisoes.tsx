@@ -307,10 +307,14 @@ export default function Decisoes() {
   const isSegmentationComplete = !!roundChecklist?.hasSegmentation;
 
   // Out/2026: com análises prontas da rodada, a equipe só responde pela Segmentação.
-  const analisesProntas = !!strategicTools?.analisesDaIA;
+  // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe; a BCG é do sistema.
+  const analisesDasEquipes = !!strategicTools?.analisesDasEquipes;
+  const analisesProntas = !!strategicTools?.analisesDaIA && !analisesDasEquipes;
   const allToolsComplete = analisesProntas
     ? isSegmentationComplete
-    : isSwotComplete && isPorterComplete && isBcgComplete && isPestelComplete && isSegmentationComplete;
+    : analisesDasEquipes
+      ? isSwotComplete && isPorterComplete && isPestelComplete && isSegmentationComplete
+      : isSwotComplete && isPorterComplete && isBcgComplete && isPestelComplete && isSegmentationComplete;
 
   // Apenas o líder pode salvar/enviar (o servidor responde 403 aos demais).
   // Antes, o membro não-líder só descobria isso pelo erro ao clicar em salvar.

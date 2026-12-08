@@ -69,8 +69,11 @@ export async function carryForwardStrategyAnalyses(
   // copiadas da rodada anterior. Antes, se a geração falhasse, a análise da
   // semana anterior aparecia como se fosse da rodada atual. Só a
   // Segmentação de Mercado, que é da equipe, continua herdada.
-  const { turmaComAnalisesDaIA } = await import("./analisesDaIA");
-  const soSegmentacao = await turmaComAnalisesDaIA(storage, round.classId);
+  const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./analisesDaIA");
+  // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da
+  // equipe e são herdadas (a equipe atualiza); a BCG é recalculada.
+  const dasEquipes = await turmaComAnalisesDasEquipes(storage, round.classId);
+  const soSegmentacao = !dasEquipes && (await turmaComAnalisesDaIA(storage, round.classId));
 
   const teams = await storage.getTeamsByClass(round.classId);
   const results: CarryForwardTeamResult[] = [];
@@ -91,7 +94,7 @@ export async function carryForwardStrategyAnalyses(
             storage.getSwotAnalysis(team.id, previousRound.id),
             storage.getPorterAnalysis(team.id, previousRound.id),
             storage.getPestelAnalysis(team.id, previousRound.id),
-            storage.getBcgAnalyses(team.id, previousRound.id),
+            dasEquipes ? Promise.resolve([] as Awaited<ReturnType<typeof storage.getBcgAnalyses>>) : storage.getBcgAnalyses(team.id, previousRound.id),
           ]);
 
       let carriedAny = false;

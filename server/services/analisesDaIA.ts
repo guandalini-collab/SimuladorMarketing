@@ -57,6 +57,17 @@ export async function turmaComAnalisesDaIA(storage: IStorage, classId: string): 
   return turmaNoMotorCompetitivo(storage, classId);
 }
 
+/**
+ * Dez/2026 (item 10, decidido em 19/11/2026; turmas criadas a partir de
+ * 09/12/2026): SWOT, 5 Forças e PESTEL são feitas pela equipe; o sistema só
+ * calcula a BCG. A Segmentação continua com a equipe.
+ */
+export async function turmaComAnalisesDasEquipes(storage: IStorage, classId: string): Promise<boolean> {
+  const classData = await storage.getClass(classId);
+  const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+  return !!classData && turmaComRegrasDez2026(classData) && (await turmaComAnalisesDaIA(storage, classId));
+}
+
 // ---------------------------------------------------------------- esquemas
 
 const lista = z.array(z.string().min(3)).min(2).max(4);
@@ -268,7 +279,7 @@ export function retirarItensComRecomendacao<T>(valor: T): T {
   return valor;
 }
 
-async function pedirJson<T>(sistema: string, usuario: string, schema: z.ZodType<T>): Promise<T> {
+export async function pedirJson<T>(sistema: string, usuario: string, schema: z.ZodType<T>): Promise<T> {
   let ultimoErro: unknown;
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
     try {
@@ -515,6 +526,23 @@ async function executarPreparacao(
     await carryForwardStrategyAnalyses(storage, round.id);
   } catch (e) {
     console.error("[ANALISES-IA] Falha ao herdar a segmentação:", e);
+  }
+
+  // Dez/2026 (item 10): turmas novas — SWOT, 5 Forças e PESTEL são da equipe
+  // (herdadas da rodada anterior pela própria equipe); só a BCG é calculada.
+  if (await turmaComAnalisesDasEquipes(storage, round.classId)) {
+    const equipesBcg: ResultadoAnalisesDaRodada["equipes"] = [];
+    for (const team of teams) {
+      let bcg = 0;
+      try {
+        bcg = await calcularBcgDaEquipe(storage, classData, round, team, produtos);
+      } catch (e) {
+        console.error(`[ANALISES-IA] Falha ao calcular a BCG de ${team.name}:`, e);
+      }
+      equipesBcg.push({ teamId: team.id, nome: team.name, swot: "reaproveitado", bcg });
+    }
+    console.log(`[ANALISES-IA] Rodada ${round.roundNumber}: análises das equipes; BCG calculada para ${equipesBcg.filter((e) => e.bcg > 0).length} equipe(s)`);
+    return { aplicado: true, pestelPorter: "reaproveitado", equipes: equipesBcg };
   }
 
   const contextoMercado = await contextoDoMercado(storage, classData, round, teams);

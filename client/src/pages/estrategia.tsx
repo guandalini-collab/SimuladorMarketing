@@ -17,6 +17,7 @@ import { CORES_BCG } from "@/components/bcg-matriz";
 import { classificarBcg, participacaoRelativa } from "@shared/bcg";
 import { SwotSomenteLeitura, PorterSomenteLeitura, BcgSomenteLeitura, PestelSomenteLeitura } from "@/components/analises-prontas";
 import { SegmentacaoPorProduto } from "@/components/segmentacao-por-produto";
+import { PorterEquipeTab } from "@/components/porter-equipe";
 
 export default function Estrategia() {
   const { toast } = useToast();
@@ -55,6 +56,7 @@ export default function Estrategia() {
     pestel?: any;
     segmentation?: { b2c?: any; b2b?: any; porProduto?: any[] };
     analisesDaIA?: boolean;
+    analisesDasEquipes?: boolean;
   }>({
     queryKey: ["/api/strategy", currentRound?.id],
     enabled: !!currentRound,
@@ -171,13 +173,15 @@ export default function Estrategia() {
         {/* Out/2026: nas turmas com análises prontas da rodada, SWOT, Porter,
             BCG e PESTEL são somente leitura; a Segmentação segue com a equipe. */}
         <TabsContent value="swot" forceMount className="data-[state=inactive]:hidden">
-          {strategy?.analisesDaIA
+          {strategy?.analisesDaIA && !strategy?.analisesDasEquipes
             ? <SwotSomenteLeitura data={strategy?.swot} />
             : <SwotTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.swot} />}
         </TabsContent>
 
         <TabsContent value="porter" forceMount className="data-[state=inactive]:hidden">
-          {strategy?.analisesDaIA
+          {strategy?.analisesDasEquipes
+            ? <PorterEquipeTab roundId={currentRound.id} roundStatus={currentRound.status ?? ""} data={strategy?.porter} podeGravar={statusEdicao !== "visualizacao"} />
+            : strategy?.analisesDaIA
             ? <PorterSomenteLeitura data={strategy?.porter} />
             : <PorterTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.porter} />}
         </TabsContent>
@@ -189,7 +193,7 @@ export default function Estrategia() {
         </TabsContent>
 
         <TabsContent value="pestel" forceMount className="data-[state=inactive]:hidden">
-          {strategy?.analisesDaIA
+          {strategy?.analisesDaIA && !strategy?.analisesDasEquipes
             ? <PestelSomenteLeitura data={strategy?.pestel} />
             : <PestelTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.pestel} />}
         </TabsContent>
@@ -279,14 +283,14 @@ function SwotTab({ roundId, roundNumber, roundStatus, data }: { roundId: string;
           <AlertDescription>
             <div className="space-y-1">
               <p className="font-medium">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "✨ Rodada 1: Análise inicial já disponível"
                   : hasData
                     ? "📋 Análise herdada da rodada anterior"
                     : "📝 Preencha sua análise estratégica"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "Esta é uma versão inicial fornecida como ponto de partida. Personalize, adicione suas próprias ideias e clique em 'Salvar' para preservar suas alterações."
                   : hasData
                     ? "Você já preencheu essa análise antes, e ela continua valendo automaticamente nesta rodada — não precisa reescrever nada. Reveja se ainda faz sentido: edite, exclua ou adicione itens se sua estratégia mudou. Atenção: se a análise não bater com o que você está realmente praticando no mix de marketing, isso reduz sua pontuação de alinhamento estratégico."
@@ -410,14 +414,14 @@ function PorterTab({ roundId, roundNumber, roundStatus, data }: { roundId: strin
           <AlertDescription>
             <div className="space-y-1">
               <p className="font-medium">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "✨ Rodada 1: Análise inicial já disponível"
                   : hasData
                     ? "📋 Análise herdada da rodada anterior"
                     : "📝 Preencha sua análise estratégica"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "Esta é uma versão inicial fornecida como ponto de partida. Personalize, adicione suas próprias ideias e clique em 'Salvar' para preservar suas alterações."
                   : hasData
                     ? "Você já preencheu essa análise antes, e ela continua valendo automaticamente nesta rodada — não precisa reescrever nada. Reveja se ainda faz sentido: edite, exclua ou adicione itens se sua estratégia mudou. Atenção: se a análise não bater com o que você está realmente praticando no mix de marketing, isso reduz sua pontuação de alinhamento estratégico."
@@ -581,14 +585,14 @@ function BcgTab({ roundId, roundNumber, roundStatus, data }: { roundId: string; 
           <AlertDescription>
             <div className="space-y-1">
               <p className="font-medium">
-                {roundNumber === 1
+                {roundNumber === 1 && Number((data as any)?.[0]?.aiGeneratedPercentage ?? 0) > 0
                   ? "✨ Rodada 1: Análise inicial já disponível"
                   : hasData
                     ? "📋 Análise herdada da rodada anterior"
                     : "📝 Preencha sua análise estratégica"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {roundNumber === 1
+                {roundNumber === 1 && Number((data as any)?.[0]?.aiGeneratedPercentage ?? 0) > 0
                   ? "Esta é uma versão inicial fornecida como ponto de partida. Personalize, adicione suas próprias ideias e clique em 'Salvar' para preservar suas alterações."
                   : hasData
                     ? "Você já mapeou seus produtos antes, e eles continuam valendo automaticamente nesta rodada — não precisa reinserir nada. Reveja se ainda fazem sentido com os números da última rodada: exclua e adicione de novo os produtos cuja posição mudou. Atenção: se o quadrante não bater com o que você está realmente praticando no mix de marketing, isso reduz sua pontuação de alinhamento estratégico."
@@ -800,14 +804,14 @@ function PestelTab({ roundId, roundNumber, roundStatus, data }: { roundId: strin
           <AlertDescription>
             <div className="space-y-1">
               <p className="font-medium">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "✨ Rodada 1: Análise inicial já disponível"
                   : hasData
                     ? "📋 Análise herdada da rodada anterior"
                     : "📝 Preencha sua análise estratégica"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "Esta é uma versão inicial fornecida como ponto de partida. Personalize, adicione suas próprias ideias e clique em 'Salvar' para preservar suas alterações."
                   : hasData
                     ? "Você já preencheu essa análise antes, e ela continua valendo automaticamente nesta rodada — não precisa reescrever nada. Reveja se ainda faz sentido: edite, exclua ou adicione itens se sua estratégia mudou. Atenção: se a análise não bater com o que você está realmente praticando no mix de marketing, isso reduz sua pontuação de alinhamento estratégico."
@@ -1060,14 +1064,14 @@ function SegmentationSection({
               ) : (
                 <>
               <p className="font-medium">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "✨ Rodada 1: Análise inicial já disponível"
                   : hasData
                     ? "📋 Análise herdada da rodada anterior"
                     : "📝 Preencha sua análise estratégica"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {roundNumber === 1
+                {roundNumber === 1 && Number(data?.aiGeneratedPercentage ?? 0) > 0
                   ? "Esta é uma versão inicial fornecida como ponto de partida. Personalize, adicione suas próprias ideias e clique em 'Salvar' para preservar suas alterações."
                   : hasData
                     ? "Você já preencheu essa análise antes, e ela continua valendo automaticamente nesta rodada — não precisa reescrever nada. Reveja se ainda faz sentido: edite, exclua ou adicione itens se sua estratégia mudou. Atenção: se a segmentação não bater com o que você está realmente praticando no mix de marketing (preço, canais), isso reduz sua pontuação de alinhamento estratégico."

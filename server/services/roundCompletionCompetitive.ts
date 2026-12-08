@@ -492,6 +492,7 @@ export async function calcularMercadoCompetitivo(
   // na geração), o alinhamento fica neutro — a equipe não responde por isso.
   const { turmaComAnalisesDaIA } = await import("./analisesDaIA");
   const analisesProntas = await turmaComAnalisesDaIA(storage, round.classId);
+  const analisesDasEquipes = analisesProntas && (await (await import("./analisesDaIA")).turmaComAnalisesDasEquipes(storage, round.classId));
   for (const team of teams) {
     if (!opcoes.simulacao && await storage.getResult(team.id, round.id)) continue; // idempotência
     const mixes = (await storage.getMarketingMixesByTeamAndRound(team.id, round.id)).filter((m) => m.submittedAt !== null);
@@ -530,13 +531,16 @@ export async function calcularMercadoCompetitivo(
         porterAiPercentage: porter?.aiGeneratedPercentage ?? undefined,
         bcgAiPercentage: bcgDoProduto?.aiGeneratedPercentage ?? undefined,
         pestelAiPercentage: pestel?.aiGeneratedPercentage ?? undefined,
-        analisesProntas,
+        // Dez/2026 (item 10): com análises das equipes, SWOT e PESTEL são conferidas como texto da equipe.
+        analisesProntas: analisesProntas && !analisesDasEquipes,
         ...(regras.pesoPreenchimentoAlinhamento !== REGRAS_ATUAIS.pesoPreenchimentoAlinhamento ? { pesoPreenchimento: regras.pesoPreenchimentoAlinhamento } : {}),
         rivalidadePreco: regras.rivalidadePreco,
         modificadorAlinhamento: regras.modificadorAlinhamento,
         coerenciaSegmentoMix: regras.coerenciaSegmentoMix,
       });
-      const alinhamentoNeutro = analisesProntas && (!swot || !porter || !pestel || !bcgDoProduto);
+      // Dez/2026 (item 10): nas turmas novas, faltar SWOT/5 Forças/PESTEL é
+      // falha da equipe (o alinhamento cobra); só a BCG, do sistema, neutraliza.
+      const alinhamentoNeutro = analisesProntas && (analisesDasEquipes ? !bcgDoProduto : (!swot || !porter || !pestel || !bcgDoProduto));
       const lista = porCategoria.get(categoria.id) ?? [];
       const linhaDoProduto = usaSegmentos && mix.productId
         ? segmentation.find((s) => s.segmentType === "b2c" && s.productId === mix.productId)
