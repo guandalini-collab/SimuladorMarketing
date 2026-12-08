@@ -1140,6 +1140,16 @@ export default function Decisoes() {
                   reference={productCategory?.averagePrice}
                   inputId="price-input"
                 />
+                {/* Dez/2026 (pendência 19): markup e margem implícitos no preço
+                    digitado, só o fato calculado, sem julgar (BENDLE et al., 2016, p. 75). */}
+                {custoUnitarioFicha != null && custoUnitarioFicha > 0 && price > 0 && (
+                  <p className="text-sm text-muted-foreground" data-testid="text-markup-implicito">
+                    Sobre o custo de produção por unidade ({formatarNumeroBR(custoUnitarioFicha, 'moeda')}), este preço tem markup de{" "}
+                    <strong className="text-foreground">{((price / custoUnitarioFicha - 1) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</strong>{" "}
+                    e margem de <strong className="text-foreground">{(((price - custoUnitarioFicha) / price) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</strong>{" "}
+                    sobre o preço, antes dos tributos e das despesas.
+                  </p>
+                )}
                 {rodadaAnterior && (
                   <p className="text-sm text-muted-foreground" data-testid="text-preco-anterior">
                     Preço praticado na Rodada {rodadaAnterior.roundNumber}:{" "}

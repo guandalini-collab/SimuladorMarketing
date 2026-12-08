@@ -58,6 +58,8 @@ export interface AlignmentParams {
   rivalidadePreco?: "preco-alto" | "preco-alto-sem-diferenciacao";
   /** Dez/2026: efeito do alinhamento em faixas (padrão) ou contínuo. */
   modificadorAlinhamento?: "faixas" | "continuo";
+  /** Dez/2026 (pendência 6.1): regras novas de coerência entre segmento e mix. Sem valor, as de nov/2026. */
+  coerenciaSegmentoMix?: "nov2026" | "dez2026";
   /**
    * Nov/2026: régua de preço e de investimento do mercado da rodada. As
    * regras abaixo usam limites fixos em reais (preço de R$ 15 a R$ 30;
@@ -150,7 +152,7 @@ export function calculateStrategicAlignment(params: AlignmentParams): AlignmentA
   const porterAlignment = analyzePorterAlignment(porter, marketingMix, params.rivalidadePreco);
   const bcgAlignment = analyzeBcgAlignment(bcg, marketingMix);
   const pestelAlignment = textoDaIA && pestel ? { score: 100, issues: [], weight: TOOL_WEIGHT } : analyzePestelAlignment(pestel, marketingMix);
-  const segmentationAlignment = analyzeSegmentationAlignment(segmentation, businessType, marketingMix);
+  const segmentationAlignment = analyzeSegmentationAlignment(segmentation, businessType, marketingMix, params.coerenciaSegmentoMix);
 
   const aiPenalties: Array<{ description: string; impact: number }> = [];
 
@@ -611,7 +613,8 @@ function analyzePestelAlignment(pestel: PestelAnalysis | null, mix: MarketingMix
 function analyzeSegmentationAlignment(
   segmentation: MarketSegmentation[],
   businessType: string | null | undefined,
-  mix: MarketingMix
+  mix: MarketingMix,
+  coerenciaSegmentoMix?: "nov2026" | "dez2026"
 ): AlignmentScore {
   const issues: string[] = [];
   let alignmentPoints = 100;
@@ -670,6 +673,25 @@ function analyzeSegmentationAlignment(
     if (hasPopularSegment && mix.priceValue && mix.priceValue > 30) {
       issues.push("Segmentação B2C indica público de menor renda/popular, mas o preço está alto");
       alignmentPoints -= 18;
+    }
+
+    // Dez/2026 (pendência 6.1), só turmas novas e segmentação por produto:
+    if (coerenciaSegmentoMix === "dez2026" && porProduto) {
+      // Kotler e Keller (2019, Tabela 13.1, p. 412; p. 599): público de alta
+      // renda/premium exige qualidade alta; preço premium não pode passar do valor percebido.
+      if (hasPremiumSegment && mix.productQuality === "basico") {
+        issues.push("Segmentação B2C indica público de alta renda/premium, com produto de qualidade básica");
+        alignmentPoints -= 15;
+      }
+      // Coerência do modelo: a cobertura local ou regional não alcança público
+      // fora do RS (alcance da cobertura dentro da praça; conveniência espacial,
+      // Kotler e Keller, 2019, p. 553 e 556).
+      const regioes = (b2c.geographic ?? []).filter((c) => c.startsWith("regiao:"));
+      const soForaDoRS = regioes.length > 0 && !regioes.includes("regiao:rs");
+      if (soForaDoRS && ["local", "regional"].includes(mix.distributionCoverage ?? "regional")) {
+        issues.push("Segmentação B2C indica público fora do Rio Grande do Sul, com cobertura de distribuição local ou regional");
+        alignmentPoints -= 15;
+      }
     }
 
     if (hasDigitalBehavior && !hasDigitalChannel) {

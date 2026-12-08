@@ -43,6 +43,8 @@ export interface RegrasMotor {
   modificadorAlinhamento: "faixas" | "continuo";
   /** Pontuação relativa da nota (shared/notaRodada.ts). */
   notaRelativa: "minmax" | "fracao-do-melhor";
+  /** Regras de coerência entre segmento e mix no alinhamento (strategicAlignment.ts, Segmentação). */
+  coerenciaSegmentoMix: "nov2026" | "dez2026";
   /** Parte do alinhamento que vem do preenchimento das análises (strategicAlignment.ts, calculateOverallScore). */
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
@@ -54,6 +56,7 @@ export const REGRAS_ATUAIS: RegrasMotor = {
   verbaPorProdutos: "reduz-10pct",
   modificadorAlinhamento: "faixas",
   notaRelativa: "minmax",
+  coerenciaSegmentoMix: "nov2026",
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
 };
@@ -98,7 +101,7 @@ export const VARIANTES: VarianteRegra[] = [
     descricao:
       "O efeito do alinhamento na receita, no lucro e na participação deixa de mudar em degraus (90 ou mais: +20%; 75 a 89: +10%...) e passa a crescer em linha reta entre os mesmos pontos. Com 89 pontos, a receita ganha cerca de +19%, e não +10%. Regra em produção para turmas criadas a partir de 09/12/2026.",
     base: "Pendências 6 e 14. Na simulação da Marketing II (08/12/2026), 1 ponto de alinhamento (89 × 90) valia 10 pontos percentuais de receita. Os valores nos pontos de corte são os da tabela atual; parâmetro do simulador [Sem literatura].",
-    regras: { modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor" },
+    regras: { modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026" },
   },
 ];
 
@@ -108,7 +111,7 @@ export { INICIO_REGRAS_DEZ2026 };
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor" }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026" }
     : { ...REGRAS_ATUAIS };
 }
 
