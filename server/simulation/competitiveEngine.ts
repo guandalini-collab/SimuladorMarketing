@@ -50,17 +50,8 @@ export const ALIQUOTA_IR_CSLL = 0.34;
 /** PARÂMETRO DO MODELO: elasticidade-preço da escolha entre marcas, por setor. */
 export const ELASTICIDADE_SETOR: Record<string, number> = {
   eletronicos: 1.8,
-  alimentos: 1.2,
-  moda: 1.5,
-  cosmeticos: 1.3,
-  moveis: 1.4,
-  automotivo: 1.4,
-  esportes: 1.4,
   saude: 0.8,
-  educacao: 0.9,
   pets: 1.1,
-  construcao: 1.2,
-  entretenimento: 1.3,
 };
 
 /** PARÂMETRO DO MODELO: valor percebido por nível de qualidade e de recursos. */

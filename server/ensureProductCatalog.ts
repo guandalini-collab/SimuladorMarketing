@@ -40,6 +40,14 @@ export async function ensureProductCatalog(): Promise<void> {
         [sector.id, slugs],
       );
     }
+    // Dez/2026: setores retirados da base de mercado (decisão do professor,
+    // 08/12/2026) têm os produtos inativados — nunca apagados, pelo mesmo
+    // motivo das categorias que saíram da base.
+    const setoresAtivos = marketSectors.map((s) => s.id);
+    await pool.query(
+      `UPDATE products SET active = false WHERE NOT (sector = ANY($1::text[])) AND active = true`,
+      [setoresAtivos],
+    );
     console.log(`[BOOT] Catálogo de produtos sincronizado com a base de mercado (${atualizados} categorias).`);
   } catch (e) {
     console.log(`[BOOT] Falha ao sincronizar o catálogo de produtos: ${e}`);
