@@ -800,7 +800,11 @@ async function gravarMercadoCompetitivo(
     if (enviaram.has(team.id)) continue;
     const verbaIni = novoEstado.equipes[team.id].verbaInicial;
     const piso = proximaVerba(0, setor.verbaMarketingPct!, verbaIni); // verificado em calcularMercadoCompetitivo
-    if (team.budget > piso) await storage.updateTeam(team.id, { budget: piso });
+    // Dez/2026 (item 11.1): a parcela do aporte vence mesmo sem decisão enviada.
+    const ap = await import("./aporteVerba");
+    const parcela = Math.round(ap.efeitoDosAportes((await ap.aportesDaEquipe(team.id).catch(() => [])), round.roundNumber).parcela);
+    if (parcela > 0) await storage.updateTeam(team.id, { budget: Math.max(0, Math.min(team.budget, piso) - parcela) });
+    else if (team.budget > piso) await storage.updateTeam(team.id, { budget: piso });
   }
 
   await salvarEstado(round, novoEstado);

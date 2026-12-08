@@ -81,8 +81,10 @@ export async function computeJourney(
 
   // Out/2026: nas turmas com análises prontas da rodada (SWOT, Porter, BCG
   // e PESTEL feitas pelo sistema), a equipe só responde pela Segmentação.
-  const { turmaComAnalisesDaIA } = await import("./analisesDaIA");
-  const analisesProntas = await turmaComAnalisesDaIA(storage, team.classId);
+  const { turmaComAnalisesDaIA, turmaComAnalisesDasEquipes } = await import("./analisesDaIA");
+  // Dez/2026 (item 10): nas turmas novas, SWOT, 5 Forças e PESTEL são da equipe; a BCG é do sistema.
+  const dasEquipes = await turmaComAnalisesDasEquipes(storage, team.classId);
+  const analisesProntas = !dasEquipes && (await turmaComAnalisesDaIA(storage, team.classId));
   // Nov/2026 (a partir da R3): segmentação de cada produto, quando a turma
   // usa segmentação por produto (ver segmentacaoObrigatoria.ts).
   const { produtosComSegmentacaoObrigatoria } = await import("./segmentacaoObrigatoria");
@@ -91,7 +93,7 @@ export async function computeJourney(
     ? segmentationComplete(segs, classData?.businessType, produtosSeg)
     : swot.some(isSwotComplete) &&
       porter.some(isPorterComplete) &&
-      bcg.some(isBcgComplete) &&
+      (dasEquipes || bcg.some(isBcgComplete)) &&
       pestel.some(isPestelComplete) &&
       segmentationComplete(segs, classData?.businessType, produtosSeg);
   const identidade = !!team.companyName?.trim() && !!team.slogan?.trim();

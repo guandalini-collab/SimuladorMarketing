@@ -58,7 +58,7 @@ export function AporteVerbaCard() {
   const pedidoNestaRodada = aportes.some((a) => a.roundId === data.roundId && a.status !== "recusado-pela-equipe");
   const podePedir = data.rodadaValendo && data.souLider && !data.emAberto && !pedidoNestaRodada;
   const condicoes = (financiado: boolean) =>
-    `Devolução em ${data.parcelas} parcelas iguais, descontadas das ${data.parcelas} próximas verbas (a primeira no fechamento desta rodada).` +
+    `Devolução em ${data.parcelas} parcelas iguais, descontadas das ${data.parcelas} próximas verbas (a primeira no fechamento desta rodada). O valor vale só para esta rodada: a parte não usada não passa para a seguinte e a devolução continua integral.` +
     (financiado
       ? ` Como o caixa da empresa está negativo, ela toma o valor emprestado: juros de ${data.jurosSemanalPct.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}% por rodada (Selic de ${data.selicAA.toLocaleString("pt-BR")}% ao ano) sobre o saldo, lançados como despesa financeira da empresa até a última parcela.`
       : " Sem juros: a empresa tem caixa para adiantar o valor.");
