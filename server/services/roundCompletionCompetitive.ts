@@ -354,6 +354,40 @@ export function liderDaSemanaAnterior(anterior: EstadoMercado | null, categoriaI
   return { preco: top.preco, qualidade: top.qualidade, comunicacao: top.comunicacao, rodadasSeguidas: rodadas };
 }
 
+/**
+ * Dez/2026 (item 6.3): o fechamento foi dividido em duas partes, sem mudar
+ * nenhuma regra. calcularMercadoCompetitivo só lê o banco e calcula;
+ * processarMercadoCompetitivo chama o cálculo e grava. A simulação do
+ * professor usa só o cálculo (não grava nada).
+ */
+export interface OpcoesCalculoMercado {
+  /** Simulação: ignora resultados já gravados da rodada (não pula equipes). */
+  simulacao?: boolean;
+  /** Simulação: usa os custos (dólar/IPCA) gravados no estado da rodada, em vez dos indicadores de hoje. */
+  custosFixos?: EstadoMercado["custos"];
+}
+
+export interface ResultadoFinalEquipe {
+  lista: { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }[];
+  consolidado: ReturnType<typeof consolidateKpis>;
+  comPatrimonio: ReturnType<typeof applyEquityCarryover>;
+  melhor: ResultadoFinalEquipe["lista"][number];
+  verbaIni: number;
+  budgetAfter: number;
+}
+
+export interface CalculoMercado {
+  setor: NonNullable<ReturnType<typeof setorDaTurma>>;
+  novoEstado: EstadoMercado;
+  enviaram: Set<string>;
+  finais: Map<string, ResultadoFinalEquipe>;
+  multDemanda: number;
+  multSensibilidade: number;
+  saz: { rotulo?: string | null };
+  preferencia: string;
+  multiplicadorCusto: number;
+}
+
 export async function processarMercadoCompetitivo(
   storage: IStorage,
   round: Round,
@@ -362,12 +396,30 @@ export async function processarMercadoCompetitivo(
   activeEvents: MarketEvent[],
   bulletin: MarketBulletin | null,
 ): Promise<void> {
-  const setor = setorDaTurma(classData);
-  if (!setor || !setor.margemBruta || !setor.verbaMarketingPct || setor.margemLiquida === undefined) {
+  const setorCheck = setorDaTurma(classData);
+  if (!setorCheck || !setorCheck.margemBruta || !setorCheck.verbaMarketingPct || setorCheck.margemLiquida === undefined) {
     throw new Error("Turma sem setor configurado: o motor competitivo precisa do setor para calcular o mercado.");
   }
 
   teams = await desfazerEncerramentoParcial(storage, round, teams);
+
+  const calc = await calcularMercadoCompetitivo(storage, round, classData, teams, activeEvents, bulletin);
+  await gravarMercadoCompetitivo(storage, round, classData, teams, calc);
+}
+
+export async function calcularMercadoCompetitivo(
+  storage: IStorage,
+  round: Round,
+  classData: Class,
+  teams: Team[],
+  activeEvents: MarketEvent[],
+  bulletin: MarketBulletin | null,
+  opcoes: OpcoesCalculoMercado = {},
+): Promise<CalculoMercado> {
+  const setor = setorDaTurma(classData);
+  if (!setor || !setor.margemBruta || !setor.verbaMarketingPct || setor.margemLiquida === undefined) {
+    throw new Error("Turma sem setor configurado: o motor competitivo precisa do setor para calcular o mercado.");
+  }
 
   const anterior = await estadoAnterior(classData.id, round.roundNumber);
   const perfis = concorrentesDaTurma(numeroDeConcorrentes(classData));
@@ -390,7 +442,9 @@ export async function processarMercadoCompetitivo(
   // H4 (nov/2026): custo do produto acompanha o dólar e a inflação reais.
   // A semana-base é a primeira rodada encerrada com esta regra.
   let custos: EstadoMercado["custos"];
-  try {
+  if ("custosFixos" in opcoes) {
+    custos = opcoes.custosFixos;
+  } else try {
     const { getIndicadoresAtuais } = await import("./conjuntura");
     const ind = await getIndicadoresAtuais();
     const cambioAtual = Number(ind?.exchangeRateUSD) || 0;
@@ -422,7 +476,7 @@ export async function processarMercadoCompetitivo(
   const { turmaComAnalisesDaIA } = await import("./analisesDaIA");
   const analisesProntas = await turmaComAnalisesDaIA(storage, round.classId);
   for (const team of teams) {
-    if (await storage.getResult(team.id, round.id)) continue; // idempotência
+    if (!opcoes.simulacao && await storage.getResult(team.id, round.id)) continue; // idempotência
     const mixes = (await storage.getMarketingMixesByTeamAndRound(team.id, round.id)).filter((m) => m.submittedAt !== null);
     if (mixes.length === 0) continue;
     enviaram.add(team.id);
@@ -613,10 +667,36 @@ export async function processarMercadoCompetitivo(
     });
   }
 
-  // 3) Grava o resultado de cada equipe que enviou decisão
+  // Valores finais de cada equipe que enviou decisão (cálculo, sem gravar)
+  const finais = new Map<string, ResultadoFinalEquipe>();
   for (const team of teams) {
     const lista = kpisPorEquipe.get(team.id);
     if (!lista || lista.length === 0) continue;
+    const consolidado = consolidateKpis(lista.map((l) => l.kpis));
+    const previousResult = await storage.getPreviousRoundResult(team.id, round.id);
+    const comPatrimonio = applyEquityCarryover(consolidado, team.initialBudget * 0.5, previousResult?.lucrosAcumulados ?? 0);
+    const melhor = lista.reduce((a, b) => (b.kpis.revenue > a.kpis.revenue ? b : a));
+    const verbaIni = novoEstado.equipes[team.id].verbaInicial;
+    const budgetAfter = proximaVerba(consolidado.revenue, setor.verbaMarketingPct, verbaIni);
+    finais.set(team.id, { lista, consolidado, comPatrimonio, melhor, verbaIni, budgetAfter });
+  }
+
+  return { setor, novoEstado, enviaram, finais, multDemanda, multSensibilidade, saz, preferencia, multiplicadorCusto };
+}
+
+async function gravarMercadoCompetitivo(
+  storage: IStorage,
+  round: Round,
+  classData: Class,
+  teams: Team[],
+  calc: CalculoMercado,
+): Promise<void> {
+  const { setor, novoEstado, enviaram, finais, multDemanda, multSensibilidade, saz, preferencia, multiplicadorCusto } = calc;
+  // 3) Grava o resultado de cada equipe que enviou decisão
+  for (const team of teams) {
+    const fin = finais.get(team.id);
+    if (!fin) continue;
+    const { lista, consolidado, comPatrimonio, melhor, verbaIni, budgetAfter } = fin;
     for (const item of lista) {
       await storage.createProductResult({
         teamId: team.id,
@@ -632,12 +712,6 @@ export async function processarMercadoCompetitivo(
         alignmentIssues: item.alinhamentoNeutro ? [] : item.alinhamento.penalties.map((p) => p.description),
       } as any);
     }
-    const consolidado = consolidateKpis(lista.map((l) => l.kpis));
-    const previousResult = await storage.getPreviousRoundResult(team.id, round.id);
-    const comPatrimonio = applyEquityCarryover(consolidado, team.initialBudget * 0.5, previousResult?.lucrosAcumulados ?? 0);
-    const melhor = lista.reduce((a, b) => (b.kpis.revenue > a.kpis.revenue ? b : a));
-    const verbaIni = novoEstado.equipes[team.id].verbaInicial;
-    const budgetAfter = proximaVerba(consolidado.revenue, setor.verbaMarketingPct, verbaIni);
     await storage.createResult({
       teamId: team.id,
       roundId: round.id,
@@ -686,12 +760,12 @@ export async function processarMercadoCompetitivo(
   for (const team of teams) {
     if (enviaram.has(team.id)) continue;
     const verbaIni = novoEstado.equipes[team.id].verbaInicial;
-    const piso = proximaVerba(0, setor.verbaMarketingPct, verbaIni);
+    const piso = proximaVerba(0, setor.verbaMarketingPct!, verbaIni); // verificado em calcularMercadoCompetitivo
     if (team.budget > piso) await storage.updateTeam(team.id, { budget: piso });
   }
 
   await salvarEstado(round, novoEstado);
-  console.log(`[MOTOR-V3] Rodada ${round.roundNumber} da turma ${classData.id}: ${novoEstado.categorias.length} categoria(s), ${kpisPorEquipe.size} equipe(s) com resultado`);
+  console.log(`[MOTOR-V3] Rodada ${round.roundNumber} da turma ${classData.id}: ${novoEstado.categorias.length} categoria(s), ${finais.size} equipe(s) com resultado`);
 }
 
 /** Aplica o fator de alinhamento como multiplicador direto da atratividade. */

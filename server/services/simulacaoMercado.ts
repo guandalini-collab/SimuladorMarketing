@@ -1,0 +1,105 @@
+/**
+ * Dez/2026 (item 6.3): simulação completa do mercado, só de leitura.
+ *
+ * Reprocessa uma rodada já encerrada com o mesmo cálculo do fechamento
+ * (calcularMercadoCompetitivo) e compara com o que foi gravado. NÃO grava
+ * nada: não cria resultados, não altera verba, não altera o estado do
+ * mercado. Usa o dólar/IPCA gravados no estado da própria rodada, para que
+ * o custo seja o da época, e não o de hoje.
+ *
+ * Sem regra nova, a simulação deve reproduzir exatamente os resultados
+ * gravados. É essa conferência que valida qualquer mudança de regra antes
+ * de ela ir ao ar.
+ */
+import type { IStorage } from "../storage";
+import type { Class, Round } from "@shared/schema";
+import { pool } from "../pg-storage";
+import { calcularMercadoCompetitivo, type EstadoMercado } from "./roundCompletionCompetitive";
+
+const CAMPOS = ["revenue", "profit", "margin", "marketShare", "roi", "nps"] as const;
+type Campo = (typeof CAMPOS)[number];
+
+const r2 = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : v == null ? null : Number(v));
+
+export interface LinhaSimulacao {
+  teamId: string;
+  equipe: string;
+  gravado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
+  simulado: Record<Campo | "alignmentScore" | "budgetAfter", number | null>;
+  produtos: { productId: string; gravado: { revenue: number | null; profit: number | null }; simulado: { revenue: number | null; profit: number | null } }[];
+  igual: boolean;
+}
+
+export interface Simulacao {
+  rodada: number;
+  roundId: string;
+  regra: string;
+  custosUsados: EstadoMercado["custos"] | null;
+  equipes: LinhaSimulacao[];
+  equipesSoGravadas: string[];
+  equipesSoSimuladas: string[];
+  todasIguais: boolean;
+}
+
+const TOL = 0.011; // diferença máxima aceita depois do arredondamento a 2 casas
+
+export async function simularRodada(storage: IStorage, classData: Class, round: Round): Promise<Simulacao> {
+  const teams = await storage.getTeamsByClass(classData.id);
+  const eventos = (await storage.getMarketEventsByRound(round.id)).filter((e) => e.active);
+  const { getBulletinByRound } = await import("./marketBulletin");
+  const boletim = await getBulletinByRound(round.id);
+
+  const est = await pool.query<{ estado: EstadoMercado }>(`SELECT estado FROM market_states WHERE round_id = $1 LIMIT 1`, [round.id]);
+  const custosUsados = est.rows[0]?.estado?.custos ?? null;
+
+  const calc = await calcularMercadoCompetitivo(storage, round, classData, teams, eventos, boletim, {
+    simulacao: true,
+    custosFixos: custosUsados ?? undefined,
+  });
+
+  const gravados = await storage.getResultsByRound(round.id);
+  const produtosGravados = await storage.getProductResultsByRound(round.id);
+  const nome = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
+
+  const equipes: LinhaSimulacao[] = [];
+  for (const [teamId, fin] of Array.from(calc.finais.entries())) {
+    const g = gravados.find((x) => x.teamId === teamId) as any;
+    const sim: any = fin.comPatrimonio;
+    const gravado = Object.fromEntries([...CAMPOS.map((c) => [c, g ? r2(g[c]) : null]), ["alignmentScore", g ? r2(g.alignmentScore) : null], ["budgetAfter", g ? r2(g.budgetAfter) : null]]) as LinhaSimulacao["gravado"];
+    const simulado = Object.fromEntries([
+      ...CAMPOS.map((c) => [c, r2(sim[c])]),
+      ["alignmentScore", fin.melhor.alinhamentoNeutro ? null : r2(fin.melhor.alinhamento.overallScore)],
+      ["budgetAfter", r2(fin.budgetAfter)],
+    ]) as LinhaSimulacao["simulado"];
+    const produtos = fin.lista.map((l) => {
+      const pid = l.mix.productId ?? "default";
+      const pg = produtosGravados.find((p: any) => p.teamId === teamId && p.productId === pid) as any;
+      return {
+        productId: pid,
+        gravado: { revenue: pg ? (r2(pg.revenue) as number) : null, profit: pg ? (r2(pg.profit) as number) : null },
+        simulado: { revenue: r2(l.kpis.revenue) as number, profit: r2(l.kpis.profit) as number },
+      };
+    });
+    const mesmo = (a: number | null, b: number | null) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) <= TOL);
+    const igual =
+      !!g &&
+      (Object.keys(simulado) as (keyof typeof simulado)[]).every((k) => mesmo(gravado[k], simulado[k])) &&
+      produtos.every((p) => mesmo(p.gravado.revenue, p.simulado.revenue) && mesmo(p.gravado.profit, p.simulado.profit));
+    equipes.push({ teamId, equipe: nome(teamId), gravado, simulado, produtos, igual });
+  }
+
+  const simuladas = new Set(calc.finais.keys());
+  const equipesSoGravadas = gravados.filter((g) => !simuladas.has(g.teamId)).map((g) => nome(g.teamId));
+  const equipesSoSimuladas = equipes.filter((e) => !gravados.some((g) => g.teamId === e.teamId)).map((e) => e.equipe);
+
+  return {
+    rodada: round.roundNumber,
+    roundId: round.id,
+    regra: "atual (sem mudança)",
+    custosUsados,
+    equipes,
+    equipesSoGravadas,
+    equipesSoSimuladas,
+    todasIguais: equipes.length > 0 && equipes.every((e) => e.igual) && equipesSoGravadas.length === 0 && equipesSoSimuladas.length === 0,
+  };
+}
