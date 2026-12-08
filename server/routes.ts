@@ -6084,7 +6084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const team = await storage.getTeamByUser(userId);
     if (!team) return { erro: [404, "Equipe não encontrada"] as const };
     const { turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
-    if (!(await turmaComAnalisesDasEquipes(storage, team.classId))) return { erro: [403, "A leitura das 5 Forças não está disponível nesta turma."] as const };
+    if (!(await turmaComAnalisesDasEquipes(storage, team.classId))) return { erro: [403, "Esta leitura não está disponível nesta turma."] as const };
     const round = await storage.getRound(roundId);
     if (!round || round.classId !== team.classId) return { erro: [404, "Rodada não encontrada"] as const };
     return { team, round };
@@ -6132,6 +6132,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ leitura, feitas: (ultima?.feitas ?? 0) + 1, limite: lp.LEITURAS_POR_RODADA, desatualizada: false });
     } catch (error) {
       console.error("Erro na leitura das 5 Forças:", error);
+      res.status(500).json({ error: "Não foi possível fazer a leitura agora. Tente de novo em alguns minutos." });
+    }
+  });
+
+  // Dez/2026 (item 10, retorno de clareza; turmas novas): leitura de clareza
+  // da SWOT escrita pela equipe (server/services/leituraSwot.ts).
+  app.get("/api/strategy/swot/leitura/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoLeituraPorter(req.session.userId, req.params.roundId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const ls = await import("./services/leituraSwot");
+      const ultima = await ls.ultimaLeituraSwot(ctx.team!.id, ctx.round!.id);
+      const swot = await storage.getSwotAnalysis(ctx.team!.id, ctx.round!.id);
+      res.json({
+        leitura: ultima?.leitura ?? null,
+        feitas: ultima?.feitas ?? 0,
+        limite: ls.LEITURAS_SWOT_POR_RODADA,
+        desatualizada: !!ultima && !!swot && ultima.leitura.hash !== ls.hashDaSwot(swot as any),
+      });
+    } catch (error) {
+      console.error("Erro ao consultar a leitura da SWOT:", error);
+      res.status(500).json({ error: "Erro ao consultar a leitura" });
+    }
+  });
+
+  app.post("/api/strategy/swot/leitura", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoLeituraPorter(req.session.userId, String(req.body?.roundId ?? ""));
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const team = ctx.team!, round = ctx.round!;
+      const ls = await import("./services/leituraSwot");
+      const swot = await storage.getSwotAnalysis(team.id, round.id);
+      if (!swot) return res.status(409).json({ error: "Salve a análise SWOT antes de pedir a leitura." });
+      const ultima = await ls.ultimaLeituraSwot(team.id, round.id);
+      if (ultima && ultima.leitura.hash === ls.hashDaSwot(swot as any)) return res.json({ leitura: ultima.leitura, feitas: ultima.feitas, limite: ls.LEITURAS_SWOT_POR_RODADA, desatualizada: false });
+      if ((ultima?.feitas ?? 0) >= ls.LEITURAS_SWOT_POR_RODADA) return res.status(429).json({ error: `A equipe já usou as ${ls.LEITURAS_SWOT_POR_RODADA} leituras desta rodada.` });
+      const { pedirJson } = await import("./services/analisesDaIA");
+      const leitura = await ls.lerSwot(swot as any, pedirJson);
+      await ls.gravarLeituraSwot(team.id, round.id, leitura);
+      res.json({ leitura, feitas: (ultima?.feitas ?? 0) + 1, limite: ls.LEITURAS_SWOT_POR_RODADA, desatualizada: false });
+    } catch (error) {
+      console.error("Erro na leitura da SWOT:", error);
       res.status(500).json({ error: "Não foi possível fazer a leitura agora. Tente de novo em alguns minutos." });
     }
   });
