@@ -101,7 +101,23 @@ export const VARIANTES: VarianteRegra[] = [
     descricao:
       "O efeito do alinhamento na receita, no lucro e na participação deixa de mudar em degraus (90 ou mais: +20%; 75 a 89: +10%...) e passa a crescer em linha reta entre os mesmos pontos. Com 89 pontos, a receita ganha cerca de +19%, e não +10%. Regra em produção para turmas criadas a partir de 09/12/2026.",
     base: "Pendências 6 e 14. Na simulação da Marketing II (08/12/2026), 1 ponto de alinhamento (89 × 90) valia 10 pontos percentuais de receita. Os valores nos pontos de corte são os da tabela atual; parâmetro do simulador [Sem literatura].",
-    regras: { modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026" },
+    regras: { modificadorAlinhamento: "continuo" },
+  },
+  {
+    id: "nota-fracao-do-melhor",
+    nome: "Nota: fração do melhor (em vez de mínimo–máximo)",
+    descricao:
+      "Cada indicador da nota vale 100 para a melhor equipe e a fração do valor da melhor para as demais (valor ÷ melhor); zero ou negativo vale 0. Hoje a pior equipe recebe 0 mesmo quando fica perto da melhor. Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Pendência 14.4. Padrão best-in-industry do Business Strategy Game (McGraw-Hill), descrito em material de cursos [Prática de mercado, fonte secundária]. Fekula e Ritchie (2006, p. 176) [Lida]: a disparidade entre equipes desmotiva as mais fracas.",
+    regras: { notaRelativa: "fracao-do-melhor" },
+  },
+  {
+    id: "coerencia-segmento-mix",
+    nome: "Duas regras novas de coerência entre segmento e mix",
+    descricao:
+      "Na parte da Segmentação do alinhamento: público premium com produto de qualidade básica (−15) e público só fora do RS com cobertura local ou regional (−15). Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Pendência 6.1. Kotler e Keller (2019, Tabela 13.1, p. 412; p. 599) [Lida]; cobertura: coerência do modelo, com apoio parcial em Kotler e Keller (2019, p. 553 e 556) [Lida]. Pontuação no padrão das regras atuais da Segmentação.",
+    regras: { coerenciaSegmentoMix: "dez2026" },
   },
 ];
 
