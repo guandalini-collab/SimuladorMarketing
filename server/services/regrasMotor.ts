@@ -32,6 +32,13 @@ export interface RegrasMotor {
    * reduz a rentabilidade, e a diferenciação protege contra ela.
    */
   rivalidadePreco: RegraRivalidadePreco;
+  /**
+   * Verba quando muda a quantidade de produtos da rodada.
+   * "reduz-10pct": cada produto a mais reduz a verba em 10% (regra até nov/2026).
+   * "proporcional": a verba e o piso acompanham a quantidade de produtos, como
+   * a verba inicial, que já é calculada por produto (verbaInicial).
+   */
+  verbaPorProdutos: "reduz-10pct" | "proporcional";
   /** Parte do alinhamento que vem do preenchimento das análises (strategicAlignment.ts, calculateOverallScore). */
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
@@ -40,6 +47,7 @@ export interface RegrasMotor {
 
 export const REGRAS_ATUAIS: RegrasMotor = {
   rivalidadePreco: "preco-alto",
+  verbaPorProdutos: "reduz-10pct",
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
 };
@@ -70,20 +78,24 @@ export const VARIANTES: VarianteRegra[] = [
     base: "Porter (2008, p. 33-34 e 37) [Lida]: a competição de preços é a forma de rivalidade mais instável e que mais reduz a rentabilidade; a diferenciação cria proteção contra as guerras competitivas. Pendência 14.8.",
     regras: { rivalidadePreco: "preco-alto-sem-diferenciacao" },
   },
+  {
+    id: "verba-proporcional-produtos",
+    nome: "Piso da verba acompanha a quantidade de produtos",
+    descricao:
+      "Quando a rodada passa a ter mais produtos, o piso da verba (30% da verba inicial) é recalculado com a nova quantidade, como a verba inicial, que é por produto. Na turma, a verba da rodada também passa a crescer na mesma proporção dos produtos (em vez de cair 10% por produto); esse ajuste acontece no início da rodada e não aparece nesta simulação. Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Pendência 14.5. Coerência com a regra da verba inicial do próprio modelo (verbaInicial = receita de referência × % de marketing do setor × produtos). A redução de 10% por produto não tem fonte [Sem literatura].",
+    regras: { verbaPorProdutos: "proporcional" },
+  },
 ];
 
-/**
- * Regras de dezembro de 2026 valem só para turmas criadas a partir desta data
- * (00h de 09/12/2026, horário de Brasília). Turmas anteriores continuam com
- * as regras com que começaram (regra nunca retroativa).
- */
-export const INICIO_REGRAS_DEZ2026 = new Date("2026-12-09T03:00:00Z");
+import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026 } from "@shared/regrasTurma";
+export { INICIO_REGRAS_DEZ2026 };
 
-/** Regras em produção para uma turma, conforme a data de criação dela. */
+/** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
-  const criada = classData.createdAt ? new Date(classData.createdAt) : null;
-  const dez2026 = !!criada && criada.getTime() >= INICIO_REGRAS_DEZ2026.getTime();
-  return dez2026 ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao" } : { ...REGRAS_ATUAIS };
+  return turmaComRegrasDez2026(classData)
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional" }
+    : { ...REGRAS_ATUAIS };
 }
 
 export function regrasDaVariante(

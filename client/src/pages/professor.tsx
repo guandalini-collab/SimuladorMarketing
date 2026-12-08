@@ -43,6 +43,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 import type { Class, Round } from "@shared/schema";
 import { getProductCountBudgetPreview } from "@shared/budgetUtils";
+import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -3852,7 +3853,7 @@ export default function Professor() {
                                 função (shared/budgetUtils.ts) que o servidor usa para aplicar o
                                 ajuste de verdade, então a prévia sempre bate com o valor real. */}
                             {nextRoundProductCount !== previousRoundProductCount && (() => {
-                              const preview = getProductCountBudgetPreview(previousRoundProductCount, nextRoundProductCount);
+                              const preview = getProductCountBudgetPreview(previousRoundProductCount, nextRoundProductCount, turmaComRegrasDez2026(currentClass) ? "proporcional" : "reduz-10pct");
                               return (
                                 <p className="text-xs text-[#ffe28a]">
                                   {preview.zeroed

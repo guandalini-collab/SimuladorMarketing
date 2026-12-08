@@ -57,7 +57,14 @@ async function applyProductCountBudgetAdjustment(
 ): Promise<void> {
   if (previousProductCount === newProductCount) return;
 
-  const multiplier = getProductCountBudgetMultiplier(previousProductCount, newProductCount);
+  // Dez/2026 (pendência 14.5): regra conforme a data de criação da turma.
+  const classData = await storage.getClass(classId);
+  const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+  const multiplier = getProductCountBudgetMultiplier(
+    previousProductCount,
+    newProductCount,
+    turmaComRegrasDez2026(classData) ? "proporcional" : "reduz-10pct",
+  );
 
   const classTeams = await storage.getTeamsByClass(classId);
   for (const team of classTeams) {

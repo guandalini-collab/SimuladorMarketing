@@ -537,7 +537,11 @@ export async function calcularMercadoCompetitivo(
   for (const team of teams) {
     const prev = anterior?.equipes?.[team.id];
     novoEstado.equipes[team.id] = {
-      verbaInicial: prev?.verbaInicial ?? verbaInicial(receitaRef, setor.verbaMarketingPct, round.productCount ?? 1),
+      // Dez/2026 (pendência 14.5): nas turmas novas, o piso acompanha a
+      // quantidade de produtos da rodada (a verba inicial é por produto).
+      verbaInicial: regras.verbaPorProdutos === "proporcional"
+        ? Math.max(prev?.verbaInicial ?? 0, verbaInicial(receitaRef, setor.verbaMarketingPct, round.productCount ?? 1))
+        : prev?.verbaInicial ?? verbaInicial(receitaRef, setor.verbaMarketingPct, round.productCount ?? 1),
       // Quem não enviou decisão perde lembrança de marca (sem comunicação na semana).
       produtos: Object.fromEntries(
         Object.entries(prev?.produtos ?? {}).map(([cat, e]) => [cat, { lembranca: e.lembranca * 0.7, fidelidade: e.fidelidade * 0.9 }]),

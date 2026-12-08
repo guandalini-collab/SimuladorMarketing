@@ -546,6 +546,45 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
     tamDre,
   );
 
+  // Dez/2026 (pendência 6, viabilidade econômica): o preço de cada produto
+  // ao lado do custo de produção e do custo total por unidade. Só exibição,
+  // com os números da DRE acima; não entra na nota (lucro e margem já pesam
+  // 40%). Base: a demanda dá o teto do preço e os custos dão o piso
+  // (KOTLER; KELLER, 2019, p. 518). Diagnóstico, sem conselho de decisão.
+  {
+    const TRIB = 0.12;
+    const linhasViab: Linha[] = r.dre
+      .filter((d) => d.atual.unidades > 0)
+      .map((d) => {
+        const x = d.atual;
+        const despesasUnid = (x.comunicacao + x.distribuicao + x.administrativas) / x.unidades;
+        const pisoProducao = x.custoUnidade / (1 - TRIB);
+        const precoMinimo = (x.custoUnidade + despesasUnid) / (1 - TRIB);
+        const situacao = x.preco < pisoProducao
+          ? "Abaixo do custo de produção"
+          : x.preco < precoMinimo
+          ? "Cobre a produção, não as despesas"
+          : "Cobre produção e despesas";
+        return [d.produto, num(x.preco, 2), num(x.custoUnidade, 2), num(despesasUnid, 2), num(precoMinimo, 2), situacao];
+      });
+    if (linhasViab.length) {
+      tabela(
+        `Viabilidade econômica por produto, Rodada ${r.rodada} (R$ por unidade)`,
+        [
+          { titulo: "Produto", largura: 84, alinhar: "left" },
+          { titulo: "Preço médio", largura: 54 },
+          { titulo: "Custo de produção", largura: 58 },
+          { titulo: "Despesas (comunicação, distribuição e administrativas)", largura: 86 },
+          { titulo: "Preço que cobre todos os custos e os tributos", largura: 80 },
+          { titulo: "Situação do preço", largura: 92, alinhar: "left" },
+        ],
+        linhasViab,
+        `Fonte: Simula+, resultados da Rodada ${r.rodada} (${ano}). Preço que cobre todos os custos = (custo de produção + despesas por unidade) ÷ (1 − 12% de tributos). Os custos dão o piso do preço (KOTLER; KELLER, 2019, p. 518).`,
+        9,
+      );
+    }
+  }
+
   // =================== 8 Das análises às decisões ===================
   // Pedido do professor (17/11/2026): mostrar, em linguagem simples, o que cada
   // análise da rodada indicou, o que a empresa decidiu e se as duas coisas

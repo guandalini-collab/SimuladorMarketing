@@ -27,8 +27,16 @@ export const PRODUCT_COUNT_BUDGET_IMPACT = 0.10;
  */
 export function getProductCountBudgetMultiplier(
   previousProductCount: number,
-  newProductCount: number
+  newProductCount: number,
+  // Dez/2026 (pendência 14.5): turmas criadas a partir de 09/12/2026 usam
+  // "proporcional" — a verba acompanha a quantidade de produtos, como a verba
+  // inicial (calculada por produto). Sem valor, a regra anterior (−10% por produto).
+  regra: "reduz-10pct" | "proporcional" = "reduz-10pct"
 ): number {
+  if (regra === "proporcional") {
+    if (previousProductCount === newProductCount || previousProductCount <= 0) return 1;
+    return newProductCount / previousProductCount;
+  }
   const delta = newProductCount - previousProductCount;
   if (delta === 0) return 1;
   return delta > 0
@@ -47,9 +55,10 @@ export interface ProductCountBudgetPreview {
 /** Versão "prévia", para exibir ao professor antes de confirmar a mudança. */
 export function getProductCountBudgetPreview(
   previousProductCount: number,
-  newProductCount: number
+  newProductCount: number,
+  regra: "reduz-10pct" | "proporcional" = "reduz-10pct"
 ): ProductCountBudgetPreview {
-  const multiplier = getProductCountBudgetMultiplier(previousProductCount, newProductCount);
+  const multiplier = getProductCountBudgetMultiplier(previousProductCount, newProductCount, regra);
   const clamped = Math.max(0, multiplier);
   return {
     multiplier,
