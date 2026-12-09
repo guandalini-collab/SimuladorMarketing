@@ -4382,7 +4382,6 @@ export default function Professor() {
 
                   {selectedClass && <AportesDaTurma classId={selectedClass} />}
                   {selectedClass && <ComunicadosDaTurma classId={selectedClass} />}
-                  {selectedClass && <VerificacaoLeituraDaTurma classId={selectedClass} />}
                   {selectedClass && <TermosCompromissoDaTurma classId={selectedClass} />}
 
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de

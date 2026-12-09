@@ -107,8 +107,10 @@ export async function computeJourney(
   const { pendingReflectionYear } = await import("./annualReview");
   const anoPendente = await pendingReflectionYear(storage, team, round);
   const enviado = mixes.some((m) => m.submittedAt !== null);
-  const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
-  const verificacao = turmaComRegrasDez2026(classData);
+  // 09/12/2026 (professor): sem perguntas de verificação de leitura; a leitura
+  // do relatório é responsabilidade do aluno, declarada no termo que ele aceita
+  // ao entrar no jogo. A etapa 1 volta ao "Li e entendi" em todas as turmas.
+  const verificacao = false;
 
   const base: Omit<JourneyStep, "number" | "locked">[] = [
     anoPendente
