@@ -36,6 +36,59 @@ import { explicarAlerta, type ContextoAlerta } from "@shared/alertasAlinhamento"
 
 export const RESPOSTA_CONSELHO_MIN = 200;
 
+/**
+ * Dez/2026 (professor em 09/12/2026): a carta do conselho tem três
+ * consequências — resposta obrigatória, desconto na nota e intervenção nos
+ * gastos. Parâmetros propostos pelo Claude e aprovados pelo professor
+ * ([Sem literatura]; parâmetros do Simula+, declarados no manual):
+ * - desconto de 5 pontos na nota da rodada da carta (nota mínima 0);
+ * - intervenção: a equipe usa no máximo 80% da verba da rodada e não pode
+ *   pedir aporte, da rodada seguinte à carta até fechar uma rodada com lucro
+ *   líquido igual ou maior que zero.
+ * Enquadramento: ação corretiva do controle do plano anual (Kotler; Keller,
+ * 2019, p. 746, Fig. 23.4) [Lida].
+ */
+export const DESCONTO_NOTA_CARTA = 5;
+export const TETO_VERBA_INTERVENCAO = 0.8;
+
+const lucroDoResultado = (res: any) => Number(res?.lucroLiquido ?? res?.profit ?? 0);
+
+/** Rodadas (ids) em que a equipe recebeu carta do conselho: valem −5 na nota. */
+export async function rodadasComCarta(storage: IStorage, team: { id: string; classId: string; companyName?: string | null; name: string }): Promise<Set<string>> {
+  return new Set((await comunicadosDaEquipe(storage, team)).filter((c) => c.tipo === "carta").map((c) => c.roundId));
+}
+
+/** Aplica o desconto da carta à nota de uma rodada. */
+export function notaComDescontoDaCarta(nota: number, temCarta: boolean): number {
+  return temCarta ? Math.max(0, nota - DESCONTO_NOTA_CARTA) : nota;
+}
+
+/**
+ * Intervenção nos gastos: começa com a carta da Rodada N (vale para a rodada
+ * aberta seguinte) e termina quando uma rodada encerrada depois dela fecha
+ * com lucro líquido igual ou maior que zero.
+ */
+export async function situacaoDaIntervencao(storage: IStorage, team: { id: string; classId: string; companyName?: string | null; name: string }): Promise<{ ativa: boolean; desdeRodada: number | null }> {
+  const cartas = await rodadasComCarta(storage, team);
+  if (cartas.size === 0) return { ativa: false, desdeRodada: null };
+  const rodadas = (await storage.getRoundsByClass(team.classId))
+    .filter((r) => !r.isPractice && r.status === "completed")
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+  let ativa = false;
+  let desde: number | null = null;
+  for (const r of rodadas) {
+    if (cartas.has(r.id)) {
+      if (!ativa) desde = r.roundNumber;
+      ativa = true;
+      continue;
+    }
+    if (!ativa) continue;
+    const res: any = await storage.getResult(team.id, r.id);
+    if (res && lucroDoResultado(res) >= 0) { ativa = false; desde = null; }
+  }
+  return { ativa, desdeRodada: desde };
+}
+
 export interface Comunicado {
   id: string;
   tipo: "memorando" | "carta";
@@ -98,6 +151,8 @@ export async function comunicadosDaEquipe(storage: IStorage, team: { id: string;
           `No memorando da Rodada ${anterior.roundNumber}, a diretoria fixou a meta de lucro líquido igual ou maior que zero na Rodada ${r.roundNumber}.`,
           `A empresa ${empresa} fechou a Rodada ${r.roundNumber} com lucro líquido de ${reais(lucro)}. A meta não foi cumprida.`,
           "O conselho pede ao departamento de marketing que explique por que a meta não foi cumprida.",
+          `Consequência na nota: menos ${DESCONTO_NOTA_CARTA} pontos na nota da Rodada ${r.roundNumber}.`,
+          `Intervenção nos gastos: a partir da rodada seguinte, o departamento de marketing usa no máximo ${Math.round(TETO_VERBA_INTERVENCAO * 100)}% da verba da rodada e não pode pedir aporte, até a empresa fechar uma rodada com lucro líquido igual ou maior que zero.`,
         ],
         incoerencias: [],
         meta: null,

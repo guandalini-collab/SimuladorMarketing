@@ -788,6 +788,8 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
       ],
       [
         ...r.nota.itens.map((i) => [i.indicador, num(i.valor, i.casas), num(i.menor, i.casas), num(i.maior, i.casas), num(i.pontos, 1), `${br(i.peso * 100)}%`, num(i.contribuicao, 1)]),
+        // Dez/2026: desconto da carta do conselho (turmas novas).
+        ...(r.nota.descontoCarta ? [["Carta do conselho (desconto)", "", "", "", "", "", "-" + num(r.nota.descontoCarta, 1)]] : []),
         { destaque: ["Nota da rodada", "", "", "", "", "100%", num(r.nota.total, 1)] },
       ],
       `Fonte: Simula+, resultados da Rodada ${r.rodada} (${ano}). Pontos = (valor da equipe - menor da turma) ÷ (maior - menor) × 100.`,

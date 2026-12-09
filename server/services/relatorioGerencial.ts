@@ -143,7 +143,7 @@ export interface RelatorioGerencial {
   decisoes: DecisaoProduto[];
   /** Limite de comunicação usado pelas regras (15% da verba de referência do produto). */
   limiteComunicacao: number;
-  nota: { itens: ItemNota[]; total: number; anterior: number | null; posicao: number | null; modo?: ModoNotaRelativa } | null;
+  nota: { itens: ItemNota[]; total: number; anterior: number | null; posicao: number | null; modo?: ModoNotaRelativa; descontoCarta?: number } | null;
   formulas: { indicador: string; conta: string; fonte: string }[];
   resumo: ResumoRodada;
 }
@@ -546,15 +546,26 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
   let nota: RelatorioGerencial["nota"] = null;
   if (doAtual.length) {
     const modoNota = turmaComRegrasDez2026(classData) ? "fracao-do-melhor" : "minmax";
-    const n = notaDaRodada(atual, doAtual, undefined, modoNota);
-    const ant = anteriorN != null && minha(anteriorN) ? notaDaRodada(minha(anteriorN), porRodada.get(anteriorN) ?? [], undefined, modoNota).total : null;
-    const notas = doAtual.map((r) => notaDaRodada(r, doAtual, undefined, modoNota).total);
+    // Dez/2026 (carta do conselho, professor em 09/12): −5 pontos na nota da
+    // rodada em que a equipe recebeu a carta (turmas novas; comunicados só existem nelas).
+    const md = await import("./memorandoDiretoria");
+    const cartasPorEquipe = new Map<string, Set<string>>();
+    for (const t of teams) cartasPorEquipe.set(t.id, await md.rodadasComCarta(storage, t));
+    const roundIdDe = new Map(todasRodadas.map((r) => [r.roundNumber, r.id]));
+    const comCarta = (teamId: string, roundId: string | undefined) => !!roundId && !!cartasPorEquipe.get(teamId)?.has(roundId);
+    const notaFinal = (r: any, todos: any[], roundNumber: number) =>
+      md.notaComDescontoDaCarta(notaDaRodada(r, todos, undefined, modoNota).total, comCarta(r.teamId, roundIdDe.get(roundNumber)));
+    const n0 = notaDaRodada(atual, doAtual, undefined, modoNota);
+    const descontoCarta = comCarta(team.id, round.id) ? Math.min(n0.total, md.DESCONTO_NOTA_CARTA) : 0;
+    const n = { ...n0, total: n0.total - descontoCarta, descontoCarta };
+    const ant = anteriorN != null && minha(anteriorN) ? notaFinal(minha(anteriorN), porRodada.get(anteriorN) ?? [], anteriorN) : null;
+    const notas = doAtual.map((r) => notaFinal(r, doAtual, round.roundNumber));
     nota = { ...n, anterior: ant, posicao: 1 + notas.filter((x) => x > n.total + 1e-9).length, modo: modoNota };
     painel.push({
       grupo: "Decisões de marketing",
       indicador: "Nota da rodada (0 a 100)",
       casas: 1,
-      valores: Object.fromEntries(rodadas.map((k) => [k, minha(k) ? notaDaRodada(minha(k), porRodada.get(k) ?? [], undefined, turmaComRegrasDez2026(classData) ? "fracao-do-melhor" : "minmax").total : null])),
+      valores: Object.fromEntries(rodadas.map((k) => [k, minha(k) ? notaFinal(minha(k), porRodada.get(k) ?? [], k) : null])),
       mediaTurma: notas.reduce((s, x) => s + x, 0) / notas.length,
       posicao: nota.posicao,
       equipesNaTurma: doAtual.length,

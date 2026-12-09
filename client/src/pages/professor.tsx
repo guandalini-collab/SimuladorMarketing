@@ -2363,7 +2363,16 @@ function GradesRanking({
   const { data: turmaDoRanking } = useQuery<Class>({ queryKey: [`/api/classes/${classId}`], enabled: !!classId });
   const modoNota = turmaComRegrasDez2026(turmaDoRanking) ? "fracao-do-melhor" : "minmax";
   const normalizeScore = (value: number, min: number, max: number): number => pontosDoIndicador(value, min, max, modoNota);
-  
+  // Dez/2026 (carta do conselho, professor em 09/12): −5 pontos na nota da
+  // rodada em que a equipe recebeu a carta (só turmas novas têm comunicados).
+  const { data: comunicadosDaTurma = [] } = useQuery<any[]>({ queryKey: [`/api/professor/comunicados/${classId}`], enabled: !!classId });
+  const cartasPorEquipeRodada = useMemo(() => {
+    const s = new Set<string>();
+    for (const e of comunicadosDaTurma) for (const c of e.comunicados ?? []) if (c.tipo === "carta" && e.teamId && c.roundId) s.add(`${e.teamId}|${c.roundId}`);
+    return s;
+  }, [comunicadosDaTurma]);
+  const DESCONTO_NOTA_CARTA = 5;
+
   const calculateGrade = (results: any[], benchmarks: Benchmarks | null | undefined): number => {
     if (results.length === 0 || !benchmarks) return 0;
     
@@ -2451,7 +2460,9 @@ function GradesRanking({
           roundNumber: round.roundNumber,
           roundId: round.id,
           semEnvio: existia && !roundResult,
-          grade: roundResult ? calculateGrade([roundResult], benchmarksPorRodada.get(round.id)) : existia ? 0 : null
+          grade: roundResult
+            ? Math.max(0, calculateGrade([roundResult], benchmarksPorRodada.get(round.id)) - (cartasPorEquipeRodada.has(`${team.id}|${round.id}`) ? DESCONTO_NOTA_CARTA : 0))
+            : existia ? 0 : null
         };
       });
       const notasValidas = roundGrades.filter(rg => rg.grade !== null).map(rg => rg.grade as number);
@@ -2472,7 +2483,7 @@ function GradesRanking({
         roundsParticipated: teamResults.length
       };
     }).sort((a, b) => b.finalGrade - a.finalGrade || String(a.companyName || a.teamName).localeCompare(String(b.companyName || b.teamName), "pt-BR"));
-  }, [teams, classGradableResults, gradableRounds, benchmarksPorRodada, userMap]);
+  }, [teams, classGradableResults, gradableRounds, benchmarksPorRodada, userMap, cartasPorEquipeRodada, modoNota]);
   
   const exportToExcel = () => {
     const headers = ["Posição", "Equipe", "Empresa", "Alunos", ...gradableRounds.map(r => `Rodada ${r.roundNumber}`), "Nota Final"];
@@ -5452,6 +5463,11 @@ function ComunicadosDaTurma({ classId }: { classId: string }) {
         {equipes.map((e) => (
           <div key={e.equipe} className="rounded-md border p-3 space-y-2">
             <p className="font-medium">{e.equipe}</p>
+            {e.intervencao?.ativa && (
+              <p className="text-[#b42318]" data-testid="intervencao-ativa">
+                Sob intervenção do conselho desde a carta da Rodada {e.intervencao.desdeRodada}: usa no máximo 80% da verba e não pode pedir aporte.
+              </p>
+            )}
             {e.comunicados.map((c: any) => (
               <div key={c.id} className="border-t pt-2 space-y-1">
                 <p>{c.titulo}</p>

@@ -56,7 +56,7 @@ export function AporteVerbaCard() {
   const aportes: any[] = data.aportes ?? [];
   const proposta = aportes.find((a) => a.status === "proposto" && a.roundId === data.roundId);
   const pedidoNestaRodada = aportes.some((a) => a.roundId === data.roundId && a.status !== "recusado-pela-equipe");
-  const podePedir = data.rodadaValendo && data.souLider && !data.emAberto && !pedidoNestaRodada;
+  const podePedir = data.rodadaValendo && data.souLider && !data.emAberto && !pedidoNestaRodada && !data.intervencao?.ativa;
   const condicoes = (financiado: boolean) =>
     `Devolução em ${data.parcelas} parcelas iguais, descontadas das ${data.parcelas} próximas verbas (a primeira no fechamento desta rodada). O valor vale só para esta rodada: a parte não usada não passa para a seguinte e a devolução continua integral.` +
     (financiado
@@ -114,6 +114,7 @@ export function AporteVerbaCard() {
         {!podePedir && !proposta && (
           <p className="text-sm text-muted-foreground" data-testid="aporte-indisponivel">
             {!data.rodadaValendo ? "O pedido só pode ser feito com uma rodada aberta."
+              : data.intervencao?.ativa ? `Intervenção do conselho nos gastos desde a carta da Rodada ${data.intervencao.desdeRodada}: não há pedido de aporte até a empresa fechar uma rodada com lucro líquido igual ou maior que zero.`
               : data.emAberto ? "A equipe ainda está devolvendo um aporte anterior; um novo pedido só depois da última parcela."
               : pedidoNestaRodada ? "A equipe já fez um pedido nesta rodada."
               : "Só o líder da equipe pode fazer o pedido."}

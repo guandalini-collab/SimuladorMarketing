@@ -154,6 +154,10 @@ export default function Decisoes() {
   const { data: team } = useQuery<any>({
     queryKey: ["/api/team/current"],
   });
+  // Dez/2026 (carta do conselho): sob intervenção, a equipe usa no máximo 80% da verba.
+  const { data: dadosAporte } = useQuery<any>({ queryKey: ["/api/team/aporte"], enabled: !!team });
+  const intervencao: { ativa: boolean; desdeRodada: number | null } | undefined = dadosAporte?.intervencao;
+  const verbaUtilizavel = (team?.budget || 0) * (intervencao?.ativa ? 0.8 : 1);
 
   const { data: currentClass } = useQuery<any>({
     queryKey: ["/api/classes/" + team?.classId],
@@ -823,6 +827,13 @@ export default function Decisoes() {
                 <DollarSign className="h-4 w-4 text-white" />
                 <span className="text-sm text-white font-medium">R$ {(team.budget ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
+              {intervencao?.ativa && (
+                <div className="flex items-center gap-2 px-4 py-2 bg-[#b42318] rounded-lg" data-testid="aviso-intervencao">
+                  <span className="text-sm text-white font-medium">
+                    Intervenção do conselho (carta da Rodada {intervencao.desdeRodada}): uso máximo de 80% da verba, R$ {verbaUtilizavel.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}; sem aporte.
+                  </span>
+                </div>
+              )}
               {activeRound && (
                 <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
                   <Activity className="h-4 w-4 text-white" />
@@ -1374,7 +1385,7 @@ export default function Decisoes() {
                   <BudgetMeter
                     productTotal={totalPromotionBudget}
                     allProductsTotal={allProductsPromotionTotal}
-                    available={team?.budget || 0}
+                    available={verbaUtilizavel}
                     productName={products.length > 1 ? selectedProduct?.name : undefined}
                     mediaCount={promotionMix.length}
                     showAllProducts={products.length > 1}

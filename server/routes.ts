@@ -3250,12 +3250,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const nomes = new Map<string, string>();
         for (const id of t.memberIds ?? []) { const u = await storage.getUser(id); if (u) nomes.set(id, u.name || u.email); }
         out.push({
+          teamId: t.id,
           equipe: t.companyName || t.name,
           membros: (t.memberIds ?? []).length,
+          intervencao: await md.situacaoDaIntervencao(storage, t),
           comunicados: comunicados.map((c) => {
             const resp = registros.find((x) => x.comunicadoId === c.id && x.tipo === "resposta");
             return {
-              id: c.id, tipo: c.tipo, roundNumber: c.roundNumber, titulo: c.titulo,
+              id: c.id, tipo: c.tipo, roundId: c.roundId, roundNumber: c.roundNumber, titulo: c.titulo,
               abriram: registros.filter((x) => x.comunicadoId === c.id && x.tipo === "aberto").map((x) => nomes.get(x.userId) ?? "Membro"),
               resposta: resp ? { texto: resp.texto, autor: nomes.get(resp.userId) ?? "Líder", em: resp.createdAt } : null,
               exigeResposta: c.exigeResposta,
@@ -3286,6 +3288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         roundId: ctx.round?.id ?? null,
         rodada,
         souLider: ctx.team.leaderId === req.session.userId,
+        intervencao: await (await import("./services/memorandoDiretoria")).situacaoDaIntervencao(storage, ctx.team),
         teto: Math.round(verbaIni * ap.APORTE_TETO_PCT_VERBA_INICIAL),
         parcelas: ap.APORTE_PARCELAS,
         selicAA: ap.SELIC_META_AA,
@@ -3309,6 +3312,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!ctx.ativo) return res.status(403).json({ error: "O pedido de aporte não está disponível nesta turma." });
       if (recusaSeNaoLider(ctx.team, req.session.userId, res)) return;
       if (!ctx.rodadaValendo || !ctx.round) return res.status(409).json({ error: "O pedido de aporte só pode ser feito com uma rodada aberta." });
+      {
+        // Dez/2026 (carta do conselho): sob intervenção, não há aporte.
+        const { situacaoDaIntervencao } = await import("./services/memorandoDiretoria");
+        const interv = await situacaoDaIntervencao(storage, ctx.team);
+        if (interv.ativa) return res.status(409).json({ error: `Intervenção do conselho nos gastos desde a carta da Rodada ${interv.desdeRodada}: o departamento de marketing não pode pedir aporte até a empresa fechar uma rodada com lucro líquido igual ou maior que zero.` });
+      }
       const ap = await import("./services/aporteVerba");
       const { valor, destinos, justificativa } = req.body ?? {};
       const invalido = ap.validarPedido(valor, destinos, justificativa);
@@ -8520,6 +8529,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .filter(mix => mix.productId !== productId)
           .reduce((sum, mix) => sum + (mix.estimatedCost || 0), 0);
         const totalEstimatedCost = otherProductsCost + estimatedCost;
+
+        // Dez/2026 (carta do conselho, professor em 09/12): sob intervenção,
+        // a equipe usa no máximo 80% da verba da rodada.
+        {
+          const md = await import("./services/memorandoDiretoria");
+          const interv = await md.situacaoDaIntervencao(storage, team);
+          const teto = team.budget * md.TETO_VERBA_INTERVENCAO;
+          if (interv.ativa && totalEstimatedCost > teto) {
+            const brl = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return res.status(400).json({
+              error: "Intervenção do conselho nos gastos",
+              details: `Desde a carta do conselho da Rodada ${interv.desdeRodada}, o departamento de marketing pode usar no máximo ${Math.round(md.TETO_VERBA_INTERVENCAO * 100)}% da verba: R$ ${brl(teto)}. O custo total estimado dos produtos nesta rodada seria de R$ ${brl(totalEstimatedCost)}.`,
+              estimatedCost: Math.round(totalEstimatedCost * 100) / 100,
+              availableBudget: Math.round(teto * 100) / 100,
+            });
+          }
+        }
 
         if (totalEstimatedCost > team.budget) {
           return res.status(400).json({
