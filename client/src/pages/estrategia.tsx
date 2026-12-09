@@ -37,9 +37,22 @@ export default function Estrategia() {
     queryKey: ["/api/auth/me"],
   });
 
-  const activeRound = rounds.find((r) => r.status === "active");
-  const lastRound = rounds[rounds.length - 1];
-  const currentRound = activeRound || lastRound;
+  // Dez/2026 (itens 10 e 16): na janela entre rodadas (do fechamento até
+  // sábado 23h59) e na janela inicial (antes da Rodada 1), a rodada seguinte
+  // já aceita as análises e a segmentação.
+  const { data: janela } = useQuery<{ aberta: boolean; roundId?: string; roundNumber?: number; rodadaFechada?: number; ate?: string | null }>({
+    queryKey: ["/api/team/janela-analises"],
+  });
+
+  // Rodada mostrada: a aberta; senão, a rodada da janela de análises; senão,
+  // a última encerrada; senão, a primeira da lista. Antes era sempre a última
+  // da lista, o que, com várias rodadas futuras já criadas, mostrava uma
+  // rodada distante e deixava a janela sem efeito (teste DEMO, 09/12/2026).
+  const ordenadas = [...rounds].sort((a, b) => (a.roundNumber ?? 0) - (b.roundNumber ?? 0));
+  const activeRound = ordenadas.find((r) => r.status === "active");
+  const rodadaDaJanela = janela?.aberta && janela.roundId ? ordenadas.find((r) => r.id === janela.roundId) : undefined;
+  const ultimaEncerrada = [...ordenadas].reverse().find((r) => r.status === "completed");
+  const currentRound = activeRound || rodadaDaJanela || ultimaEncerrada || ordenadas[0];
 
   // Log access on component mount
   useEffect(() => {
@@ -70,11 +83,6 @@ export default function Estrategia() {
   const { data: minhaEquipe } = useQuery<any>({ queryKey: ["/api/team/current"] });
   const semLider = !!minhaEquipe && !minhaEquipe.leaderId;
   const naoLider = !!minhaEquipe && !!currentUser?.id && minhaEquipe.leaderId !== currentUser.id;
-  // Dez/2026 (itens 10 e 16): na janela entre rodadas (do fechamento até
-  // sábado 23h59), a rodada seguinte já aceita as análises e a segmentação.
-  const { data: janela } = useQuery<{ aberta: boolean; roundId?: string; roundNumber?: number; rodadaFechada?: number; ate?: string | null }>({
-    queryKey: ["/api/team/janela-analises"],
-  });
   const emJanela = !!janela?.aberta && !!currentRound && janela.roundId === currentRound.id;
   const rodadaEditavel = currentRound?.status === "active" || emJanela;
   const statusEdicao = naoLider ? "visualizacao" : (emJanela ? "active" : (currentRound?.status ?? ""));

@@ -1855,17 +1855,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
 
-    const { productCount, previousProductCount } = await resolveRoundProductCount(
-      req.params.classId,
-      classData.sector ?? null,
-      req.body?.productCount
-    );
-
     // Se o professor já tinha criado (ou agendado) esta rodada com
     // "Adicionar", ela existe como "locked": antes, criar outra com o mesmo
     // número batia no índice único e o painel mostrava "Já existe uma rodada
     // ativa". Agora a rodada existente é aberta no lugar.
     const rodadaBloqueada = rodadasDaTurma.find((r) => r.roundNumber === nextRoundNumber && r.status === "locked");
+
+    // Dez/2026 (teste DEMO, 09/12): sem "productCount" no corpo, vale a
+    // quantidade já agendada na rodada (antes caía para o padrão e a rodada
+    // agendada com 2 produtos abria com 1). A tela do professor sempre envia.
+    const { productCount, previousProductCount } = await resolveRoundProductCount(
+      req.params.classId,
+      classData.sector ?? null,
+      req.body?.productCount ?? rodadaBloqueada?.productCount
+    );
 
     // Out/2026 (Grupo C): abrir a rodada já agendada de forma atômica. Se
     // o agendador a abriu neste mesmo instante, este pedido para aqui em
@@ -6836,7 +6839,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
       if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+        return res.status(400).json({ error: round.status === "completed" ? "Esta rodada já foi encerrada e não pode mais ser editada" : "Esta rodada ainda não foi aberta." });
       }
 
       const bcg = await storage.createBcgAnalysis({ ...data, teamId: team.id });
@@ -8312,7 +8315,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
       if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+        // Dez/2026 (teste DEMO, 09/12): rodada agendada, ainda não aberta,
+        // recebia a mensagem de "encerrada", o que confundia na janela inicial.
+        return res.status(400).json({ error: round.status === "completed" ? "Esta rodada já foi encerrada e não pode mais ser editada" : "Esta rodada ainda não foi aberta. As decisões de produto, preço, praça e promoção abrem com a rodada." });
       }
 
       // ⚠️ VALIDAÇÃO OBRIGATÓRIA: Verificar se todas as análises estratégicas foram completadas
