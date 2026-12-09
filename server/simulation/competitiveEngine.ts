@@ -303,6 +303,11 @@ function valorPercebido(d: DecisaoProduto): number {
   return (VALOR_QUALIDADE[d.qualidade] ?? 1) * (VALOR_RECURSOS[d.recursos] ?? 1);
 }
 
+/** Dez/2026 (posicionamento percebido): o mesmo índice de benefício que o consumidor vê no motor. */
+export function beneficioPercebido(qualidade: string, recursos: string): number {
+  return (VALOR_QUALIDADE[qualidade] ?? 1) * (VALOR_RECURSOS[recursos] ?? 1);
+}
+
 /** Sinais de preço incoerentes com o produto reduzem a atratividade (silencioso). */
 function coerenciaPrecoProduto(d: DecisaoProduto, precoRef: number): number {
   const r = d.preco / precoRef;

@@ -6443,6 +6443,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA, analisesDasEquipes });
   });
 
+  // Dez/2026 (item 16, professor em 09/12): posicionamento — como a equipe
+  // quer que o consumidor veja cada produto e como o consumidor vê
+  // (server/services/posicionamento.ts; Kotler e Armstrong, 2015, cap. 7).
+  async function contextoPosicionamento(userId: string, roundId: string) {
+    const team = await storage.getTeamByUser(userId);
+    if (!team) return { erro: [404, "Equipe não encontrada"] as const };
+    const round = await storage.getRound(roundId);
+    if (!round || round.classId !== team.classId) return { erro: [404, "Rodada não encontrada"] as const };
+    const classData = await storage.getClass(team.classId);
+    const { turmaComAnalisesDasEquipes } = await import("./services/analisesDaIA");
+    if (!classData || !(await turmaComAnalisesDasEquipes(storage, team.classId))) return { erro: [403, "Disponível só nas turmas novas."] as const };
+    return { team, round, classData };
+  }
+
+  app.get("/api/team/posicionamento/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoPosicionamento(req.session.userId, req.params.roundId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const { team, round, classData } = ctx as Exclude<typeof ctx, { erro: any }>;
+      const ps = await import("./services/posicionamento");
+      const { produtosDaRodada } = await import("./services/analisesDaIA");
+      const { categoriaDoProduto } = await import("./services/marketBulletin");
+      const produtos = (await produtosDaRodada(storage, classData, round)).map((p) => ({
+        id: p.id, nome: p.name, categoriaId: categoriaDoProduto(classData.sector, p)?.id ?? null,
+      }));
+      const { declaracoes, herdadoDaRodada } = await ps.declaracoesComHeranca(storage, team, round);
+      const mapas = await ps.mapasPercebidos(storage, classData, team, round);
+      const { rodadaAceitaAnalises } = await import("./services/janelaAnalises");
+      const aberta = await rodadaAceitaAnalises(storage, round);
+      res.json({
+        produtos, declaracoes, herdadoDaRodada, mapas, faixaIgual: ps.FAIXA_IGUAL,
+        rodadaAberta: aberta,
+        souLider: !!team.leaderId && team.leaderId === req.session.userId,
+        temLider: !!team.leaderId,
+      });
+    } catch (error) {
+      console.error("Erro ao montar o posicionamento:", error);
+      res.status(500).json({ error: "Não foi possível carregar o posicionamento." });
+    }
+  });
+
+  app.post("/api/team/posicionamento", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoPosicionamento(req.session.userId, String(req.body?.roundId ?? ""));
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
+      const { team, round, classData } = ctx as Exclude<typeof ctx, { erro: any }>;
+      if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+      const { rodadaAceitaAnalises } = await import("./services/janelaAnalises");
+      if (!(await rodadaAceitaAnalises(storage, round))) return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
+      const ps = await import("./services/posicionamento");
+      const v = ps.validarDeclaracao(req.body);
+      if (!v.ok) return res.status(400).json({ error: v.erro });
+      const { produtosDaRodada } = await import("./services/analisesDaIA");
+      if (!(await produtosDaRodada(storage, classData, round)).some((p) => p.id === v.d.productId)) {
+        return res.status(400).json({ error: "Produto inválido para esta rodada" });
+      }
+      await ps.gravarDeclaracao(team.id, round.id, req.session.userId, v.d);
+      await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", "posicionamento_saved");
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Erro ao gravar o posicionamento:", error);
+      res.status(500).json({ error: "Não foi possível gravar o posicionamento." });
+    }
+  });
+
   // Dez/2026 (itens 10 e 16): janela entre rodadas aberta para a turma da equipe.
   app.get("/api/team/janela-analises", async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });

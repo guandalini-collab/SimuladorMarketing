@@ -48,6 +48,10 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     const { garantirTabelaTermosCompromisso } = await import("./services/termoCompromisso");
     await garantirTabelaTermosCompromisso();
     console.log(`[BOOT] Tabela "termos_compromisso" ok.`);
+    // Dez/2026 (item 16): declaração de posicionamento das equipes.
+    const { garantirTabelaPosicionamentos } = await import("./services/posicionamento");
+    await garantirTabelaPosicionamentos();
+    console.log(`[BOOT] Tabela "posicionamentos_equipe" ok.`);
   } catch (e) {
     console.log(`[BOOT] Falha ao garantir a coluna "is_last_round" em "rounds": ${e}`);
   }

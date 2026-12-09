@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Target, Shield, TrendingUp, Globe, Sparkles, Edit3, Users } from "lucide-react";
+import { Plus, Trash2, Target, Shield, TrendingUp, Globe, Sparkles, Edit3, Users, Crosshair } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +19,7 @@ import { SwotSomenteLeitura, PorterSomenteLeitura, BcgSomenteLeitura, PestelSome
 import { SegmentacaoPorProduto } from "@/components/segmentacao-por-produto";
 import { PorterEquipeTab } from "@/components/porter-equipe";
 import { AnaliseItensEquipe } from "@/components/analise-itens-equipe";
+import { PosicionamentoEquipe } from "@/components/posicionamento-equipe";
 
 export default function Estrategia() {
   const { toast } = useToast();
@@ -131,7 +132,7 @@ export default function Estrategia() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5 h-auto p-1 bg-muted overflow-x-auto">
+        <TabsList className={`grid w-full ${strategy?.analisesDasEquipes ? "grid-cols-6" : "grid-cols-5"} h-auto p-1 bg-muted overflow-x-auto`}>
           <TabsTrigger
             value="swot"
             className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 data-[state=active]:bg-white data-[state=active]:shadow-md dark:data-[state=active]:bg-slate-950"
@@ -167,19 +168,29 @@ export default function Estrategia() {
             <Users className="h-5 w-5" />
             <span className="font-semibold text-[11px] sm:text-sm">Segmentação</span>
           </TabsTrigger>
+          {strategy?.analisesDasEquipes && (
+            <TabsTrigger
+              value="posicionamento"
+              className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 data-[state=active]:bg-white data-[state=active]:shadow-md dark:data-[state=active]:bg-slate-950"
+              data-testid="tab-posicionamento"
+            >
+              <Crosshair className="h-5 w-5" />
+              <span className="font-semibold text-[11px] sm:text-sm">Posicionamento</span>
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {emJanela && !janela?.ate && (
           <div className="mt-4 rounded-lg border border-[#7c3aed]/40 bg-[#f5f3ff] p-4 text-sm text-[#5b21b6] dark:bg-violet-950/20 dark:text-violet-200" data-testid="alert-janela-inicial">
             <p className="font-semibold">Análises da Rodada {janela?.roundNumber} abertas antes da rodada</p>
-            <p>Até a abertura da Rodada {janela?.roundNumber}, a equipe pode preparar SWOT, 5 Forças, PESTEL e Segmentação. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
+            <p>Até a abertura da Rodada {janela?.roundNumber}, a equipe pode preparar SWOT, 5 Forças, PESTEL, Segmentação e Posicionamento. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
           </div>
         )}
 
         {emJanela && janela?.ate && (
           <div className="mt-4 rounded-lg border border-[#7c3aed]/40 bg-[#f5f3ff] p-4 text-sm text-[#5b21b6] dark:bg-violet-950/20 dark:text-violet-200" data-testid="alert-janela-analises">
             <p className="font-semibold">Rodada {janela.rodadaFechada} encerrada — análises da Rodada {janela.roundNumber} abertas</p>
-            <p>Até {new Date(janela.ate).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}, a equipe pode atualizar SWOT, 5 Forças, PESTEL e Segmentação da Rodada {janela.roundNumber}. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
+            <p>Até {new Date(janela.ate).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}, a equipe pode atualizar SWOT, 5 Forças, PESTEL, Segmentação e Posicionamento da Rodada {janela.roundNumber}. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
           </div>
         )}
 
@@ -238,6 +249,12 @@ export default function Estrategia() {
             porProduto={strategy?.segmentation?.porProduto ?? []}
           />
         </TabsContent>
+
+        {strategy?.analisesDasEquipes && (
+          <TabsContent value="posicionamento" className="mt-4">
+            <PosicionamentoEquipe roundId={currentRound.id} roundNumber={currentRound.roundNumber} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

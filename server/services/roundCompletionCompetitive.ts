@@ -87,6 +87,9 @@ export interface EstadoMercado {
       lembranca: number;
       satisfacao: number;
       qualidade: string;
+      /** Dez/2026 (posicionamento percebido): recursos e produto da oferta. Ausentes nos estados antigos. */
+      recursos?: string;
+      produtoId?: string;
       cobertura: string;
       canais: string[];
       comunicacao: number;
@@ -688,6 +691,8 @@ export async function calcularMercadoCompetitivo(
           lembranca: Math.round(o.lembranca * 1000) / 1000,
           satisfacao: Math.round(o.satisfacao * 10) / 10,
           qualidade: d.qualidade,
+          recursos: d.recursos,
+          produtoId: o.produtoId,
           cobertura: d.cobertura,
           canais: d.canais,
           comunicacao: Math.round(o.comunicacao),
