@@ -4372,6 +4372,7 @@ export default function Professor() {
                   {selectedClass && <AportesDaTurma classId={selectedClass} />}
                   {selectedClass && <ComunicadosDaTurma classId={selectedClass} />}
                   {selectedClass && <VerificacaoLeituraDaTurma classId={selectedClass} />}
+                  {selectedClass && <TermosCompromissoDaTurma classId={selectedClass} />}
 
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de
                       "Configurar", onde ficava sem relação com o resto do
@@ -5470,9 +5471,13 @@ function ComunicadosDaTurma({ classId }: { classId: string }) {
 // Dez/2026 (item 11.4): verificação de leitura do relatório gerencial e
 // termos de ciência dos alunos que acertaram as perguntas (turmas novas).
 async function baixarTermoCiencia(classId: string, roundId: string, userId: string) {
-  const res = await fetch(`/api/professor/termo-ciencia/${classId}/${roundId}/${userId}`, { credentials: "include" });
+  return baixarPdfDoProfessor(`/api/professor/termo-ciencia/${classId}/${roundId}/${userId}`);
+}
+
+async function baixarPdfDoProfessor(endereco: string) {
+  const res = await fetch(endereco, { credentials: "include" });
   if (!res.ok) {
-    let msg = "Não foi possível baixar o termo de ciência.";
+    let msg = "Não foi possível baixar o PDF.";
     try { msg = (await res.json()).error || msg; } catch { /* sem JSON */ }
     throw new Error(msg);
   }
@@ -5486,6 +5491,40 @@ async function baixarTermoCiencia(classId: string, roundId: string, userId: stri
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Dez/2026 (pendência 24): termos de ciência, compromisso e avaliação
+// acadêmica aceitos pelos alunos (turmas novas).
+function TermosCompromissoDaTurma({ classId }: { classId: string }) {
+  const { toast } = useToast();
+  const { data } = useQuery<{ ativo: boolean; alunos: any[] }>({ queryKey: [`/api/professor/termos-compromisso/${classId}`] });
+  if (!data?.ativo) return null;
+  const aceitos = data.alunos.filter((a) => a.aceitoEm).length;
+  const quando = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Card data-testid="card-termos-compromisso">
+      <CardHeader>
+        <CardTitle className="text-base">Termos de ciência, compromisso e avaliação acadêmica ({aceitos} de {data.alunos.length} alunos)</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {data.alunos.length === 0 && <p className="text-muted-foreground">Nenhum aluno na turma ainda.</p>}
+        {data.alunos.map((a) => (
+          <div key={a.userId} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 first:border-t-0 first:pt-0">
+            <span className={a.aceitoEm ? "" : "text-muted-foreground"}>
+              {a.nome ?? a.cadastro}{a.aceitoEm ? ` · assinado em ${quando(a.aceitoEm)}` : " · ainda não aceitou o termo"}
+            </span>
+            {a.aceitoEm && (
+              <Button size="sm" variant="outline" data-testid={`button-termo-compromisso-${a.userId}`}
+                onClick={() => baixarPdfDoProfessor(`/api/professor/termo-compromisso/${classId}/${a.userId}`).catch((err) => toast({ title: "Erro", description: err.message, variant: "destructive" }))}>
+                <FileText className="mr-2 h-4 w-4" />
+                Baixar PDF
+              </Button>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
 }
 
 function VerificacaoLeituraDaTurma({ classId }: { classId: string }) {

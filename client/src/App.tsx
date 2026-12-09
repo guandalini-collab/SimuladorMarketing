@@ -45,6 +45,7 @@ import ProfessorFechamento from "@/pages/professor-fechamento";
 import ProfessorSimulacao from "@/pages/professor-simulacao";
 import ProfessorRelatorio from "@/pages/professor-relatorio";
 import { TelaRelatorioPendente, CHAVE_PENDENTE, type RelatorioPendente } from "@/components/relatorio-gerencial";
+import { TelaTermoCompromisso, CHAVE_TERMO, type SituacaoTermo } from "@/components/termo-compromisso";
 
 interface User {
   id: string;
@@ -77,6 +78,12 @@ function AuthenticatedApp() {
   const { data: relatorio } = useQuery<{ pendente: RelatorioPendente | null }>({
     queryKey: CHAVE_PENDENTE,
     enabled: !!user && user.role === "equipe" && !!user.onboardingCompletedAt,
+  });
+
+  // Dez/2026 (pendência 24): termo de ciência, compromisso e avaliação acadêmica.
+  const { data: termo, isLoading: carregandoTermo } = useQuery<SituacaoTermo>({
+    queryKey: CHAVE_TERMO,
+    enabled: !!user && user.role === "equipe",
   });
 
   // Out/2026 (Grupo G): mantém as telas do aluno em dia com a rodada.
@@ -138,6 +145,19 @@ function AuthenticatedApp() {
   // introdução obrigatória (ver client/src/pages/onboarding.tsx). Só depois
   // disso o restante do app (sidebar, dashboard, Manual do Aluno etc.)
   // fica acessível. onboardingCompletedAt vem de /api/auth/me.
+  // Dez/2026 (pendência 24): antes de tudo, o aluno de turma nova aceita o
+  // termo de ciência, compromisso e avaliação acadêmica.
+  if (user.role === "equipe" && carregandoTermo) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground">Carregando...</p>
+      </div>
+    );
+  }
+  if (user.role === "equipe" && termo?.exigido && !termo.aceito) {
+    return <TelaTermoCompromisso termo={termo} onLogout={() => logoutMutation.mutate()} />;
+  }
+
   if (user.role === "equipe" && !user.onboardingCompletedAt) {
     return <Onboarding onLogout={() => logoutMutation.mutate()} />;
   }

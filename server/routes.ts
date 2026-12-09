@@ -396,6 +396,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dez/2026 (pendência 24): enquanto o aluno de turma nova não aceitar o
+  // termo de ciência, compromisso e avaliação acadêmica, nenhuma gravação é
+  // aceita (a tela do termo é a única acessível no cliente). O professor no
+  // modo "Ver como equipe" não é bloqueado.
+  const ROTAS_LIVRES_DO_TERMO = ["/api/auth/", "/api/termo-compromisso"];
+  app.use(async (req, res, next) => {
+    if (!req.path.startsWith("/api/") || req.method === "GET" || req.method === "HEAD") return next();
+    if (!req.session?.userId || req.session.verComoEquipe) return next();
+    if (ROTAS_LIVRES_DO_TERMO.some((r) => req.path.startsWith(r))) return next();
+    try {
+      const { precisaAceitar } = await import("./services/termoCompromisso");
+      if (await precisaAceitar(storage, req.session.userId)) {
+        return res.status(403).json({ error: "Aceite o Termo de Ciência, Compromisso e Avaliação Acadêmica antes de usar o simulador." });
+      }
+    } catch (error) {
+      console.error("Erro ao conferir o termo de compromisso:", error);
+    }
+    return next();
+  });
+
+  app.get("/api/termo-compromisso", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const tc = await import("./services/termoCompromisso");
+      if (req.session.verComoEquipe) return res.json({ exigido: false });
+      const exig = await tc.termoExigido(storage, req.session.userId);
+      if (!exig) return res.json({ exigido: false });
+      const aceito = await tc.termoDoAluno(req.session.userId, exig.classId);
+      const user = await storage.getUser(req.session.userId);
+      res.json({
+        exigido: true, aceito: !!aceito, turma: exig.turma, nomeCadastro: user?.name ?? "", versao: tc.VERSAO_TERMO,
+        itens: tc.itensDoTermo(), declaracao: tc.DECLARACAO_FINAL, agora: tc.dataHoraBR(new Date()),
+        aceitoEm: aceito ? tc.dataHoraBR(aceito.aceitoEm) : null,
+      });
+    } catch (error) {
+      console.error("Erro ao ler o termo de compromisso:", error);
+      res.status(500).json({ error: "Não foi possível carregar o termo." });
+    }
+  });
+
+  app.post("/api/termo-compromisso", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    if (req.session.verComoEquipe) return res.status(403).json({ error: "O termo é aceito só pelo próprio aluno." });
+    try {
+      const tc = await import("./services/termoCompromisso");
+      const exig = await tc.termoExigido(storage, req.session.userId);
+      if (!exig) return res.status(400).json({ error: "Não há termo a aceitar." });
+      if (req.body?.concordo !== true) return res.status(400).json({ error: "Marque a declaração de concordância para aceitar o termo." });
+      const nome = tc.nomePorExtenso(String(req.body?.nome ?? ""));
+      if (!nome) return res.status(400).json({ error: "Escreva o seu nome completo, por extenso (nome e sobrenome, sem abreviações)." });
+      const user = await storage.getUser(req.session.userId);
+      if (!user) return res.status(404).json({ error: "Usuário não encontrado" });
+      const termo = await tc.gravarAceite({
+        userId: user.id, classId: exig.classId, nome, email: user.email, turma: exig.turma,
+        ip: req.ip ?? null, userAgent: String(req.headers["user-agent"] ?? "") || null,
+      });
+      tc.marcarLiberado(user.id);
+      res.json({ ok: true, aceitoEm: tc.dataHoraBR(termo.aceitoEm) });
+    } catch (error) {
+      console.error("Erro ao gravar o termo de compromisso:", error);
+      res.status(500).json({ error: "Não foi possível registrar o aceite." });
+    }
+  });
+
+  // Cópia do termo para o próprio aluno.
+  app.get("/api/termo-compromisso/pdf", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const tc = await import("./services/termoCompromisso");
+      const exig = await tc.termoExigido(storage, req.session.userId);
+      const termo = exig ? await tc.termoDoAluno(req.session.userId, exig.classId) : null;
+      if (!termo) return res.status(404).json({ error: "Termo não encontrado." });
+      const { gerarTermoCompromissoPDF } = await import("./services/termoCompromissoPDF");
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="Termo_compromisso_${termo.nome.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_")}.pdf"`);
+      gerarTermoCompromissoPDF(termo, tc.termoIntegro(termo)).pipe(res);
+    } catch (error) {
+      console.error("Erro ao gerar o PDF do termo (aluno):", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o PDF." });
+    }
+  });
+
   app.get("/api/ver-como-equipe/status", async (req, res) => {
     const modo = req.session?.verComoEquipe;
     if (!req.session.userId || !modo || req.session.userId !== modo.professorId) {
@@ -3762,6 +3844,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao gerar o termo de ciência:", error);
       if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o termo de ciência." });
+    }
+  });
+
+  // Dez/2026 (pendência 24): termos de compromisso da turma, na área do professor.
+  app.get("/api/professor/termos-compromisso/:classId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const tc = await import("./services/termoCompromisso");
+      const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+      if (!turmaComRegrasDez2026(ok.classData)) return res.json({ ativo: false, alunos: [] });
+      const termos = await tc.termosDaTurma(ok.classData.id);
+      const ids = new Set<string>();
+      for (const t of await storage.getTeamsByClass(ok.classData.id)) for (const id of t.memberIds ?? []) ids.add(id);
+      const { pool: pg } = await import("./pg-storage");
+      for (const r of (await pg.query(`SELECT student_id FROM class_students WHERE class_id = $1`, [ok.classData.id])).rows) ids.add(r.student_id);
+      for (const t of termos) ids.add(t.userId);
+      const alunos = [];
+      for (const id of Array.from(ids)) {
+        const u = await storage.getUser(id);
+        if (!u || u.role !== "equipe") continue;
+        const t = termos.find((x) => x.userId === id);
+        alunos.push({ userId: id, cadastro: u.name || u.email, nome: t?.nome ?? null, aceitoEm: t?.aceitoEm ?? null });
+      }
+      alunos.sort((a, b) => a.cadastro.localeCompare(b.cadastro, "pt-BR"));
+      res.json({ ativo: true, alunos });
+    } catch (error) {
+      console.error("Erro ao listar os termos de compromisso:", error);
+      res.status(500).json({ error: "Erro ao listar os termos" });
+    }
+  });
+
+  app.get("/api/professor/termo-compromisso/:classId/:userId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const tc = await import("./services/termoCompromisso");
+      const termo = await tc.termoDoAluno(req.params.userId, ok.classData.id);
+      if (!termo) return res.status(404).json({ error: "Este aluno ainda não aceitou o termo." });
+      const { gerarTermoCompromissoPDF } = await import("./services/termoCompromissoPDF");
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="Termo_compromisso_${termo.nome.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_")}.pdf"`);
+      gerarTermoCompromissoPDF(termo, tc.termoIntegro(termo)).pipe(res);
+    } catch (error) {
+      console.error("Erro ao gerar o PDF do termo (professor):", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o PDF." });
     }
   });
 

@@ -44,6 +44,10 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     const { garantirTabelaVerificacoesLeitura } = await import("./services/verificacaoLeitura");
     await garantirTabelaVerificacoesLeitura();
     console.log(`[BOOT] Tabela "verificacoes_leitura" ok.`);
+    // Dez/2026 (pendência 24): termo de ciência, compromisso e avaliação acadêmica.
+    const { garantirTabelaTermosCompromisso } = await import("./services/termoCompromisso");
+    await garantirTabelaTermosCompromisso();
+    console.log(`[BOOT] Tabela "termos_compromisso" ok.`);
   } catch (e) {
     console.log(`[BOOT] Falha ao garantir a coluna "is_last_round" em "rounds": ${e}`);
   }
