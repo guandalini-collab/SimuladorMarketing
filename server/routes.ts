@@ -4818,6 +4818,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : "Segmentação de Mercado (mínimo 1 item válido em cada categoria)");
       }
 
+      // Dez/2026 (professor em 09/12, opção 2): nas turmas novas, a declaração
+      // de posicionamento de cada produto é obrigatória para enviar (não vale nota).
+      {
+        const { faltaPosicionamento } = await import("./services/posicionamento");
+        if (classData && await faltaPosicionamento(storage, classData, team, activeRound)) {
+          missingTools.push("Posicionamento de cada produto (declaração e proposta de valor)");
+        }
+      }
+
       if (missingTools.length > 0) {
         return res.status(400).json({
           error: "Ferramentas estratégicas obrigatórias não preenchidas",

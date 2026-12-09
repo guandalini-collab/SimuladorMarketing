@@ -97,7 +97,9 @@ export async function computeJourney(
       porter.some(isPorterComplete) &&
       (dasEquipes || bcg.some(isBcgComplete)) &&
       pestel.some(isPestelComplete) &&
-      segmentationComplete(segs, classData?.businessType, produtosSeg);
+      segmentationComplete(segs, classData?.businessType, produtosSeg) &&
+      // Dez/2026 (professor em 09/12): turmas novas exigem o posicionamento de cada produto.
+      !(dasEquipes && classData && (await (await import("./posicionamento")).faltaPosicionamento(storage, classData, team, round)));
   const identidade = !!team.companyName?.trim() && !!team.slogan?.trim();
 
   // No primeiro mês de um ano novo, a etapa 1 também exige a reflexão do

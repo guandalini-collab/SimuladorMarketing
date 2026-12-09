@@ -212,3 +212,18 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
   }
   return mapas;
 }
+
+/**
+ * Dez/2026 (professor em 09/12, opção 2): nas turmas novas, a declaração de
+ * posicionamento de cada produto da rodada é obrigatória para enviar o mix
+ * (não vale nota). Declarações herdadas da rodada anterior não contam: a
+ * equipe precisa gravá-las na rodada.
+ */
+export async function faltaPosicionamento(storage: IStorage, classData: Class, team: Team, round: Round): Promise<boolean> {
+  const { turmaComAnalisesDasEquipes, produtosDaRodada } = await import("./analisesDaIA");
+  if (!(await turmaComAnalisesDasEquipes(storage, classData.id))) return false;
+  const produtos = await produtosDaRodada(storage, classData, round);
+  if (produtos.length === 0) return false;
+  const gravadas = new Set((await declaracoesDaRodada(team.id, round.id)).map((d) => d.productId));
+  return produtos.some((p) => !gravadas.has(p.id));
+}

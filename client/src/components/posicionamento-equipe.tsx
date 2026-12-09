@@ -68,6 +68,7 @@ export function PosicionamentoEquipe({ roundId, roundNumber }: { roundId: string
           </div>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
+          <p className="text-muted-foreground">Obrigatório: o mix só pode ser enviado depois que a declaração de cada produto estiver salva nesta rodada.</p>
           {data.herdadoDaRodada && (
             <Alert><AlertDescription>Declarações trazidas da Rodada {data.herdadoDaRodada}. Ao salvar, passam a valer para a Rodada {roundNumber}.</AlertDescription></Alert>
           )}
