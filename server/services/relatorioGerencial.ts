@@ -190,8 +190,8 @@ function somaDre(lista: Dre[]): Dre {
   return z;
 }
 
-import { pontosDoIndicador, type ModoNotaRelativa } from "@shared/notaRodada";
-import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { pontosDoIndicador, modoDoIndicador, type ModoNotaRelativa } from "@shared/notaRodada";
+import { turmaComRegrasDez2026, modoNotaDaTurma } from "@shared/regrasTurma";
 
 /** Nota da rodada: mesma conta do painel do professor (professor.tsx, calculateGrade). */
 export function notaDaRodada(
@@ -199,7 +199,7 @@ export function notaDaRodada(
   todos: any[],
   // Dez/2026 (simulação, item 6.3): pesos alternativos. Sem valor, os pesos em produção.
   pesos: { profit: number; roi: number; marketShare: number; nps: number; margin: number; alignment: number } = { ...PESOS_NOTA, alignment: 0.1 },
-  // Dez/2026 (pendência 14.4): turmas novas usam "fracao-do-melhor".
+  // Dez/2026: turmas novas usam "fracao-com-prejuizo" (shared/notaRodada.ts).
   modo: ModoNotaRelativa = "minmax",
 ): { itens: ItemNota[]; total: number } {
   const faixa = (campo: string) => {
@@ -219,7 +219,7 @@ export function notaDaRodada(
   for (const campo of Object.keys(PESOS_NOTA) as (keyof typeof PESOS_NOTA)[]) {
     const f = faixa(campo);
     const valor = Number(resultado[campo]) || 0;
-    const pontos = pontosDoIndicador(valor, f.min, f.max, modo);
+    const pontos = pontosDoIndicador(valor, f.min, f.max, modoDoIndicador(modo, campo));
     pontosLista.push(pontos);
     const peso = pesos[campo];
     itens.push({ indicador: nomes[campo].nome, valor, menor: f.min, maior: f.max, pontos, peso, contribuicao: pontos * peso, casas: nomes[campo].casas, moeda: nomes[campo].moeda });
@@ -545,7 +545,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
   // ---------- Nota ----------
   let nota: RelatorioGerencial["nota"] = null;
   if (doAtual.length) {
-    const modoNota = turmaComRegrasDez2026(classData) ? "fracao-do-melhor" : "minmax";
+    const modoNota = modoNotaDaTurma(classData);
     // Dez/2026 (carta do conselho, professor em 09/12): −5 pontos na nota da
     // rodada em que a equipe recebeu a carta (turmas novas; comunicados só existem nelas).
     const md = await import("./memorandoDiretoria");

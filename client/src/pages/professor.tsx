@@ -43,8 +43,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 import type { Class, Round } from "@shared/schema";
 import { getProductCountBudgetPreview } from "@shared/budgetUtils";
-import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
-import { pontosDoIndicador } from "@shared/notaRodada";
+import { turmaComRegrasDez2026, modoNotaDaTurma } from "@shared/regrasTurma";
+import { pontosDoIndicador, modoDoIndicador } from "@shared/notaRodada";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -2359,10 +2359,10 @@ function GradesRanking({
   }, [classGradableResults]);
   
   // Dez/2026 (pendência 14.4): turmas criadas a partir de 09/12/2026 usam a
-  // fração do melhor (shared/notaRodada.ts); as anteriores, o mínimo–máximo.
+  // fração do melhor com o prejuízo contando (shared/notaRodada.ts); as anteriores, o mínimo–máximo.
   const { data: turmaDoRanking } = useQuery<Class>({ queryKey: [`/api/classes/${classId}`], enabled: !!classId });
-  const modoNota = turmaComRegrasDez2026(turmaDoRanking) ? "fracao-do-melhor" : "minmax";
-  const normalizeScore = (value: number, min: number, max: number): number => pontosDoIndicador(value, min, max, modoNota);
+  const modoNota = modoNotaDaTurma(turmaDoRanking);
+  const normalizeScore = (value: number, min: number, max: number, campo: string): number => pontosDoIndicador(value, min, max, modoDoIndicador(modoNota, campo));
   // Dez/2026 (carta do conselho, professor em 09/12): −5 pontos na nota da
   // rodada em que a equipe recebeu a carta (só turmas novas têm comunicados).
   const { data: comunicadosDaTurma = [] } = useQuery<any[]>({ queryKey: [`/api/professor/comunicados/${classId}`], enabled: !!classId });
@@ -2391,19 +2391,19 @@ function GradesRanking({
     results.forEach(result => {
       let roundScore = 0;
       
-      const profitScore = normalizeScore(numeroValido(result.profit), benchmarks.profit.min, benchmarks.profit.max);
+      const profitScore = normalizeScore(numeroValido(result.profit), benchmarks.profit.min, benchmarks.profit.max, "profit");
       roundScore += profitScore * weights.profit;
       
-      const roiScore = normalizeScore(numeroValido(result.roi), benchmarks.roi.min, benchmarks.roi.max);
+      const roiScore = normalizeScore(numeroValido(result.roi), benchmarks.roi.min, benchmarks.roi.max, "roi");
       roundScore += roiScore * weights.roi;
       
-      const marketShareScore = normalizeScore(numeroValido(result.marketShare), benchmarks.marketShare.min, benchmarks.marketShare.max);
+      const marketShareScore = normalizeScore(numeroValido(result.marketShare), benchmarks.marketShare.min, benchmarks.marketShare.max, "marketShare");
       roundScore += marketShareScore * weights.marketShare;
       
-      const npsScore = normalizeScore(numeroValido(result.nps), benchmarks.nps.min, benchmarks.nps.max);
+      const npsScore = normalizeScore(numeroValido(result.nps), benchmarks.nps.min, benchmarks.nps.max, "nps");
       roundScore += npsScore * weights.nps;
       
-      const marginScore = normalizeScore(numeroValido(result.margin), benchmarks.margin.min, benchmarks.margin.max);
+      const marginScore = normalizeScore(numeroValido(result.margin), benchmarks.margin.min, benchmarks.margin.max, "margin");
       roundScore += marginScore * weights.margin;
       
       if (result.alignmentScore !== null && result.alignmentScore !== undefined) {

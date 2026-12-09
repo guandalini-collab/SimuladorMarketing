@@ -10,3 +10,8 @@ export function turmaComRegrasDez2026(classData: { createdAt?: Date | string | n
   const criada = classData?.createdAt ? new Date(classData.createdAt) : null;
   return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_REGRAS_DEZ2026.getTime();
 }
+
+/** Modo da nota relativa da turma (shared/notaRodada.ts). */
+export function modoNotaDaTurma(classData: { createdAt?: Date | string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" {
+  return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";
+}

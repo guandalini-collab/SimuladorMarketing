@@ -42,7 +42,7 @@ export interface RegrasMotor {
   /** Efeito do alinhamento na receita, no lucro e na participação: tabela de faixas (até nov/2026) ou contínuo (shared/alignmentUtils.ts). */
   modificadorAlinhamento: "faixas" | "continuo";
   /** Pontuação relativa da nota (shared/notaRodada.ts). */
-  notaRelativa: "minmax" | "fracao-do-melhor";
+  notaRelativa: "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo";
   /** Regras de coerência entre segmento e mix no alinhamento (strategicAlignment.ts, Segmentação). */
   coerenciaSegmentoMix: "nov2026" | "dez2026";
   /**
@@ -121,6 +121,14 @@ export const VARIANTES: VarianteRegra[] = [
     regras: { notaRelativa: "fracao-do-melhor" },
   },
   {
+    id: "nota-prejuizo-conta",
+    nome: "Nota: o tamanho do prejuízo conta",
+    descricao:
+      "Lucro, ROI e margem: quando alguma equipe tem valor negativo na rodada, a pior fica com 0 e as demais recebem pontos conforme a distância até ela (quem perde menos fica acima de quem perde mais); quando todas têm valor positivo, fração do melhor. Participação e NPS: fração do melhor. Regra em produção para turmas criadas a partir de 09/12/2026.",
+    base: "Decisão do professor (09/12/2026). Buzzell, Gale e Sultan (1975) e Armstrong e Green (2007) [Lidas]: construir participação custa lucro no curto prazo, e objetivos de participação reduzem o lucro; participação comprada com prejuízo não deve ser premiada.",
+    regras: { notaRelativa: "fracao-com-prejuizo" },
+  },
+  {
     id: "coerencia-segmento-mix",
     nome: "Duas regras novas de coerência entre segmento e mix",
     descricao:
@@ -144,7 +152,7 @@ export { INICIO_REGRAS_DEZ2026 };
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-do-melhor", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha" }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha" }
     : { ...REGRAS_ATUAIS };
 }
 

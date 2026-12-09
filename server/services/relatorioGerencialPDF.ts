@@ -772,7 +772,9 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
   // =================== 9 Nota ===================
   if (r.nota) {
     secao("10 Nota da rodada");
-    paragrafo(r.nota.modo === "fracao-do-melhor"
+    paragrafo(r.nota.modo === "fracao-com-prejuizo"
+      ? "Cada indicador vira uma pontuação de 0 a 100 dentro da turma. Participação e NPS: a melhor equipe da rodada recebe 100 e as demais recebem a fração do valor da melhor (valor ÷ melhor × 100); valor zero ou negativo vale 0. Lucro, ROI e margem: quando todas as equipes têm valor positivo, vale a mesma fração do melhor; quando alguma equipe tem valor negativo, a melhor recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas, de modo que quem perde menos fica acima de quem perde mais. O alinhamento entra pelo próprio valor."
+      : r.nota.modo === "fracao-do-melhor"
       ? "Cada indicador vira uma pontuação de 0 a 100 dentro da turma: a melhor equipe da rodada recebe 100 e as demais recebem a fração do valor da melhor (valor ÷ melhor × 100). Valor zero ou negativo vale 0. O alinhamento entra pelo próprio valor."
       : "Cada indicador vira uma pontuação de 0 a 100 dentro da turma: a melhor equipe da rodada recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas. O alinhamento entra pelo próprio valor.");
     tabela(
