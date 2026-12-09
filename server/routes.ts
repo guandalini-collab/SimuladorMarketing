@@ -484,7 +484,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.json({ ativo: false });
     }
     const team = await storage.getTeam(modo.teamId);
-    res.json({ ativo: true, equipe: team ? (team.companyName || team.name) : null });
+    // Dez/2026: mesma regra do middleware acima — só turma DEMO com alunos
+    // fictícios aceita gravação; a faixa da tela diz qual é o caso.
+    let gravaNaDemo = false;
+    if (team) {
+      const { PREFIXO_DEMO, DOMINIO_DEMO } = await import("./services/turmaDemonstracao");
+      const turma = await storage.getClass(team.classId);
+      const quemGrava = team.leaderId || team.memberIds?.[0];
+      const contaGrava = quemGrava ? await storage.getUser(quemGrava) : undefined;
+      gravaNaDemo = !!turma?.name.startsWith(PREFIXO_DEMO) && !!contaGrava?.email?.toLowerCase().endsWith(DOMINIO_DEMO);
+    }
+    res.json({ ativo: true, equipe: team ? (team.companyName || team.name) : null, gravaNaDemo });
   });
 
   app.post("/api/ver-como-equipe", async (req, res) => {
@@ -6880,7 +6890,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const bcgRound = await storage.getRound(bcg.roundId);
     if (bcgRound && bcgRound.status !== "active") {
-      return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+      return res.status(400).json({ error: bcgRound.status === "completed" ? "Esta rodada já foi encerrada e não pode mais ser editada" : "Esta rodada ainda não foi aberta." });
     }
 
     const deleted = await storage.deleteBcgAnalysis(req.params.id);

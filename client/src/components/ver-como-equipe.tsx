@@ -71,7 +71,7 @@ export function BotaoVerComoEquipe({ classId }: { classId: string }) {
 }
 
 export function FaixaVerComoEquipe() {
-  const { data } = useQuery<{ ativo: boolean; equipe?: string | null }>({
+  const { data } = useQuery<{ ativo: boolean; equipe?: string | null; gravaNaDemo?: boolean }>({
     queryKey: ["/api/ver-como-equipe/status"],
   });
   if (!data?.ativo) return null;
@@ -87,7 +87,10 @@ export function FaixaVerComoEquipe() {
     <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1aa15c] px-4 py-2 text-sm text-white" data-testid="faixa-ver-como-equipe">
       <span className="flex items-center gap-2">
         <Eye className="h-4 w-4" />
-        Você está vendo como a equipe <strong>{data.equipe ?? ""}</strong>. Somente leitura: nada é salvo.
+        Você está vendo como a equipe <strong>{data.equipe ?? ""}</strong>.{" "}
+        {data.gravaNaDemo
+          ? "Turma de demonstração: o que você salvar fica gravado nesta equipe."
+          : "Somente leitura: nada é salvo."}
       </span>
       <Button size="sm" variant="secondary" onClick={sair} data-testid="button-sair-ver-como-equipe">
         Voltar ao painel do professor
