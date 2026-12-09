@@ -136,7 +136,7 @@ function setorDa(classData: Pick<Class, "sector">) {
   return marketSectors.find((s) => s.id === classData.sector);
 }
 
-async function produtosDaRodada(storage: IStorage, classData: Class, round: Round): Promise<Product[]> {
+export async function produtosDaRodada(storage: IStorage, classData: Class, round: Round): Promise<Product[]> {
   if (!classData.sector) return [];
   const todos = await storage.getProductsBySector(classData.sector);
   return [...todos].sort((a, b) => a.orderIndex - b.orderIndex).slice(0, Math.max(1, round.productCount ?? 1));

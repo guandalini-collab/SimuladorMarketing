@@ -1,3 +1,4 @@
+import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -409,7 +410,9 @@ export default function Empresa() {
   const identityDefinida = !!team?.companyName?.trim() && !!team?.slogan?.trim();
   const logoDefinida = !!team?.logoUrl;
   const identityLocked = identityDefinida || !souLider;
-  const logoLocked = logoDefinida || !souLider;
+  // Dez/2026 (professor em 09/12): nas turmas novas a logomarca pode ser trocada.
+  const logoTrocavel = turmaComRegrasDez2026(currentClass as any);
+  const logoLocked = (logoDefinida && !logoTrocavel) || !souLider;
   const avisoNaoLider = !team?.leaderId
     ? "A equipe ainda não escolheu o líder. Combinem entre vocês e usem \"Definir como Líder\" no Dashboard: só o líder grava a identidade da empresa."
     : "Apenas o líder grava a identidade da empresa. Discuta com a equipe e proponha o nome, o slogan e a logomarca ao líder.";
@@ -609,9 +612,11 @@ export default function Empresa() {
               <Save className="h-4 w-4 mr-2" />
               {(updateLogoMutation.isPending || uploadLogoMutation.isPending) ? "Salvando..." : "Salvar Logo"}
             </Button>
+            {!logoTrocavel && (
             <p className="text-xs text-[#8a5a00] dark:text-amber-400">
               Atenção: depois de enviada, a logomarca não poderá mais ser trocada pela equipe.
             </p>
+            )}
             </>
             )}
           </CardContent>

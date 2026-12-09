@@ -69,7 +69,14 @@ export default function Estrategia() {
   const { data: minhaEquipe } = useQuery<any>({ queryKey: ["/api/team/current"] });
   const semLider = !!minhaEquipe && !minhaEquipe.leaderId;
   const naoLider = !!minhaEquipe && !!currentUser?.id && minhaEquipe.leaderId !== currentUser.id;
-  const statusEdicao = naoLider ? "visualizacao" : (currentRound?.status ?? "");
+  // Dez/2026 (itens 10 e 16): na janela entre rodadas (do fechamento até
+  // sábado 23h59), a rodada seguinte já aceita as análises e a segmentação.
+  const { data: janela } = useQuery<{ aberta: boolean; roundId?: string; roundNumber?: number; rodadaFechada?: number; ate?: string }>({
+    queryKey: ["/api/team/janela-analises"],
+  });
+  const emJanela = !!janela?.aberta && !!currentRound && janela.roundId === currentRound.id;
+  const rodadaEditavel = currentRound?.status === "active" || emJanela;
+  const statusEdicao = naoLider ? "visualizacao" : (emJanela ? "active" : (currentRound?.status ?? ""));
 
   // Pedido do professor (2026-09): a Segmentação de Mercado usa critérios
   // diferentes conforme o tipo de negócio da turma (B2C = consumidor
@@ -162,7 +169,14 @@ export default function Estrategia() {
           </TabsTrigger>
         </TabsList>
 
-        {naoLider && currentRound.status === "active" && (
+        {emJanela && janela?.ate && (
+          <div className="mt-4 rounded-lg border border-[#7c3aed]/40 bg-[#f5f3ff] p-4 text-sm text-[#5b21b6] dark:bg-violet-950/20 dark:text-violet-200" data-testid="alert-janela-analises">
+            <p className="font-semibold">Rodada {janela.rodadaFechada} encerrada — análises da Rodada {janela.roundNumber} abertas</p>
+            <p>Até {new Date(janela.ate).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}, a equipe pode atualizar SWOT, 5 Forças, PESTEL e Segmentação da Rodada {janela.roundNumber}. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
+          </div>
+        )}
+
+        {naoLider && rodadaEditavel && (
           <div className="mt-4 rounded-lg border border-[#1447e6]/40 bg-[#eef2ff] p-4 text-sm text-[#1447e6] dark:bg-blue-950/20 dark:text-blue-200" data-testid="alert-strategy-view-only">
             <p className="font-semibold">Modo visualização</p>
             <p>{semLider
@@ -175,7 +189,7 @@ export default function Estrategia() {
             BCG e PESTEL são somente leitura; a Segmentação segue com a equipe. */}
         <TabsContent value="swot" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <AnaliseItensEquipe tipo="swot" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.swot} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={currentRound.status === "active"} />
+            ? <AnaliseItensEquipe tipo="swot" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.swot} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={rodadaEditavel} />
             : strategy?.analisesDaIA
             ? <SwotSomenteLeitura data={strategy?.swot} />
             : <SwotTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.swot} />}
@@ -183,7 +197,7 @@ export default function Estrategia() {
 
         <TabsContent value="porter" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <PorterEquipeTab roundId={currentRound.id} roundStatus={currentRound.status ?? ""} data={strategy?.porter} podeGravar={statusEdicao !== "visualizacao"} />
+            ? <PorterEquipeTab roundId={currentRound.id} roundStatus={rodadaEditavel ? "active" : (currentRound.status ?? "")} data={strategy?.porter} podeGravar={statusEdicao !== "visualizacao"} />
             : strategy?.analisesDaIA
             ? <PorterSomenteLeitura data={strategy?.porter} />
             : <PorterTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.porter} />}
@@ -197,7 +211,7 @@ export default function Estrategia() {
 
         <TabsContent value="pestel" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <AnaliseItensEquipe tipo="pestel" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.pestel} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={currentRound.status === "active"} />
+            ? <AnaliseItensEquipe tipo="pestel" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.pestel} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={rodadaEditavel} />
             : strategy?.analisesDaIA
             ? <PestelSomenteLeitura data={strategy?.pestel} />
             : <PestelTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.pestel} />}

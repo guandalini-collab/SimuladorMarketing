@@ -3979,10 +3979,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "URL do logo é obrigatória" });
     }
 
+    // Dez/2026 (professor em 09/12): nas turmas novas a logomarca pode ser trocada.
     if (team.logoUrl) {
-      return res.status(403).json({ error: "A logomarca já foi definida e não pode ser trocada. Em caso de erro, fale com o professor." });
+      const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+      if (!turmaComRegrasDez2026(await storage.getClass(team.classId))) {
+        return res.status(403).json({ error: "A logomarca já foi definida e não pode ser trocada. Em caso de erro, fale com o professor." });
+      }
     }
-    
+
     const updatedTeam = await storage.updateTeam(team.id, {
       logoUrl,
     });
@@ -4023,8 +4027,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ error: "Nenhum arquivo foi enviado" });
         }
 
+        // Dez/2026 (professor em 09/12): nas turmas novas a logomarca pode ser
+        // trocada; o nome da empresa continua travado depois de definido.
         if (team.logoUrl) {
-          return res.status(403).json({ error: "A logomarca já foi definida e não pode ser trocada. Em caso de erro, fale com o professor." });
+          const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+          if (!turmaComRegrasDez2026(await storage.getClass(team.classId))) {
+            return res.status(403).json({ error: "A logomarca já foi definida e não pode ser trocada. Em caso de erro, fale com o professor." });
+          }
         }
 
         // Converte a imagem para base64 e guarda direto no banco (ver comentário
@@ -6391,6 +6400,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ error: "Equipe não encontrada" });
     }
 
+    // Dez/2026 (itens 10 e 16): ao abrir a janela entre rodadas, a rodada
+    // seguinte recebe as análises herdadas da equipe e a BCG calculada.
+    const jl = await import("./services/janelaAnalises");
+    const janela = await jl.janelaAberta(storage, team.classId);
+    const emJanela = !!janela && janela.round.id === req.params.roundId;
+    if (emJanela) await jl.herdarParaAJanela(storage, janela!);
+
     const [swot, porter, bcgList, pestel, segmentationList] = await Promise.all([
       storage.getSwotAnalysis(team.id, req.params.roundId),
       storage.getPorterAnalysis(team.id, req.params.roundId),
@@ -6419,12 +6435,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rodada = await storage.getRound(req.params.roundId);
       if (rodada && rodada.status !== "active" && rodada.status !== "completed") {
         return analisesDasEquipes
-          ? res.json({ swot, porter, bcg: [], pestel, segmentation, analisesDaIA, analisesDasEquipes })
+          ? res.json({ swot, porter, bcg: emJanela ? bcgList : [], pestel, segmentation, analisesDaIA, analisesDasEquipes })
           : res.json({ swot: undefined, porter: undefined, bcg: [], pestel: undefined, segmentation, analisesDaIA });
       }
     }
 
     res.json({ swot, porter, bcg: bcgList, pestel, segmentation, analisesDaIA, analisesDasEquipes });
+  });
+
+  // Dez/2026 (itens 10 e 16): janela entre rodadas aberta para a turma da equipe.
+  app.get("/api/team/janela-analises", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const team = await storage.getTeamByUser(req.session.userId);
+    if (!team) return res.json({ aberta: false });
+    const { janelaAberta } = await import("./services/janelaAnalises");
+    const j = await janelaAberta(storage, team.classId);
+    res.json(j ? { aberta: true, roundId: j.round.id, roundNumber: j.round.roundNumber, rodadaFechada: j.rodadaFechada, ate: j.ate.toISOString() } : { aberta: false });
   });
 
   app.post("/api/strategy/swot", async (req, res) => {
@@ -6457,8 +6483,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (round.classId !== team.classId) {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
-      if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+      // Dez/2026 (itens 10 e 16): turmas novas também gravam na janela entre rodadas.
+      if (!(await (await import("./services/janelaAnalises")).rodadaAceitaAnalises(storage, round))) {
+        return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
       }
 
       const existing = await storage.getSwotAnalysis(team.id, data.roundId);
@@ -6609,8 +6636,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (round.classId !== team.classId) {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
-      if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+      // Dez/2026 (itens 10 e 16): turmas novas também gravam na janela entre rodadas.
+      if (!(await (await import("./services/janelaAnalises")).rodadaAceitaAnalises(storage, round))) {
+        return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
       }
 
       const existing = await storage.getPorterAnalysis(team.id, data.roundId);
@@ -6816,8 +6844,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (round.classId !== team.classId) {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
-      if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+      // Dez/2026 (itens 10 e 16): turmas novas também gravam na janela entre rodadas.
+      if (!(await (await import("./services/janelaAnalises")).rodadaAceitaAnalises(storage, round))) {
+        return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
       }
 
       const existing = await storage.getPestelAnalysis(team.id, data.roundId);
@@ -6862,8 +6891,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (round.classId !== team.classId) {
         return res.status(403).json({ error: "Esta rodada não pertence à sua turma" });
       }
-      if (round.status !== "active") {
-        return res.status(400).json({ error: "Esta rodada já foi encerrada e não pode mais ser editada" });
+      // Dez/2026 (item 16, professor em 09/12): turmas novas também gravam a segmentação na janela entre rodadas.
+      if (!(await (await import("./services/janelaAnalises")).rodadaAceitaAnalises(storage, round))) {
+        return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
       }
 
       // E1 (nov/2026): segmentação por produto (tópicos). Só aceita códigos
