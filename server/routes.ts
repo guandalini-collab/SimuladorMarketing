@@ -8348,6 +8348,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!isSegmentationComplete(segmentationList, classDataForGate?.businessType, produtosSegEnvio)) {
           missingAnalyses.push(produtosSegEnvio ? "Segmentação de Mercado de todos os produtos" : "Segmentação de Mercado");
         }
+        // Dez/2026 (professor em 09/12; teste DEMO): o posicionamento de cada
+        // produto, gravado nesta rodada, também trava o envio no servidor
+        // (antes só a jornada o marcava como pendente).
+        if (dasEquipes && classDataForGate) {
+          const { faltaPosicionamento } = await import("./services/posicionamento");
+          if (await faltaPosicionamento(storage, classDataForGate, team, round)) {
+            missingAnalyses.push("Posicionamento de todos os produtos (salvo nesta rodada)");
+          }
+        }
 
         // Dez/2026 (item 11.2; turmas novas): carta do conselho sem resposta impede o envio.
         {
