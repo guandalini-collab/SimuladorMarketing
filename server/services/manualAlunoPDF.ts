@@ -695,28 +695,28 @@ function addStepByStepSection(doc: PDFKit.PDFDocument) {
   );
 
   doc.moveDown();
-  addSubsectionTitle(doc, 'Introdução ao Jogo (Rodada 0)');
+  addSubsectionTitle(doc, 'Introdução ao Jogo');
   doc.moveDown(0.5);
 
   addParagraph(doc,
-    'No primeiro acesso, antes de qualquer rodada valendo nota, o sistema abre a "Rodada 0 — Introdução ao jogo": uma leitura guiada em 6 seções (Bem-vindo ao Simula+, Como o Jogo Funciona: Rodadas, O Mix de Marketing (4 Ps), Ferramentas Estratégicas, Eventos de Mercado e Resultados, Trabalho em Equipe e Regras). Cada seção libera o botão "Próxima seção" só depois de um tempo mínimo de leitura (contador visível no canto inferior); a última seção libera "Concluir introdução".'
+    'No primeiro acesso, antes de qualquer rodada valendo nota, o sistema abre a "Introdução ao jogo": uma leitura guiada em 6 seções (Bem-vindo ao Simula+, Como o Jogo Funciona: Rodadas, O Mix de Marketing (4 Ps), Ferramentas Estratégicas, Eventos de Mercado e Resultados, Trabalho em Equipe e Regras). Cada seção libera o botão "Próxima seção" só depois de um tempo mínimo de leitura (contador visível no canto inferior); a última seção libera "Concluir introdução".'
   );
 
-  renderScreenshot(doc, 'r0-01-boasvindas.jpg', 'Primeira seção da Rodada 0 - Introdução ao jogo, com o contador de leitura mínima');
+  renderScreenshot(doc, 'r0-01-boasvindas.jpg', 'Primeira seção da Introdução ao jogo, com o contador de leitura mínima');
 
   addWarningBox(doc,
-    'A Rodada 0 é individual: cada integrante da equipe precisa concluí-la, não apenas um representante. Ela não conta para nenhuma nota ou estatística do jogo — existe só para nivelar o entendimento antes da primeira decisão real.',
+    'A Introdução ao jogo é individual: cada integrante da equipe precisa concluí-la, não apenas um representante. Ela não conta para nenhuma nota ou estatística do jogo — existe só para nivelar o entendimento antes da primeira decisão real.',
     'Conceito fundamental'
   );
 
-  renderScreenshot(doc, 'r0-06-equiperegras.jpg', 'Última seção da Rodada 0, com o botão Concluir introdução');
+  renderScreenshot(doc, 'r0-06-equiperegras.jpg', 'Última seção da Introdução ao jogo, com o botão Concluir introdução');
 
   doc.moveDown();
   addSubsectionTitle(doc, 'Como Criar ou Entrar em uma Equipe');
   doc.moveDown(0.5);
 
   addParagraph(doc,
-    'Depois de concluir a Rodada 0, o sistema mostra a tela "Selecione ou Crie uma Equipe", com as equipes já existentes na turma (se houver) e a opção de criar uma nova.'
+    'Depois de concluir a Introdução ao jogo, o sistema mostra a tela "Selecione ou Crie uma Equipe", com as equipes já existentes na turma (se houver) e a opção de criar uma nova.'
   );
 
   renderScreenshot(doc, 'eq-01-selecionar-criar.jpg', 'Tela Selecione ou Crie uma Equipe, com as equipes existentes na turma');

@@ -41,7 +41,7 @@ export async function iniciarJogoDaTurma(classId: string, rodadasPedidas: string
     // traga outros ids.
     const rodadasDeTeste = rodadas.rows.filter((r) => r.is_practice === true && rodadasPedidas.includes(r.id)).map((r) => r.id);
     if (rodadasDeTeste.length === 0) {
-      throw new IniciarJogoRecusado("Esta turma não tem rodada de teste para apagar.");
+      throw new IniciarJogoRecusado("Esta turma não tem demonstração do jogo para apagar.");
     }
 
     const tabelas = await client.query<{ table_name: string }>(`

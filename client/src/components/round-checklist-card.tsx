@@ -149,7 +149,7 @@ export function RoundChecklistCard() {
             <ListChecks className="h-5 w-5 text-white" />
           </div>
           <CardTitle className="text-lg flex-1 flex items-center justify-between">
-            <span>{data.isPractice ? "Roteiro da Rodada de teste" : `Roteiro da Rodada ${data.roundNumber}`}</span>
+            <span>{data.isPractice ? "Roteiro da Demonstração do jogo" : `Roteiro da Rodada ${data.roundNumber}`}</span>
             <span className="text-sm font-normal text-muted-foreground">
               {data.progress}% concluído
             </span>

@@ -2075,8 +2075,8 @@ function RoundsTimeline({
       {podeIniciarJogo && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1447e6]/40 bg-[#eef2ff] p-4 dark:bg-blue-900/20" data-testid="painel-iniciar-jogo">
           <div className="text-sm">
-            <p className="font-semibold">Rodada de teste em uso</p>
-            <p className="text-muted-foreground">Quando a turma estiver pronta, clique em "Iniciar o jogo": tudo o que a rodada de teste gerou é apagado, as equipes recebem de volta a verba inicial e a próxima rodada passa a ser a Rodada 1.</p>
+            <p className="font-semibold">Demonstração do jogo em uso</p>
+            <p className="text-muted-foreground">Quando a turma estiver pronta, clique em "Iniciar o jogo": tudo o que a demonstração do jogo gerou é apagado, as equipes recebem de volta a verba inicial e a próxima rodada passa a ser a Rodada 1.</p>
           </div>
           <Button onClick={() => setConfirmarInicioJogo(true)} disabled={!!activeRound || iniciarJogoMutation.isPending} data-testid="button-iniciar-jogo">
             <Play className="h-4 w-4 mr-2" />

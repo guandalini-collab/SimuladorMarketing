@@ -32,7 +32,7 @@ export default function Orcamento() {
   const rotuloDaRodada = (roundId: string) => {
     const r = rodadaDe(roundId);
     if (!r) return "Rodada";
-    return r.isPractice ? "Rodada de teste" : `Rodada ${r.roundNumber}`;
+    return r.isPractice ? "Demonstração do jogo" : `Rodada ${r.roundNumber}`;
   };
 
   const currentBudget = team?.budget || 0;

@@ -169,7 +169,7 @@ export default function Analises() {
     .filter((r) => !r.isPractice && (teamResults ?? []).some((res) => res.roundId === r.id))
     .sort((a, b) => a.roundNumber - b.roundNumber);
   const lastCompletedRound = (rodadaEscolhidaId ? completedRounds.find((r) => r.id === rodadaEscolhidaId) : undefined) ?? ultimaRodadaEncerrada;
-  const rotuloRodadaEscolhida = lastCompletedRound ? (lastCompletedRound.isPractice ? "Teste" : `R${lastCompletedRound.roundNumber}`) : undefined;
+  const rotuloRodadaEscolhida = lastCompletedRound ? (lastCompletedRound.isPractice ? "Demonstração" : `R${lastCompletedRound.roundNumber}`) : undefined;
 
   const currentResult = teamResults?.find(r => r.roundId === lastCompletedRound?.id);
 
@@ -197,7 +197,7 @@ export default function Analises() {
     .sort((a, b) => (a.round?.roundNumber ?? 0) - (b.round?.roundNumber ?? 0))
     .map(({ result, round }) => {
     return {
-      rodada: round ? (round.isPractice ? "Teste" : `R${round.roundNumber}`) : "—",
+      rodada: round ? (round.isPractice ? "Demonstração" : `R${round.roundNumber}`) : "—",
       receita: result.revenue,
       lucro: result.profit,
       marketShare: result.marketShare,

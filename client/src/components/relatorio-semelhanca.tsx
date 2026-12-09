@@ -72,7 +72,7 @@ export function RelatorioSemelhanca({ classId, rounds }: { classId: string; roun
             <SelectTrigger className="w-44" data-testid="select-rodada-semelhanca"><SelectValue placeholder="Rodada" /></SelectTrigger>
             <SelectContent>
               {disponiveis.map((r) => (
-                <SelectItem key={r.id} value={r.id}>Rodada {r.roundNumber}{r.isPractice ? " (teste)" : ""}</SelectItem>
+                <SelectItem key={r.id} value={r.id}>Rodada {r.roundNumber}{r.isPractice ? " (demonstração)" : ""}</SelectItem>
               ))}
             </SelectContent>
           </Select>

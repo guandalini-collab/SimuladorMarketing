@@ -12,7 +12,7 @@ export function AvisoRodadaTeste({ className }: { className?: string }) {
     >
       <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
       <p>
-        <strong>Rodada de teste:</strong> serve para você conhecer o simulador. Não vale nota nem resultado — tudo o que for feito nela será apagado antes da Rodada 1.
+        <strong>Demonstração do jogo:</strong> serve para você conhecer o simulador e entender como ele funciona. Decida o que quiser: nada aqui vale nota nem resultado, e tudo o que for feito nela será apagado antes da Rodada 1.
       </p>
     </div>
   );

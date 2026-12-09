@@ -2585,7 +2585,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const teste = rodadas.filter((r) => r.isPractice);
       if (teste.length === 0) {
-        return res.status(400).json({ error: "Esta turma não tem rodada de teste para apagar." });
+        return res.status(400).json({ error: "Esta turma não tem demonstração do jogo para apagar." });
       }
       const { iniciarJogoDaTurma, IniciarJogoRecusado } = await import("./iniciarJogo");
       try {

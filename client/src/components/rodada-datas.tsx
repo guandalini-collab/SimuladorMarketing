@@ -174,7 +174,7 @@ export function AvisoProximaRodada({ rounds }: { rounds: Round[] }) {
 export function SeloRodadaTeste() {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-[#eef2ff] px-2 py-0.5 text-[11px] font-semibold text-[#1447e6]" data-testid="selo-rodada-teste">
-      Rodada de teste
+      Demonstração do jogo
     </span>
   );
 }
@@ -203,7 +203,7 @@ function CampoRodadaTeste({ marcado, onChange }: { marcado: boolean; onChange: (
     <label className="flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm" data-testid="campo-rodada-teste">
       <Checkbox checked={marcado} onCheckedChange={(v) => onChange(v === true)} className="mt-0.5" data-testid="checkbox-rodada-teste" />
       <span>
-        <span className="font-medium">Rodada de teste</span>
+        <span className="font-medium">Demonstração do jogo</span>
         <span className="block text-xs text-muted-foreground">Para os alunos conhecerem o simulador. Não vale nota; depois, o botão "Iniciar o jogo" apaga tudo o que ela gerou.</span>
       </span>
     </label>
@@ -345,7 +345,7 @@ export function DialogoDatasRodada({
   const descricao = aberta
     ? "Escolha o dia e o horário do novo fechamento (por exemplo, se a aula atrasou). Horário de Brasília."
     : adaptacao
-      ? "Rodada de teste — pode durar vários dias. Clique no dia de abertura e depois no dia de fechamento, e confira os horários (Brasília)."
+      ? "Demonstração do jogo — pode durar vários dias. Clique no dia de abertura e depois no dia de fechamento, e confira os horários (Brasília)."
       : "Clique no dia da aula e informe o horário de abertura. O fechamento é sugerido 2 horas depois e pode ser alterado (horário de Brasília).";
 
   return (
@@ -445,7 +445,7 @@ export function DialogoIniciarRodada({
           <DialogTitle>Iniciar a Rodada {numeroRodada} agora</DialogTitle>
           <DialogDescription>
             {adaptacao
-              ? "A rodada de teste abre neste momento. Escolha o dia e o horário de fechamento (horário de Brasília)."
+              ? "A demonstração do jogo abre neste momento. Escolha o dia e o horário de fechamento (horário de Brasília)."
               : "A rodada abre neste momento e fecha hoje no horário abaixo — sugerido 2 horas a partir de agora (horário de Brasília)."}
           </DialogDescription>
         </DialogHeader>
