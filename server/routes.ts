@@ -6450,7 +6450,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team) return res.json({ aberta: false });
     const { janelaAberta } = await import("./services/janelaAnalises");
     const j = await janelaAberta(storage, team.classId);
-    res.json(j ? { aberta: true, roundId: j.round.id, roundNumber: j.round.roundNumber, rodadaFechada: j.rodadaFechada, ate: j.ate.toISOString() } : { aberta: false });
+    res.json(j ? { aberta: true, roundId: j.round.id, roundNumber: j.round.roundNumber, rodadaFechada: j.rodadaFechada, ate: j.ate ? j.ate.toISOString() : null } : { aberta: false });
   });
 
   app.post("/api/strategy/swot", async (req, res) => {

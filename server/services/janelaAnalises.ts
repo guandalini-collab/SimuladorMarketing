@@ -23,7 +23,8 @@ export function fimDaJanela(fechamento: Date): Date {
   return new Date(fimLocal + OFFSET_BRT_MS);
 }
 
-export interface Janela { round: Round; rodadaFechada: number; ate: Date }
+/** rodadaFechada = 0 e ate = null: janela inicial, antes da Rodada 1 (vai até a abertura). */
+export interface Janela { round: Round; rodadaFechada: number; ate: Date | null }
 
 /** A janela aberta agora para a turma, ou null. */
 export async function janelaAberta(storage: IStorage, classId: string, agora = new Date()): Promise<Janela | null> {
@@ -34,6 +35,12 @@ export async function janelaAberta(storage: IStorage, classId: string, agora = n
   const fechada = rodadas
     .filter((r) => r.status === "completed" && r.endedAt)
     .sort((a, b) => b.roundNumber - a.roundNumber)[0];
+  // Professor (09/12/2026): antes da Rodada 1 a equipe precisa da tela aberta
+  // para preparar as primeiras análises e a segmentação; vale até a abertura.
+  if (!rodadas.some((r) => r.status === "completed")) {
+    const primeira = rodadas.find((r) => r.roundNumber === 1 && r.status === "locked");
+    return primeira ? { round: primeira, rodadaFechada: 0, ate: null } : null;
+  }
   if (!fechada || fechada.isLastRound) return null;
   const proxima = rodadas.find((r) => r.roundNumber === fechada.roundNumber + 1 && r.status === "locked");
   if (!proxima) return null;
@@ -54,7 +61,8 @@ export async function herdarParaAJanela(storage: IStorage, janela: Janela): Prom
     // BCG da rodada seguinte, com o mercado da rodada que fechou (a mesma
     // conta da preparação da rodada, que a refaz 180 minutos antes da aula).
     const classData = await storage.getClass(janela.round.classId);
-    if (classData) {
+    // Antes da Rodada 1 não há mercado para a BCG; ela sai na preparação da rodada.
+    if (classData && janela.rodadaFechada > 0) {
       const { calcularBcgDaEquipe, produtosDaRodada } = await import("./analisesDaIA");
       const produtos = await produtosDaRodada(storage, classData, janela.round);
       for (const team of await storage.getTeamsByClass(classData.id)) {

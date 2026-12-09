@@ -71,7 +71,7 @@ export default function Estrategia() {
   const naoLider = !!minhaEquipe && !!currentUser?.id && minhaEquipe.leaderId !== currentUser.id;
   // Dez/2026 (itens 10 e 16): na janela entre rodadas (do fechamento até
   // sábado 23h59), a rodada seguinte já aceita as análises e a segmentação.
-  const { data: janela } = useQuery<{ aberta: boolean; roundId?: string; roundNumber?: number; rodadaFechada?: number; ate?: string }>({
+  const { data: janela } = useQuery<{ aberta: boolean; roundId?: string; roundNumber?: number; rodadaFechada?: number; ate?: string | null }>({
     queryKey: ["/api/team/janela-analises"],
   });
   const emJanela = !!janela?.aberta && !!currentRound && janela.roundId === currentRound.id;
@@ -168,6 +168,13 @@ export default function Estrategia() {
             <span className="font-semibold text-[11px] sm:text-sm">Segmentação</span>
           </TabsTrigger>
         </TabsList>
+
+        {emJanela && !janela?.ate && (
+          <div className="mt-4 rounded-lg border border-[#7c3aed]/40 bg-[#f5f3ff] p-4 text-sm text-[#5b21b6] dark:bg-violet-950/20 dark:text-violet-200" data-testid="alert-janela-inicial">
+            <p className="font-semibold">Análises da Rodada {janela?.roundNumber} abertas antes da rodada</p>
+            <p>Até a abertura da Rodada {janela?.roundNumber}, a equipe pode preparar SWOT, 5 Forças, PESTEL e Segmentação. As decisões de produto, preço, praça e promoção abrem na aula, com a rodada.</p>
+          </div>
+        )}
 
         {emJanela && janela?.ate && (
           <div className="mt-4 rounded-lg border border-[#7c3aed]/40 bg-[#f5f3ff] p-4 text-sm text-[#5b21b6] dark:bg-violet-950/20 dark:text-violet-200" data-testid="alert-janela-analises">
