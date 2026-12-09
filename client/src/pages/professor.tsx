@@ -4371,6 +4371,7 @@ export default function Professor() {
 
                   {selectedClass && <AportesDaTurma classId={selectedClass} />}
                   {selectedClass && <ComunicadosDaTurma classId={selectedClass} />}
+                  {selectedClass && <VerificacaoLeituraDaTurma classId={selectedClass} />}
 
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de
                       "Configurar", onde ficava sem relação com o resto do
@@ -5461,6 +5462,71 @@ function ComunicadosDaTurma({ classId }: { classId: string }) {
             ))}
           </div>
         ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Dez/2026 (item 11.4): verificação de leitura do relatório gerencial e
+// termos de ciência dos alunos que acertaram as perguntas (turmas novas).
+async function baixarTermoCiencia(classId: string, roundId: string, userId: string) {
+  const res = await fetch(`/api/professor/termo-ciencia/${classId}/${roundId}/${userId}`, { credentials: "include" });
+  if (!res.ok) {
+    let msg = "Não foi possível baixar o termo de ciência.";
+    try { msg = (await res.json()).error || msg; } catch { /* sem JSON */ }
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const nome = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "Termo_ciencia.pdf";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function VerificacaoLeituraDaTurma({ classId }: { classId: string }) {
+  const { toast } = useToast();
+  const { data: equipes = [] } = useQuery<any[]>({ queryKey: [`/api/professor/verificacao-leitura/${classId}`] });
+  const { data: termos = [] } = useQuery<any[]>({ queryKey: [`/api/professor/termos-ciencia/${classId}`] });
+  if (equipes.length === 0 && termos.length === 0) return null;
+  const quando = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Card data-testid="card-verificacao-leitura-turma">
+      <CardHeader>
+        <CardTitle className="text-base">Leitura do relatório gerencial e termos de ciência</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {equipes.map((e) => (
+          <div key={e.equipe} className="rounded-md border p-3 space-y-1">
+            <p className="font-medium">{e.equipe} · relatório da Rodada {e.rodadaRelatorio}</p>
+            {e.alunos.map((a: any) => (
+              <p key={a.nome} className={a.aprovado ? "" : "text-muted-foreground"}>
+                {a.nome}: {a.baixou ? "baixou o relatório" : "não baixou o relatório"}
+                {" · "}
+                {a.aprovado ? `acertou as perguntas (${a.tentativas} ${a.tentativas === 1 ? "tentativa" : "tentativas"})` : a.tentativas ? `ainda não acertou (${a.tentativas} ${a.tentativas === 1 ? "tentativa" : "tentativas"}; última: ${a.ultima.acertos} de ${a.ultima.total})` : "não respondeu"}
+              </p>
+            ))}
+          </div>
+        ))}
+        {termos.length > 0 && (
+          <div className="rounded-md border p-3 space-y-2">
+            <p className="font-medium">Termos de ciência (PDF para imprimir)</p>
+            {termos.map((t) => (
+              <div key={`${t.relatorioRoundId}-${t.userId}`} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+                <span>Rodada {t.rodadaRelatorio} · {t.equipe} · {t.aluno} · {quando(t.aprovadoEm)}</span>
+                <Button size="sm" variant="outline" data-testid={`button-termo-${t.userId}`}
+                  onClick={() => baixarTermoCiencia(classId, t.relatorioRoundId, t.userId).catch((err) => toast({ title: "Erro", description: err.message, variant: "destructive" }))}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  Baixar PDF
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

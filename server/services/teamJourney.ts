@@ -28,6 +28,8 @@ export interface JourneyStep {
   done: boolean;
   locked: boolean;
   note?: string;
+  /** Dez/2026 (item 11.4): turmas novas concluem a etapa 1 pela verificação de leitura, sem "Li e entendi". */
+  verificacao?: boolean;
 }
 
 export interface Journey {
@@ -103,11 +105,13 @@ export async function computeJourney(
   const { pendingReflectionYear } = await import("./annualReview");
   const anoPendente = await pendingReflectionYear(storage, team, round);
   const enviado = mixes.some((m) => m.submittedAt !== null);
+  const { turmaComRegrasDez2026 } = await import("@shared/regrasTurma");
+  const verificacao = turmaComRegrasDez2026(classData);
 
   const base: Omit<JourneyStep, "number" | "locked">[] = [
     anoPendente
       ? { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/fechamento-anual", paths: ["/feedback", "/analises"], required: true, done: false, note: `Antes de seguir, a equipe precisa responder e enviar a reflexão do Fechamento do Ano ${anoPendente}.` }
-      : { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/feedback", paths: ["/feedback", "/analises"], required: temResultadoAnterior, done: !temResultadoAnterior || acks.has("feedback") },
+      : { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/feedback", paths: ["/feedback", "/analises"], required: temResultadoAnterior, done: !temResultadoAnterior || acks.has("feedback"), ...(verificacao ? { verificacao: true } : {}) },
     { key: "mercado", label: "Simula+ News e Análise de Mercado", href: "/mercado", paths: ["/news", "/mercado"], required: true, done: acks.has("mercado") },
     { key: "ferramentas", label: "Ferramentas Estratégicas", href: "/estrategia", paths: ["/estrategia"], required: true, done: ferramentas },
     { key: "identidade", label: "Identidade da Empresa", href: "/empresa", paths: ["/empresa"], required: true, done: identidade },

@@ -3587,9 +3587,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (target?.note) {
       return res.status(400).json({ error: target.note });
     }
+    if (target?.verificacao) {
+      return res.status(400).json({ error: "Nesta turma, a etapa é concluída respondendo às perguntas sobre o relatório gerencial." });
+    }
     await saveAck(team.id, round.id, step, user.id);
     const journey = await computeJourney(storage, team, round, isSegmentationComplete);
     res.json({ journey });
+  });
+
+  // Dez/2026 (item 11.4): verificação de leitura do relatório gerencial
+  // (services/verificacaoLeitura.ts), só nas turmas novas. Cada aluno
+  // responde por si; a etapa 1 da equipe é concluída quando um membro acerta
+  // todas as perguntas.
+  const contextoVerificacao = async (userId: string) => {
+    const team = await storage.getTeamByUser(userId);
+    if (!team) return { erro: { status: 404, msg: "Você não está em uma equipe" } } as const;
+    const classData = await storage.getClass(team.classId);
+    const round = await storage.getCurrentRound(team.classId);
+    const vl = await import("./services/verificacaoLeitura");
+    const relRound = await vl.relatorioDaVerificacao(storage, classData, team, round);
+    return { team, classData: classData!, round, relRound, vl } as const;
+  };
+
+  app.get("/api/team/verificacao-leitura", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoVerificacao(req.session.userId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro.status).json({ error: ctx.erro.msg });
+      const { team, classData, round, relRound, vl } = ctx as any;
+      if (!relRound || !round) return res.json({ ativo: false });
+      const userId = req.session.userId;
+      const tentativas = await vl.tentativasDoAluno(userId, relRound.id);
+      const aprovado = tentativas.some((t: any) => t.aprovado);
+      const base = { ativo: true, rodadaRelatorio: relRound.roundNumber, tentativas: tentativas.length, aprovado, ultima: tentativas[tentativas.length - 1] ?? null };
+      if (aprovado) return res.json(base);
+      const { montarRelatorioGerencial } = await import("./services/relatorioGerencial");
+      const dados = await montarRelatorioGerencial(storage, classData, team, relRound);
+      const tentativa = tentativas.length + 1;
+      res.json({ ...base, tentativa, perguntas: vl.semGabarito(vl.perguntasDaTentativa(dados, userId, relRound.id, tentativa)) });
+    } catch (error) {
+      console.error("Erro ao montar a verificação de leitura:", error);
+      res.status(500).json({ error: "Não foi possível montar as perguntas sobre o relatório." });
+    }
+  });
+
+  app.post("/api/team/verificacao-leitura", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const ctx = await contextoVerificacao(req.session.userId);
+      if ("erro" in ctx && ctx.erro) return res.status(ctx.erro.status).json({ error: ctx.erro.msg });
+      const { team, classData, round, relRound, vl } = ctx as any;
+      if (!relRound || !round) return res.status(400).json({ error: "Não há relatório para conferir nesta rodada." });
+      const userId = req.session.userId;
+      if (!team.memberIds?.includes(userId)) return res.status(403).json({ error: "Só os membros da equipe respondem às perguntas." });
+      const tentativas = await vl.tentativasDoAluno(userId, relRound.id);
+      if (tentativas.some((t: any) => t.aprovado)) return res.status(409).json({ error: "Você já acertou as perguntas deste relatório." });
+      const tentativa = tentativas.length + 1;
+      if (Number(req.body?.tentativa) !== tentativa) return res.status(409).json({ error: "As perguntas mudaram. Recarregue a página e responda de novo." });
+      const respostas: Record<string, number> = {};
+      for (const [k, v] of Object.entries(req.body?.respostas ?? {})) if (Number.isInteger(v)) respostas[k] = v as number;
+      const { montarRelatorioGerencial } = await import("./services/relatorioGerencial");
+      const dados = await montarRelatorioGerencial(storage, classData, team, relRound);
+      const lista = vl.perguntasDaTentativa(dados, userId, relRound.id, tentativa);
+      const { acertos, erradas } = vl.corrigir(lista, respostas);
+      const aprovado = erradas.length === 0;
+      const ok = await vl.gravarTentativa({ teamId: team.id, roundId: round.id, relatorioRoundId: relRound.id, userId, tentativa, acertos, total: lista.length, aprovado });
+      if (!ok) return res.status(409).json({ error: "Esta tentativa já foi registrada. Recarregue a página." });
+      if (aprovado) {
+        const { saveAck } = await import("./services/teamJourney");
+        await saveAck(team.id, round.id, "feedback", userId);
+      }
+      res.json({ aprovado, acertos, total: lista.length, erradas });
+    } catch (error) {
+      console.error("Erro ao corrigir a verificação de leitura:", error);
+      res.status(500).json({ error: "Não foi possível registrar as respostas." });
+    }
+  });
+
+  app.get("/api/professor/verificacao-leitura/:classId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    const classData = await storage.getClass(req.params.classId);
+    if (!classData || classData.professorId !== user.id) return res.status(403).json({ error: "Acesso negado - não é sua turma" });
+    try {
+      const vl = await import("./services/verificacaoLeitura");
+      const round = await storage.getCurrentRound(classData.id);
+      const out = [];
+      for (const t of await storage.getTeamsByClass(classData.id)) {
+        const relRound = await vl.relatorioDaVerificacao(storage, classData, t, round);
+        if (!relRound) continue;
+        const tents = await vl.tentativasDaEquipe(t.id, relRound.id);
+        const alunos = [];
+        for (const id of t.memberIds ?? []) {
+          const u = await storage.getUser(id);
+          const minhas = tents.filter((x) => x.userId === id);
+          alunos.push({
+            nome: u?.name || u?.email || "Membro",
+            baixou: await vl.baixouRelatorio(relRound.id, id),
+            tentativas: minhas.length,
+            aprovado: minhas.some((x) => x.aprovado),
+            ultima: minhas.length ? { acertos: minhas[minhas.length - 1].acertos, total: minhas[minhas.length - 1].total } : null,
+          });
+        }
+        out.push({ equipe: t.companyName || t.name, rodadaRelatorio: relRound.roundNumber, alunos });
+      }
+      res.json(out);
+    } catch (error) {
+      console.error("Erro ao listar a verificação de leitura da turma:", error);
+      res.status(500).json({ error: "Erro ao listar a verificação de leitura" });
+    }
+  });
+
+  // Dez/2026 (pedido do professor em 09/12): termo de ciência individual,
+  // gerado quando o aluno acerta as perguntas sobre o relatório gerencial.
+  const professorDaTurma = async (req: any, res: any) => {
+    if (!req.session.userId) { res.status(401).json({ error: "Não autenticado" }); return null; }
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") { res.status(403).json({ error: "Acesso negado - apenas professores" }); return null; }
+    const classData = await storage.getClass(req.params.classId);
+    if (!classData || classData.professorId !== user.id) { res.status(403).json({ error: "Acesso negado - não é sua turma" }); return null; }
+    return { user, classData };
+  };
+
+  app.get("/api/professor/termos-ciencia/:classId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const vl = await import("./services/verificacaoLeitura");
+      const equipes = await storage.getTeamsByClass(ok.classData.id);
+      const rodadas = new Map((await storage.getRoundsByClass(ok.classData.id)).map((r) => [r.id, r.roundNumber]));
+      const out = [];
+      for (const a of await vl.aprovacoesDasEquipes(equipes.map((e) => e.id))) {
+        const eq = equipes.find((e) => e.id === a.teamId);
+        const u = await storage.getUser(a.userId);
+        out.push({ equipe: eq ? eq.companyName || eq.name : "Equipe", aluno: u?.name || u?.email || "Aluno", rodadaRelatorio: rodadas.get(a.relatorioRoundId) ?? null, aprovadoEm: a.createdAt, relatorioRoundId: a.relatorioRoundId, userId: a.userId });
+      }
+      res.json(out);
+    } catch (error) {
+      console.error("Erro ao listar os termos de ciência:", error);
+      res.status(500).json({ error: "Erro ao listar os termos de ciência" });
+    }
+  });
+
+  app.get("/api/professor/termo-ciencia/:classId/:roundId/:userId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const { classData, user } = ok;
+      const vl = await import("./services/verificacaoLeitura");
+      const relRound = await storage.getRound(req.params.roundId);
+      if (!relRound || relRound.classId !== classData.id) return res.status(404).json({ error: "Rodada não encontrada" });
+      const aluno = await storage.getUser(req.params.userId);
+      const team = aluno ? await storage.getTeamByUser(aluno.id) : undefined;
+      if (!aluno || !team || team.classId !== classData.id) return res.status(404).json({ error: "Aluno não encontrado nesta turma" });
+      const tentativas = await vl.tentativasDoAluno(aluno.id, relRound.id);
+      const aprovada = tentativas.find((x) => x.aprovado);
+      if (!aprovada) return res.status(404).json({ error: "Este aluno ainda não acertou as perguntas deste relatório." });
+      const { montarRelatorioGerencial } = await import("./services/relatorioGerencial");
+      const dados = await montarRelatorioGerencial(storage, classData, team, relRound);
+      const perguntas = vl.perguntasDaTentativa(dados, aluno.id, relRound.id, aprovada.tentativa)
+        .map((p) => ({ texto: p.texto, resposta: p.opcoes[p.correta], secao: p.secao }));
+      const membros: string[] = [];
+      for (const id of team.memberIds ?? []) { const m = await storage.getUser(id); if (m) membros.push(m.name || m.email); }
+      const { gerarTermoCienciaPDF } = await import("./services/termoCienciaPDF");
+      const nome = `Termo_ciencia_R${relRound.roundNumber}_${String(aluno.name || aluno.email).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${nome}"`);
+      gerarTermoCienciaPDF({
+        aluno: aluno.name || aluno.email, emailAluno: aluno.email, equipe: team.companyName || team.name, membros,
+        turma: classData.name, professor: user.name || user.email, rodadaRelatorio: relRound.roundNumber,
+        baixouEm: await vl.primeiroDownload(relRound.id, aluno.id), aprovadoEm: aprovada.createdAt, tentativas: aprovada.tentativa, perguntas,
+      }).pipe(res);
+    } catch (error) {
+      console.error("Erro ao gerar o termo de ciência:", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o termo de ciência." });
+    }
   });
 
   // Correção da identidade de uma equipe pelo professor da turma (a equipe

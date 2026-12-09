@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { VerificacaoLeitura } from "@/components/verificacao-leitura";
 
 // Percurso obrigatório da rodada (server/services/teamJourney.ts): menu em
 // ordem, etapas bloqueadas até a anterior ser feita e botão "Li e entendi"
@@ -22,6 +23,7 @@ export interface JourneyStep {
   done: boolean;
   locked: boolean;
   note?: string;
+  verificacao?: boolean;
 }
 
 export interface Journey {
@@ -119,7 +121,7 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
   const idx = journey.steps.findIndex((x) => x.key === step);
   const proxima = journey.steps.slice(idx + 1).find((x) => x.required);
 
-  return (
+  const barra = (
     <Card className="border-2 border-[#1447e6]/30" data-testid={`journey-ack-${step}`}>
       <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
@@ -129,7 +131,7 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
             <p className="text-muted-foreground">
               {s.done
                 ? "Concluída pela equipe."
-                : s.note ?? "Depois de ler com a equipe, confirme para liberar a próxima etapa."}
+                : s.note ?? (s.verificacao ? "Depois de ler o relatório, responda às perguntas abaixo para liberar a próxima etapa." : "Depois de ler com a equipe, confirme para liberar a próxima etapa.")}
             </p>
           </div>
         </div>
@@ -149,7 +151,7 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
-        ) : (
+        ) : s.verificacao ? null : (
           <Button className="shrink-0" onClick={() => ack.mutate()} disabled={ack.isPending || s.locked} data-testid={`button-journey-ack-${step}`}>
             <CheckCircle2 className="mr-2 h-4 w-4" />
             Li e entendi
@@ -157,5 +159,12 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
         )}
       </CardContent>
     </Card>
+  );
+  if (!s.verificacao) return barra;
+  return (
+    <div className="space-y-4">
+      {barra}
+      <VerificacaoLeitura />
+    </div>
   );
 }
