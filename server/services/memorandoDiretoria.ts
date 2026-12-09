@@ -150,8 +150,8 @@ export async function registrosDaEquipe(teamId: string): Promise<RegistroComunic
 export async function registrarAbertura(teamId: string, comunicadoId: string, userId: string): Promise<void> {
   await pool.query(
     `INSERT INTO comunicados_diretoria (team_id, comunicado_id, user_id, tipo)
-     SELECT $1, $2, $3, 'aberto' WHERE NOT EXISTS (
-       SELECT 1 FROM comunicados_diretoria WHERE team_id = $1 AND comunicado_id = $2 AND user_id = $3 AND tipo = 'aberto')`,
+     SELECT $1::varchar, $2::text, $3::varchar, 'aberto' WHERE NOT EXISTS (
+       SELECT 1 FROM comunicados_diretoria WHERE team_id = $1::varchar AND comunicado_id = $2::text AND user_id = $3::varchar AND tipo = 'aberto')`,
     [teamId, comunicadoId, userId],
   );
 }
@@ -160,8 +160,8 @@ export async function registrarAbertura(teamId: string, comunicadoId: string, us
 export async function registrarResposta(teamId: string, comunicadoId: string, userId: string, texto: string): Promise<boolean> {
   const r = await pool.query(
     `INSERT INTO comunicados_diretoria (team_id, comunicado_id, user_id, tipo, texto)
-     SELECT $1, $2, $3, 'resposta', $4 WHERE NOT EXISTS (
-       SELECT 1 FROM comunicados_diretoria WHERE team_id = $1 AND comunicado_id = $2 AND tipo = 'resposta') RETURNING id`,
+     SELECT $1::varchar, $2::text, $3::varchar, 'resposta', $4::text WHERE NOT EXISTS (
+       SELECT 1 FROM comunicados_diretoria WHERE team_id = $1::varchar AND comunicado_id = $2::text AND tipo = 'resposta') RETURNING id`,
     [teamId, comunicadoId, userId, texto.trim()],
   );
   return (r.rowCount ?? 0) > 0;
