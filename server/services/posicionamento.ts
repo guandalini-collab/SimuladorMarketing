@@ -22,7 +22,13 @@ import type { Class, Round, Team } from "@shared/schema";
  * "Como o consumidor vê": preço praticado e o índice de benefício que o motor
  * usa na escolha do consumidor (qualidade × recursos), cada um dividido pela
  * média das ofertas da categoria na última rodada encerrada. A faixa "o mesmo"
- * (±10% da média) é convenção do Simula+ [Sem literatura], declarada na tela.
+ * (±10% da média) é convenção do Simula+, declarada na tela, decidida pelo
+ * professor em 09/12/2026. O conceito tem base: faixa de indiferença
+ * proporcional ao preço, em torno da média de produtos semelhantes (Monroe,
+ * 1973, JMR 10(1); Kalyanaram e Little, 1994, JCR 21(3), que medem cerca de
+ * ±4–5% em bebidas, mais larga em produtos caros e de compra menos frequente).
+ * O número não foi medido para os setores do Simula+; o eixo do benefício
+ * não tem fonte.
  * O sistema mostra a distância entre o declarado e o percebido; não diz o que
  * mudar (regra permanente: o Simula+ não dá dica).
  */
