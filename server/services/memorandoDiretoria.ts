@@ -119,6 +119,27 @@ const reais = (v: number) => (v < 0 ? "−" : "") + "R$ " + Math.round(Math.abs(
 const pct = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
 const CTX_VAZIO: ContextoAlerta = { produto: "", preco: 0, precoReferencia: 0, comunicacao: 0, verbaProduto: 0 };
 
+/**
+ * Dez/2026 (professor em 09/12/2026): a meta continua sendo o lucro líquido
+ * da empresa, mas memorando e carta mostram a parte que veio das decisões do
+ * departamento de marketing (o marketing gera as vendas, que pagam o resto da
+ * empresa). Só fatos, sem dizer o que corrigir. Contribuição de marketing =
+ * lucro bruto − despesa de marketing (Bendle et al., 2016, seções 3.5–3.7;
+ * Kotler e Keller, 2019, p. 746: despesa de marketing em relação às vendas).
+ */
+function fatosDoMarketing(res: any, roundNumber: number): string[] {
+  if (res?.lucroBruto == null || res?.despesasVendas == null) return [];
+  const receita = Number(res.revenue ?? 0);
+  const bruto = Number(res.lucroBruto ?? 0);
+  const mkt = Number(res.despesasVendas ?? 0);
+  const contrib = bruto - mkt;
+  return [
+    `Despesa de marketing da Rodada ${roundNumber} (comunicação, distribuição e comissões de marketplace): ${reais(mkt)}${receita > 0 ? ` (${pct((mkt / receita) * 100)} da receita)` : ""}.`,
+    `Lucro bruto das vendas: ${reais(bruto)}. Contribuição de marketing (lucro bruto menos despesa de marketing): ${reais(contrib)}${contrib < 0 ? " (negativa: as vendas não pagaram a despesa de marketing)" : ""}.`,
+    `Despesas administrativas da empresa: ${reais(Number(res.despesasAdmin ?? 0))}.`,
+  ];
+}
+
 /** Comunicados da equipe, em ordem de rodada (só turmas com as regras de dez/2026). */
 export async function comunicadosDaEquipe(storage: IStorage, team: { id: string; classId: string; companyName?: string | null; name: string }): Promise<Comunicado[]> {
   const classData = await storage.getClass(team.classId);
@@ -150,6 +171,7 @@ export async function comunicadosDaEquipe(storage: IStorage, team: { id: string;
         fatos: [
           `No memorando da Rodada ${anterior.roundNumber}, a diretoria fixou a meta de lucro líquido igual ou maior que zero na Rodada ${r.roundNumber}.`,
           `A empresa ${empresa} fechou a Rodada ${r.roundNumber} com lucro líquido de ${reais(lucro)}. A meta não foi cumprida.`,
+          ...fatosDoMarketing(res, r.roundNumber),
           "O conselho pede ao departamento de marketing que explique por que a meta não foi cumprida.",
           `Consequência na nota: menos ${DESCONTO_NOTA_CARTA} pontos na nota da Rodada ${r.roundNumber}.`,
           `Intervenção nos gastos: a partir da rodada seguinte, o departamento de marketing usa no máximo ${Math.round(TETO_VERBA_INTERVENCAO * 100)}% da verba da rodada e não pode pedir aporte, até a empresa fechar uma rodada com lucro líquido igual ou maior que zero.`,
@@ -165,6 +187,7 @@ export async function comunicadosDaEquipe(storage: IStorage, team: { id: string;
       const fatos = [
         `Lucro líquido da Rodada ${r.roundNumber}: ${reais(lucro)}${lucro < 0 ? " (prejuízo)" : ""}.`,
         `Receita: ${reais(receita)}${anterior && anterior.receita > 0 ? ` (${receita >= anterior.receita ? "+" : ""}${pct((receita / anterior.receita - 1) * 100)} em relação à Rodada ${anterior.roundNumber})` : ""}.`,
+        ...fatosDoMarketing(res, r.roundNumber),
         `Participação de mercado: ${pct(Number(res.marketShare ?? 0))}.`,
         `Caixa da empresa: ${reais(caixa)}${caixa < 0 ? " (negativo)" : ""}.`,
         `Verba do departamento de marketing para a rodada seguinte: ${reais(Number(res.budgetAfter ?? 0))}.`,
