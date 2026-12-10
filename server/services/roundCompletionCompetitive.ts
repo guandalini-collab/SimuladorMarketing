@@ -530,9 +530,9 @@ export async function calcularMercadoCompetitivo(
   // E1 (nov/2026): segmentação por produto só nas turmas com consumidor (B2C/híbrida)
   // de setores que têm segmentos definidos (por enquanto, Eletrônicos).
   const usaSegmentos = classData.businessType !== "b2b" && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
-  const nomesDasMidias: Record<string, string> = usaSegmentos || zonas
-    ? Object.fromEntries((await storage.getAllMidias()).map((m: any) => [m.id, m.nome]))
-    : {};
+  const todasAsMidias = usaSegmentos || zonas ? await storage.getAllMidias() : [];
+  const nomesDasMidias: Record<string, string> = Object.fromEntries(todasAsMidias.map((m: any) => [m.id, m.nome]));
+  const midiasComFormato: Record<string, { nome: string; formato?: string | null }> = Object.fromEntries(todasAsMidias.map((m: any) => [m.id, { nome: m.nome, formato: m.formato }]));
   const porCategoria = new Map<string, ItemEquipe[]>();
   const enviaram = new Set<string>();
   // Out/2026: com análises prontas da rodada, se alguma delas faltar (falha
@@ -669,7 +669,7 @@ export async function calcularMercadoCompetitivo(
           ? midiasPorSegmento(orcamentosAtivos(i.mix), nomesDasMidias) ?? Object.fromEntries(SEGMENTOS_ELETRONICOS.map((s) => [s.id, 0]))
           : undefined,
         ...(zonas ? {
-          investimentoPorAbrangencia: investimentoPorAbrangencia(orcamentosAtivos(i.mix), nomesDasMidias),
+          investimentoPorAbrangencia: investimentoPorAbrangencia(orcamentosAtivos(i.mix), midiasComFormato),
           lembrancaZonas: prev?.lembrancaZonas,
           presencaZonas: presencaAnterior(prev?.presencaZonas, decisoesEquipes[idx].cobertura),
         } : {}),

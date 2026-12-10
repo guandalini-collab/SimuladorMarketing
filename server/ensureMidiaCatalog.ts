@@ -1,4 +1,5 @@
 import { pool } from "./pg-storage";
+import { MULTIPLICADOR_PRECO_NACIONAL, MULTIPLICADOR_PRECO_SUL, SUFIXO_MIDIA_NACIONAL, SUFIXO_MIDIA_SUL } from "@shared/zonasMercado";
 
 // Garante que o catálogo completo de mídias exista em produção.
 //
@@ -659,9 +660,42 @@ const CATALOGO_MIDIAS: MidiaSeed[] = [
   },
 ];
 
+/**
+ * Pendência 27 (turmas com mercado por zonas): versões de TV, rádio e jornal
+ * veiculadas na Região Sul (RS, SC e PR) e no Brasil, com preço proporcional
+ * à audiência (shared/zonasMercado.ts). Só aparecem para as turmas com mercado
+ * por zonas (rota /api/midias).
+ */
+const FORMATOS_FORA_DO_RS: Record<string, string[]> = {
+  TV: ["Comercial 15s", "Comercial 30s", "Teaser (5 a 10s)", "Merchandising / Ação Integrada"],
+  Rádio: ["Spot 30s", "Testemunhal"],
+  Jornal: ["Página Inteira", "Meia Página"],
+};
+
+function midiasForaDoRS(): MidiaSeed[] {
+  const out: MidiaSeed[] = [];
+  for (const base of CATALOGO_MIDIAS) {
+    if (!FORMATOS_FORA_DO_RS[base.nome]?.includes(base.formato)) continue;
+    for (const [sufixo, mult, area] of [
+      [SUFIXO_MIDIA_SUL, MULTIPLICADOR_PRECO_SUL, "na Região Sul (RS, SC e PR)"],
+      [SUFIXO_MIDIA_NACIONAL, MULTIPLICADOR_PRECO_NACIONAL, "em rede nacional (Brasil)"],
+    ] as const) {
+      out.push({
+        ...base,
+        formato: base.formato + sufixo,
+        custoUnitarioMinimo: Math.round((base.custoUnitarioMinimo * mult) / 100) * 100,
+        quantidadeSugerida: undefined,
+        descricao: `${base.descricao ?? ""} Veiculação ${area}; preço proporcional à audiência das praças alcançadas.`.trim(),
+        orderIndex: base.orderIndex + 100,
+      });
+    }
+  }
+  return out;
+}
+
 export async function ensureMidiaCatalog(): Promise<void> {
   try {
-    for (const midia of CATALOGO_MIDIAS) {
+    for (const midia of [...CATALOGO_MIDIAS, ...midiasForaDoRS()]) {
       const existing = await pool.query(
         `SELECT id FROM midias WHERE categoria = $1 AND nome = $2 AND formato = $3 LIMIT 1`,
         [midia.categoria, midia.nome, midia.formato]

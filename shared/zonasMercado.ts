@@ -80,12 +80,14 @@ export function zonasDaCobertura(cobertura: string, coberturaAntiga = false): Zo
 
 // ------------------------------------------------------------ mídias
 
-export type AbrangenciaMidia = "local" | "estadual" | "digital";
+export type AbrangenciaMidia = "local" | "estadual" | "sul" | "nacional" | "digital";
 
 /**
  * PARÂMETRO DO MODELO: abrangência de cada mídia do catálogo (preços do RS).
  * Digital alcança todas as zonas cobertas; estadual, FW e o restante do RS;
- * local, só FW. Mídia desconhecida conta como digital.
+ * local, só FW. Mídia desconhecida conta como digital. Os formatos de TV,
+ * rádio e jornal com o sufixo " — Região Sul" ou " — Nacional" alcançam a
+ * Região Sul ou o Brasil (turmas com mercado por zonas).
  */
 const ABRANGENCIA_POR_NOME: Record<string, AbrangenciaMidia> = {
   "Google Ads": "digital",
@@ -114,7 +116,19 @@ const ABRANGENCIA_POR_NOME: Record<string, AbrangenciaMidia> = {
   "Telemarketing": "local",
 };
 
-export function abrangenciaDaMidia(nome: string | undefined): AbrangenciaMidia {
+export const SUFIXO_MIDIA_SUL = " — Região Sul";
+export const SUFIXO_MIDIA_NACIONAL = " — Nacional";
+
+/** Formato de mídia que só existe nas turmas com mercado por zonas (TV, rádio e jornal fora do RS). */
+export function midiaForaDoRS(formato: string | null | undefined): boolean {
+  return !!formato && (formato.endsWith(SUFIXO_MIDIA_SUL) || formato.endsWith(SUFIXO_MIDIA_NACIONAL));
+}
+
+export function abrangenciaDaMidia(nome: string | undefined, formato?: string | null): AbrangenciaMidia {
+  if (formato?.endsWith(SUFIXO_MIDIA_SUL)) return "sul";
+  if (formato?.endsWith(SUFIXO_MIDIA_NACIONAL)) return "nacional";
+  // Formatos digitais vendidos pelas emissoras de rádio.
+  if (nome === "Rádio" && formato && /podcast|streaming|mídia social/i.test(formato)) return "digital";
   return (nome && ABRANGENCIA_POR_NOME[nome]) || "digital";
 }
 
@@ -122,18 +136,41 @@ export function abrangenciaDaMidia(nome: string | undefined): AbrangenciaMidia {
 export const ZONAS_DA_ABRANGENCIA: Record<AbrangenciaMidia, ZonaId[]> = {
   local: ["fw"],
   estadual: ["fw", "rs"],
+  sul: ["fw", "rs", "sul"],
+  nacional: ["fw", "rs", "sul", "br"],
   digital: ["fw", "rs", "sul", "br"],
 };
+
+/**
+ * Preço da TV (e, por aproximação, do rádio e do jornal) fora do RS,
+ * proporcional à audiência: na prática do mercado o preço acompanha a
+ * audiência entregue (custo por ponto). Representatividade do ponto de
+ * audiência em 2026, domicílios com TV (Kantar IBOPE Media, via Meio &
+ * Mensagem, 18/12/2025): Gde. Porto Alegre 15.961; Gde. Curitiba 12.511;
+ * Gde. Florianópolis 5.672; 15 mercados (nacional) 277.670.
+ * [Prática de mercado; rádio e jornal: aproximação pela audiência de TV]
+ * Conferência: TV 30s no RS R$ 30.000 × 17,4 ≈ R$ 522 mil, entre o Jornal
+ * Hoje (R$ 298.700) e o Jornal Nacional (R$ 1.043.800) da tabela nacional
+ * da Globo de nov/2025.
+ */
+export const MULTIPLICADOR_PRECO_SUL = (15_961 + 12_511 + 5_672) / 15_961;
+export const MULTIPLICADOR_PRECO_NACIONAL = 277_670 / 15_961;
+
+type InfoMidia = string | { nome: string; formato?: string | null };
 
 /** Soma dos orçamentos das mídias por abrangência (R$). */
 export function investimentoPorAbrangencia(
   orcamentos: Record<string, number>,
-  nomesDasMidias: Record<string, string>,
+  midias: Record<string, InfoMidia>,
 ): Record<AbrangenciaMidia, number> {
-  const r: Record<AbrangenciaMidia, number> = { local: 0, estadual: 0, digital: 0 };
+  const r: Record<AbrangenciaMidia, number> = { local: 0, estadual: 0, sul: 0, nacional: 0, digital: 0 };
   for (const [id, v] of Object.entries(orcamentos ?? {})) {
     const n = Number(v) || 0;
-    if (n > 0) r[abrangenciaDaMidia(nomesDasMidias[id])] += n;
+    if (n <= 0) continue;
+    const info = midias[id];
+    const nome = typeof info === "string" ? info : info?.nome;
+    const formato = typeof info === "string" ? undefined : info?.formato;
+    r[abrangenciaDaMidia(nome, formato)] += n;
   }
   return r;
 }

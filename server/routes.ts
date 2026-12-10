@@ -1175,7 +1175,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // agora vem direto do catálogo real, nunca fica desatualizado nem
       // volta a se perder num deploy.
       const { generateGuiaMidiasPDF } = await import('./services/guiaMidiasPDF');
-      const midias = await storage.getAllMidias();
+      const { midiaForaDoRS } = await import("@shared/zonasMercado");
+      const { regrasDaTurma } = await import("./services/regrasMotor");
+      const teamGuia = await storage.getTeamByUser(req.session.userId);
+      const classGuia = teamGuia ? await storage.getClass(teamGuia.classId) : undefined;
+      const midias = (await storage.getAllMidias()).filter((m: any) =>
+        !midiaForaDoRS(m.formato) || (!!classGuia && regrasDaTurma(classGuia).mercadoPorZonas));
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'attachment; filename="Guia_Midias_Simula.pdf"');
@@ -8125,7 +8130,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const midias = await storage.getAllMidias();
-      res.json(midias);
+      // Pendência 27: TV, rádio e jornal da Região Sul e nacionais só
+      // aparecem para equipes de turmas com mercado por zonas.
+      const { midiaForaDoRS } = await import("@shared/zonasMercado");
+      const team = await storage.getTeamByUser(req.session.userId);
+      const classData = team ? await storage.getClass(team.classId) : undefined;
+      const { regrasDaTurma } = await import("./services/regrasMotor");
+      const comZonas = !!classData && regrasDaTurma(classData).mercadoPorZonas;
+      res.json(comZonas ? midias : midias.filter((m: any) => !midiaForaDoRS(m.formato)));
     } catch (error: any) {
       console.error("Erro ao buscar mídias:", error);
       res.status(500).json({ error: "Erro ao buscar mídias" });

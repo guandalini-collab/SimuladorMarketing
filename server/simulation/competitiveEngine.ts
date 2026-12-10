@@ -538,7 +538,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
   // numa zona, as mídias que a alcançam se somam como alcances independentes.
   const lembrancaZonas: Partial<Record<ZonaId, number>>[] = ofertas.map((o, i) => {
     const zonas = zonasDe[i];
-    const inv = o.investimentoPorAbrangencia ?? { local: 0, estadual: 0, digital: o.decisao.investimentoComunicacao };
+    const inv = o.investimentoPorAbrangencia ?? { local: 0, estadual: 0, sul: 0, nacional: 0, digital: o.decisao.investimentoComunicacao };
     const eficacia = o.eficaciaComunicacao ?? 1;
     const respostas = (Object.keys(inv) as AbrangenciaMidia[]).map((a) => {
       const area = a === "digital" ? zonas : ZONAS_DA_ABRANGENCIA[a];
