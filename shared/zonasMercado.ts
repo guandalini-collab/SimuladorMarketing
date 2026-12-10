@@ -38,11 +38,23 @@ export function parcelaDaZona(z: ZonaId): number {
   return (ZONAS.find((x) => x.id === z)?.populacao ?? 0) / POPULACAO_BRASIL_2022;
 }
 
-/** Níveis de cobertura das turmas novas (internacional sai). */
-export const COBERTURAS_ZONAS = ["local", "estadual", "regional", "nacional"] as const;
+/**
+ * Níveis de cobertura das turmas novas. Internacional sai; local também sai
+ * (decisão do professor, 10/12/2026): todas as equipes começam no estadual.
+ */
+export const COBERTURAS_ZONAS = ["estadual", "regional", "nacional"] as const;
+
+/** Ordem dos níveis, para o avanço de no máximo um nível por rodada. */
+export const NIVEL_COBERTURA: Record<string, number> = { estadual: 1, regional: 2, nacional: 3 };
+
+/** Nível máximo de cobertura permitido na rodada, dado o nível da rodada anterior (ausente = estadual). */
+export function coberturaMaximaPermitida(coberturaAnterior: string | null | undefined): string {
+  const anterior = NIVEL_COBERTURA[coberturaAnterior ?? ""] ?? 0;
+  const max = Math.max(1, Math.min(3, anterior + 1));
+  return COBERTURAS_ZONAS[anterior === 0 ? 0 : max - 1];
+}
 
 export const NOME_COBERTURA_ZONAS: Record<string, string> = {
-  local: "Local (Frederico Westphalen)",
   estadual: "Estadual (Rio Grande do Sul)",
   regional: "Regional (Região Sul: RS, SC e PR)",
   nacional: "Nacional (Brasil)",
@@ -58,7 +70,7 @@ export function zonasDaCobertura(cobertura: string, coberturaAntiga = false): Zo
   if (coberturaAntiga) c = c === "regional" ? "estadual" : c === "internacional" ? "nacional" : c;
   if (c === "internacional") c = "nacional";
   switch (c) {
-    case "local": return ["fw"];
+    case "local": return ["fw", "rs"]; // nível extinto nas turmas novas: conta como estadual
     case "estadual": return ["fw", "rs"];
     case "regional": return ["fw", "rs", "sul"];
     case "nacional": return ["fw", "rs", "sul", "br"];
@@ -159,6 +171,22 @@ export function percentualFrete(setorId: string, zona: ZonaId): number {
 export function percentualFreteReferencia(setorId: string): number {
   const fw = parcelaDaZona("fw"), rs = parcelaDaZona("rs");
   return (fw * percentualFrete(setorId, "fw") + rs * percentualFrete(setorId, "rs")) / (fw + rs);
+}
+
+// ------------------------------------------------------------ presença nos pontos de venda
+
+/**
+ * Distribuição numérica (percentual dos pontos de venda da zona que vendem a
+ * marca; prática de mercado, Bendle et al., 2016). Ao entrar numa zona fora
+ * do RS, a equipe começa com presença baixa e ganha presença a cada rodada em
+ * que continua cobrindo a zona. PARÂMETROS DO MODELO.
+ */
+export const PRESENCA_INICIAL = 0.1;
+export const CRESCIMENTO_PRESENCA = 0.05;
+
+/** Presença na rodada seguinte, para quem continua cobrindo a zona. */
+export function proximaPresenca(atual: number): number {
+  return Math.min(1, atual + CRESCIMENTO_PRESENCA);
 }
 
 // ------------------------------------------------------------ escala

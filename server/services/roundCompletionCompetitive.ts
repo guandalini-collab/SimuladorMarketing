@@ -52,6 +52,8 @@ import {
 } from "../simulation/competitiveEngine";
 import {
   COEFICIENTE_CANAIS,
+  CRESCIMENTO_PRESENCA,
+  PRESENCA_INICIAL,
   investimentoPorAbrangencia,
   parcelaDaZona,
   percentualFreteReferencia,
@@ -73,7 +75,7 @@ export function usarMotorCompetitivo(round: Pick<Round, "isPractice">): boolean 
 
 export interface EstadoMercado {
   versao: string;
-  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number; lembrancaZonas?: Partial<Record<ZonaId, number>> }> }>;
+  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number; lembrancaZonas?: Partial<Record<ZonaId, number>>; presencaZonas?: Partial<Record<ZonaId, number>> }> }>;
   concorrentes: Record<string, Record<string, EstadoConcorrente>>; // categoria -> concorrente -> estado
   /** H4 (nov/2026): dólar e IPCA da semana-base, para o custo do produto acompanhar a economia real. */
   custos?: { cambioBase: number; rodadaBase: number; cambioAtual?: number; ipca12m?: number; multiplicador?: number };
@@ -269,7 +271,7 @@ function marketplacesDaDecisao(mix: MarketingMix): string[] {
  * local, regional (= RS), nacional e internacional.
  */
 function coberturaNosNiveisNovos(cobertura: string): string {
-  return cobertura === "regional" ? "estadual" : cobertura === "internacional" ? "nacional" : cobertura;
+  return cobertura === "regional" || cobertura === "local" ? "estadual" : cobertura === "internacional" ? "nacional" : cobertura;
 }
 
 function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico", converterCobertura = false): DecisaoProduto {
@@ -472,6 +474,20 @@ export async function calcularMercadoCompetitivo(
   // na mesma medida, para a empresa média manter a margem líquida real do setor.
   const zonas = regras.mercadoPorZonas;
   const converterCobertura = zonas && !turmaComMercadoPorZonas(classData);
+  // Presença nos pontos de venda: só vale nas zonas que a equipe continua
+  // cobrindo (sair de uma zona perde a presença conquistada). Na simulação de
+  // turma antiga não há presença gravada: estima-se a presença de quem cobre
+  // a zona desde a Rodada 1 (inicial + crescimento a cada rodada).
+  const presencaAnterior = (gravada: Partial<Record<ZonaId, number>> | undefined, cobertura: string) => {
+    const cobertas = zonasDaCobertura(cobertura);
+    const out: Partial<Record<ZonaId, number>> = {};
+    for (const z of cobertas) {
+      if (z === "fw" || z === "rs") continue;
+      const p = gravada?.[z] ?? (converterCobertura ? Math.min(1, PRESENCA_INICIAL + CRESCIMENTO_PRESENCA * (round.roundNumber - 1)) : undefined);
+      if (p !== undefined) out[z] = p;
+    }
+    return out;
+  };
   const despesaAdminPct = Math.max(0,
     despesaAdministrativaCalibrada(setor.margemBruta, setor.verbaMarketingPct, setor.margemLiquida)
     - (zonas ? percentualFreteReferencia(setor.id) : 0));
@@ -655,6 +671,7 @@ export async function calcularMercadoCompetitivo(
         ...(zonas ? {
           investimentoPorAbrangencia: investimentoPorAbrangencia(orcamentosAtivos(i.mix), nomesDasMidias),
           lembrancaZonas: prev?.lembrancaZonas,
+          presencaZonas: presencaAnterior(prev?.presencaZonas, decisoesEquipes[idx].cobertura),
         } : {}),
       };
     });
@@ -698,7 +715,7 @@ export async function calcularMercadoCompetitivo(
         novoEstado.concorrentes[categoriaId][id] = { preco: o.preco, comunicacao: o.comunicacao, lembranca: o.lembranca, fidelidade: o.fidelidade, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
       } else if (o.equipeId) {
         const dg = desgaste.get(o.id);
-        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
+        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({ kpis: kpisDaOferta(o, resultado), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao });

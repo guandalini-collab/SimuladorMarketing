@@ -2,6 +2,7 @@ import type { SegmentoConsumidor } from "@shared/segmentacao";
 import { alcanceMarketplaces, tarifasMarketplaces } from "@shared/marketplaces";
 import {
   ZONAS, ZONAS_DA_ABRANGENCIA, parcelaDaZona, zonasDaCobertura, percentualFrete, fatorEscala,
+  PRESENCA_INICIAL, proximaPresenca,
   type ZonaId, type AbrangenciaMidia,
 } from "@shared/zonasMercado";
 
@@ -151,6 +152,12 @@ export interface Oferta {
   lembrancaZonas?: Partial<Record<ZonaId, number>>;
   /** Mercado por zonas: investimento em mídias por abrangência (R$). Ausente = tudo digital. */
   investimentoPorAbrangencia?: Record<AbrangenciaMidia, number>;
+  /**
+   * Mercado por zonas: presença nos pontos de venda de cada zona nesta
+   * semana (0..1). Zona ausente: equipe no RS = 1; equipe fora do RS =
+   * PRESENCA_INICIAL; concorrente simulado = 1 (já estabelecido).
+   */
+  presencaZonas?: Partial<Record<ZonaId, number>>;
 }
 
 /**
@@ -283,6 +290,8 @@ export interface ResultadoOferta {
   fatorEscala?: number;
   /** Mercado por zonas: lembrança e vendas de cada zona coberta. */
   lembrancaZonas?: Partial<Record<ZonaId, number>>;
+  /** Mercado por zonas: presença nos pontos de venda para a semana seguinte (só zonas cobertas). */
+  presencaZonas?: Partial<Record<ZonaId, number>>;
   vendasPorZona?: Partial<Record<ZonaId, { unidades: number; receita: number }>>;
 }
 
@@ -550,7 +559,18 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
     return out;
   });
 
-  // 2) Cada zona é um mercado próprio.
+  // Presença nos pontos de venda nesta semana (distribuição numérica).
+  const presenca = ofertas.map((o, i) => {
+    const out: Partial<Record<ZonaId, number>> = {};
+    for (const z of zonasDe[i]) {
+      const p = o.presencaZonas?.[z];
+      out[z] = p !== undefined ? p : o.tipo === "equipe" && (z === "sul" || z === "br") ? PRESENCA_INICIAL : 1;
+    }
+    return out;
+  });
+
+  // 2) Cada zona é um mercado próprio; a presença nos pontos de venda
+  // multiplica a atratividade da oferta na zona.
   const ctxZona = (z: ZonaId): ContextoCategoria => ({ ...ctx, valorSemanal: valorZona(z), coberturaPorZonas: true });
   const porZona = ZONAS.map((z) => {
     const idx = ofertas.map((_, i) => i).filter((i) => zonasDe[i].includes(z.id));
@@ -558,7 +578,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
     const r = calcularCategoria(
       ctxZona(z.id),
       idx.map((i) => ({ ...ofertas[i], lembrancaFixa: lembrancaZonas[i][z.id] })),
-      fatoresAtratividade ? idx.map((i) => fatoresAtratividade[i] ?? 1) : undefined,
+      idx.map((i) => (fatoresAtratividade?.[i] ?? 1) * (presenca[i][z.id] ?? 1)),
     );
     return { zona: z.id, idx, r };
   }).filter((x): x is { zona: ZonaId; idx: number[]; r: ResultadoCategoria } => x !== null);
@@ -614,6 +634,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
       frete,
       fatorEscala: escala,
       lembrancaZonas: lembrancaZonas[i],
+      presencaZonas: Object.fromEntries(Object.entries(presenca[i]).map(([z, p]) => [z, proximaPresenca(p ?? 1)])),
       vendasPorZona,
     };
   });

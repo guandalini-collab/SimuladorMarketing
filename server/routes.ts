@@ -4736,7 +4736,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const classData = await storage.getClass(team.classId);
       const sector = classData?.sector ? marketSectors.find(s => s.id === classData.sector) : undefined;
-      
+
+      // Pendência 27: cobertura em três níveis, avanço de um nível por rodada.
+      {
+        const { erroDeCoberturaNoEnvio } = await import("./services/coberturaZonas");
+        const erro = await erroDeCoberturaNoEnvio(storage, classData, team, activeRound, existing.productId, existing.distributionCoverage);
+        if (erro) return res.status(400).json({ error: "Cobertura não permitida nesta rodada", details: erro });
+      }
+
       const estimatedCost = await custoEstimadoDaDecisao(storage, team, existing as any, classData ?? undefined, () => calculateMarketingSpend(
         existing as any,
         sector?.averageMargin
@@ -8409,6 +8416,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             details: `Falta concluir: ${pendentes.map((s) => s.label).join(", ")}.`,
           });
         }
+
+        // Pendência 27: cobertura em três níveis, avanço de um nível por rodada.
+        const { erroDeCoberturaNoEnvio } = await import("./services/coberturaZonas");
+        const erroCobertura = await erroDeCoberturaNoEnvio(storage, classDataForGate, team, round, productId, mixData.distributionCoverage);
+        if (erroCobertura) return res.status(400).json({ error: "Cobertura não permitida nesta rodada", details: erroCobertura });
       }
 
       const data = insertMarketingMixSchema.parse({
