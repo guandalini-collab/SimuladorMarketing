@@ -75,6 +75,14 @@ const COVERAGE_OPTIONS: ChoiceOption[] = [
   { value: "internacional", label: "Internacional", description: "Exportação para outros países", icon: Globe, testId: "radio-cob-inter" },
 ];
 
+// Pendência 27 (turmas com mercado por zonas): três níveis, a partir do estadual.
+const COVERAGE_OPTIONS_ZONAS: ChoiceOption[] = [
+  { value: "estadual", label: "Estadual", description: "Rio Grande do Sul", icon: MapPin, testId: "radio-cob-estadual" },
+  { value: "regional", label: "Região Sul", description: "Rio Grande do Sul, Santa Catarina e Paraná", icon: MapIcon, testId: "radio-cob-regional" },
+  { value: "nacional", label: "Nacional", description: "Todo o Brasil", icon: Flag, testId: "radio-cob-nacional" },
+];
+const NIVEL_COBERTURA_ZONAS: Record<string, number> = { estadual: 1, regional: 2, nacional: 3 };
+
 const PRICE_STRATEGY_OPTIONS: ChoiceOption[] = [
   { value: "penetracao", label: "Penetração", description: "Preço baixo para ganhar mercado rapidamente", icon: TrendingDown, testId: "radio-preco-pen" },
   { value: "competitivo", label: "Competitivo", description: "Preço similar aos concorrentes", icon: Scale, testId: "radio-preco-comp" },
@@ -164,10 +172,17 @@ export default function Decisoes() {
     enabled: !!team?.classId,
   });
 
-  const { data: custosDecisao } = useQuery<{ ativo: boolean; receitaReferencia: number; custoCobertura: Record<string, number>; custoPorCanal: number; custoPorTipoDeCanal?: Record<string, number> }>({
+  const { data: custosDecisao } = useQuery<{
+    ativo: boolean; receitaReferencia: number; custoCobertura: Record<string, number>; custoPorCanal: number; custoPorTipoDeCanal?: Record<string, number>;
+    mercadoPorZonas?: boolean; regioesPorCobertura?: Record<string, number>; coberturaMaximaPorProduto?: Record<string, string>; coberturaMaximaPadrao?: string;
+  }>({
     queryKey: ["/api/team/custos-da-decisao"],
     enabled: !!team?.id && decisionsAllowed,
   });
+  // Mercado por zonas: cobertura gravada fora dos três níveis (ou ausente) vale como estadual.
+  const coberturaZonas = !!custosDecisao?.mercadoPorZonas;
+  const normalizarCobertura = (c: string | undefined) =>
+    coberturaZonas ? (c && NIVEL_COBERTURA_ZONAS[c] ? c : "estadual") : (c || "regional");
 
   const { data: midias = [] } = useQuery<any[]>({
     queryKey: ["/api/midias"],
@@ -236,7 +251,7 @@ export default function Decisoes() {
   const priceStrategy = currentProductDecisions.priceStrategy;
   const price = currentProductDecisions.priceValue;
   const distributionChannels = currentProductDecisions.distributionChannels;
-  const distributionCoverage = currentProductDecisions.distributionCoverage;
+  const distributionCoverage = normalizarCobertura(currentProductDecisions.distributionCoverage);
   const marketplacesEscolhidos = currentProductDecisions.marketplaces ?? [];
   const promotionMix = currentProductDecisions.promotionMix;
   const promotionIntensity = currentProductDecisions.promotionIntensity;
@@ -449,6 +464,7 @@ export default function Decisoes() {
               productId: product.id,
               isDraft: false,
               ...decisionsPayload,
+              distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage),
             });
             const data = await res.json();
             return { product, data };
@@ -638,6 +654,7 @@ export default function Decisoes() {
           productId: product.id,
           isDraft: true,
           ...decisionsPayload,
+          distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage),
         });
       }
 
@@ -679,37 +696,57 @@ export default function Decisoes() {
   // Custo de distribuição = receita de referência × (cobertura + canais).
   const distribuicaoDoProduto = (channels: string[] | undefined, coverage: string | undefined) => {
     if (!custosDecisao?.ativo) return 0;
-    const cobertura = custosDecisao.custoCobertura[coverage || "regional"] ?? custosDecisao.custoCobertura.regional ?? 0;
+    const cob = normalizarCobertura(coverage);
+    const cobertura = custosDecisao.custoCobertura[cob] ?? custosDecisao.custoCobertura.regional ?? 0;
     // Grupo D: cada canal tem custo próprio (mesma regra do servidor).
     const porTipo = custosDecisao.custoPorTipoDeCanal ?? {};
     const canais = channels && channels.length > 0
       ? channels.reduce((s, c) => s + (porTipo[c] ?? custosDecisao.custoPorCanal), 0)
       : custosDecisao.custoPorCanal;
-    return custosDecisao.receitaReferencia * (cobertura + canais);
+    // Mercado por zonas: o custo dos canais se repete em cada região atendida.
+    const regioes = coberturaZonas ? (custosDecisao.regioesPorCobertura?.[cob] ?? 1) : 1;
+    return custosDecisao.receitaReferencia * (cobertura + canais * regioes);
   };
   const allProductsDistributionTotal = products.reduce((sum: number, product: any) => {
     const d = product.id === selectedProductId
       ? { distributionChannels, distributionCoverage }
-      : productDecisions[product.id] ?? { distributionChannels: ["varejo"], distributionCoverage: "regional" };
+      : productDecisions[product.id] ?? { distributionChannels: ["varejo"], distributionCoverage: normalizarCobertura(undefined) };
     return sum + distribuicaoDoProduto(d.distributionChannels, d.distributionCoverage);
   }, 0);
   const productDistributionTotal = distribuicaoDoProduto(distributionChannels, distributionCoverage);
 
   // Grupo A (nov/2026): custo de cada opção da Praça à vista, por rodada.
   // Mesma fórmula de distribuicaoDoProduto; só exibição.
+  const regioesDaCobertura = (cobertura: string) =>
+    coberturaZonas ? (custosDecisao?.regioesPorCobertura?.[cobertura] ?? 1) : 1;
   const custoCanalPraca = (canal: string) => {
     if (!custosDecisao?.ativo) return 0;
     const porTipo = custosDecisao.custoPorTipoDeCanal;
-    return custosDecisao.receitaReferencia * (porTipo?.[canal] ?? custosDecisao.custoPorCanal);
+    return custosDecisao.receitaReferencia * (porTipo?.[canal] ?? custosDecisao.custoPorCanal) * regioesDaCobertura(distributionCoverage);
   };
   const custoCoberturaPraca = (cobertura: string) =>
     custosDecisao?.ativo ? custosDecisao.receitaReferencia * (custosDecisao.custoCobertura[cobertura] ?? 0) : 0;
   const channelOptionsComCusto: ChoiceOption[] = custosDecisao?.ativo
     ? CHANNEL_OPTIONS.map((o) => ({ ...o, description: `${o.description} · ${formatarNumeroBR(custoCanalPraca(o.value), 'moeda')} por rodada` }))
     : CHANNEL_OPTIONS;
-  const coverageOptionsComCusto: ChoiceOption[] = custosDecisao?.ativo
-    ? COVERAGE_OPTIONS.map((o) => ({ ...o, description: `${o.description} · ${formatarNumeroBR(custoCoberturaPraca(o.value), 'moeda')} por rodada` }))
-    : COVERAGE_OPTIONS;
+  // Mercado por zonas: nível máximo do produto nesta rodada (um nível acima do da rodada anterior).
+  const coberturaMaximaDoProduto = coberturaZonas
+    ? (custosDecisao?.coberturaMaximaPorProduto?.[selectedProductId ?? ""] ?? custosDecisao?.coberturaMaximaPadrao ?? "estadual")
+    : null;
+  const opcoesDeCobertura = coberturaZonas ? COVERAGE_OPTIONS_ZONAS : COVERAGE_OPTIONS;
+  const coverageOptionsComCusto: ChoiceOption[] = coberturaZonas
+    ? COVERAGE_OPTIONS_ZONAS.map((o) => {
+        const regioes = regioesDaCobertura(o.value);
+        const bloqueada = (NIVEL_COBERTURA_ZONAS[o.value] ?? 1) > (NIVEL_COBERTURA_ZONAS[coberturaMaximaDoProduto ?? "estadual"] ?? 1);
+        return {
+          ...o,
+          disabled: bloqueada,
+          description: `${o.description} · custo dos canais ${regioes === 1 ? "de uma região" : `multiplicado por ${regioes} (uma vez por região atendida)`}; frete descontado das vendas em cada região${bloqueada ? " · indisponível nesta rodada" : ""}`,
+        };
+      })
+    : custosDecisao?.ativo
+      ? COVERAGE_OPTIONS.map((o) => ({ ...o, description: `${o.description} · ${formatarNumeroBR(custoCoberturaPraca(o.value), 'moeda')} por rodada` }))
+      : COVERAGE_OPTIONS;
 
   const midiaNames: Record<string, string> = Object.fromEntries(
     midias.map((m: any) => [m.id, m.formato ? `${m.nome} — ${m.formato}` : m.nome]),
@@ -1279,6 +1316,12 @@ export default function Decisoes() {
                   options={coverageOptionsComCusto}
                   ariaLabel="Cobertura de distribuição"
                 />
+                {coberturaZonas && coberturaMaximaDoProduto && (
+                  <p className="mt-3 text-sm text-muted-foreground" data-testid="cobertura-maxima">
+                    A cobertura avança no máximo um nível por rodada, a partir do estadual; recuar é livre.
+                    Nesta rodada, este produto pode chegar até: <strong className="text-foreground">{COVERAGE_OPTIONS_ZONAS.find((o) => o.value === coberturaMaximaDoProduto)?.label}</strong>.
+                  </p>
+                )}
                 <div className="mt-6 p-4 bg-primary/10 rounded-lg border border-primary/20">
                   <p className="text-sm">
                     <strong className="text-primary">Canais selecionados:</strong>{" "}
@@ -1289,8 +1332,8 @@ export default function Decisoes() {
                   {custosDecisao?.ativo && (
                     <div className="mt-3 space-y-1 border-t border-primary/20 pt-3 text-sm" data-testid="praca-custos">
                       <p className="flex justify-between gap-3">
-                        <span className="text-muted-foreground">Cobertura {COVERAGE_OPTIONS.find((o) => o.value === distributionCoverage)?.label ?? ""}</span>
-                        <span className="tabular-nums">{formatarNumeroBR(custoCoberturaPraca(distributionCoverage || "regional"), 'moeda')}</span>
+                        <span className="text-muted-foreground">Cobertura {opcoesDeCobertura.find((o) => o.value === distributionCoverage)?.label ?? ""}</span>
+                        <span className="tabular-nums">{coberturaZonas ? "sem custo fixo" : formatarNumeroBR(custoCoberturaPraca(distributionCoverage || "regional"), 'moeda')}</span>
                       </p>
                       {distributionChannels.length > 0 ? distributionChannels.map((c) => (
                         <p key={c} className="flex justify-between gap-3">

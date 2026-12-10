@@ -16,7 +16,7 @@ const RECURSOS: Record<string, string> = { basico: "Básicas", intermediario: "I
 const POSICIONAMENTO: Record<string, string> = { qualidade: "Qualidade", preco: "Preço", inovacao: "Inovação" };
 const ESTRATEGIA_PRECO: Record<string, string> = { penetracao: "Penetração", competitivo: "Competitivo", skimming: "Desnatamento (Skimming)", valor: "Baseado em valor" };
 const CANAIS: Record<string, string> = { varejo: "Varejo físico", ecommerce: "E-commerce próprio", marketplace: "Marketplaces", atacado: "Atacado", franquias: "Franquias", direto: "Venda direta" };
-const COBERTURA: Record<string, string> = { local: "Local", regional: "Regional", nacional: "Nacional", internacional: "Internacional" };
+const COBERTURA: Record<string, string> = { local: "Local", estadual: "Estadual", regional: "Regional", nacional: "Nacional", internacional: "Internacional" };
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 

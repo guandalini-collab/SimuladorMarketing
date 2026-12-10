@@ -184,9 +184,17 @@ export { INICIO_REGRAS_DEZ2026 };
  */
 export const MERCADO_POR_ZONAS_LIBERADO = false;
 
-export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
+/**
+ * Antes da liberação, a regra já vale nas turmas de demonstração (só o
+ * professor as vê; alunos fictícios), para a partida de teste completa.
+ */
+function turmaDeDemonstracao(classData: { name?: string | null }): boolean {
+  return typeof classData.name === "string" && classData.name.startsWith("DEMO — ");
+}
+
+export function regrasDaTurma(classData: { createdAt?: Date | string | null; name?: string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: MERCADO_POR_ZONAS_LIBERADO && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData) }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: (MERCADO_POR_ZONAS_LIBERADO || turmaDeDemonstracao(classData)) && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData) }
     : { ...REGRAS_ATUAIS };
 }
 

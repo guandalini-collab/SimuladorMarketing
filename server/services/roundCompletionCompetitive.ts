@@ -52,7 +52,10 @@ import {
 } from "../simulation/competitiveEngine";
 import {
   COEFICIENTE_CANAIS,
+  COBERTURAS_ZONAS,
   CRESCIMENTO_PRESENCA,
+  coberturaMaximaPermitida,
+  regioesAtendidas,
   PRESENCA_INICIAL,
   investimentoPorAbrangencia,
   parcelaDaZona,
@@ -250,8 +253,11 @@ const ALVO_DOS_CONCORRENTES: Record<string, { id: string; aderencia: number }> =
 /** Custo da decisão no motor competitivo: comunicação (mídias) + distribuição. */
 export function custoDecisaoCompetitiva(mix: Pick<MarketingMix, "promotionBudgets" | "promotionMix" | "distributionChannels" | "distributionCoverage">, receitaRef: number, coberturaPorZonas = false): number {
   const midias = investimentoEmMidias(mix);
-  // Mercado por zonas (turmas novas): a cobertura não tem custo fixo; o frete sai das vendas.
-  return midias + custoDistribuicao({ canais: mix.distributionChannels ?? [], cobertura: mix.distributionCoverage ?? "regional" }, receitaRef, coberturaPorZonas);
+  // Mercado por zonas (turmas novas): a cobertura não tem custo fixo; o frete sai das vendas
+  // e o custo dos canais cresce com as regiões atendidas (mesma regra do motor).
+  const cobertura = mix.distributionCoverage ?? (coberturaPorZonas ? "estadual" : "regional");
+  const distribuicao = custoDistribuicao({ canais: mix.distributionChannels ?? [], cobertura }, receitaRef, coberturaPorZonas);
+  return midias + distribuicao * (coberturaPorZonas ? regioesAtendidas(cobertura) : 1);
 }
 
 const MULT_DEMANDA: Record<string, number> = { retracao: 0.9, estavel: 1.0, aquecida: 1.1 };
@@ -919,19 +925,48 @@ export async function custoEstimadoDaDecisao(
  */
 export async function parametrosDeCustoDaEquipe(
   storage: IStorage,
-  team: Pick<Team, "classId">,
-): Promise<{ ativo: boolean; receitaReferencia: number; custoCobertura: Record<string, number>; custoPorCanal: number; custoPorTipoDeCanal?: Record<string, number> }> {
+  team: Pick<Team, "id" | "classId">,
+): Promise<{
+  ativo: boolean; receitaReferencia: number; custoCobertura: Record<string, number>; custoPorCanal: number; custoPorTipoDeCanal?: Record<string, number>;
+  mercadoPorZonas?: boolean; regioesPorCobertura?: Record<string, number>; coberturaMaximaPorProduto?: Record<string, string>; coberturaMaximaPadrao?: string;
+}> {
   const inativo = { ativo: false, receitaReferencia: 0, custoCobertura: {}, custoPorCanal: 0 };
   const classData = await storage.getClass(team.classId);
   if (!classData) return inativo;
   const round = await storage.getCurrentRound(team.classId);
   if (!round || !setorDaTurma(classData)?.verbaMarketingPct || !(await rodadaNoMotorCompetitivo(storage, round))) return inativo;
   const teams = await storage.getTeamsByClass(team.classId);
-  return {
+  const base = {
     ativo: true,
     receitaReferencia: receitaReferenciaDaTurma(classData, teams.length),
     custoCobertura: { ...CUSTO_COBERTURA },
     custoPorCanal: CUSTO_POR_CANAL,
     custoPorTipoDeCanal: { ...CUSTO_POR_TIPO_DE_CANAL },
+  };
+  const { regrasDaTurma } = await import("./regrasMotor");
+  if (!regrasDaTurma(classData).mercadoPorZonas) return base;
+  // Pendência 27: três níveis (estadual, regional, nacional), sem custo fixo de
+  // cobertura; canais × regiões atendidas; avanço de um nível por rodada
+  // (mesma regra de erroDeCoberturaNoEnvio; rodada de treino é livre).
+  const coberturaMaximaPorProduto: Record<string, string> = {};
+  let coberturaMaximaPadrao = "estadual";
+  if (round.isPractice) {
+    coberturaMaximaPadrao = "nacional";
+  } else {
+    const rodadas = await storage.getRoundsByClass(team.classId);
+    const anterior = rodadas.find((r) => !r.isPractice && r.roundNumber === round.roundNumber - 1);
+    if (anterior) {
+      for (const m of await storage.getMarketingMixesByTeamAndRound(team.id, anterior.id)) {
+        if (m.submittedAt && m.productId) coberturaMaximaPorProduto[m.productId] = coberturaMaximaPermitida(m.distributionCoverage);
+      }
+    }
+  }
+  return {
+    ...base,
+    custoCobertura: Object.fromEntries(COBERTURAS_ZONAS.map((c) => [c, 0])),
+    mercadoPorZonas: true,
+    regioesPorCobertura: Object.fromEntries(COBERTURAS_ZONAS.map((c) => [c, regioesAtendidas(c)])),
+    coberturaMaximaPorProduto,
+    coberturaMaximaPadrao,
   };
 }

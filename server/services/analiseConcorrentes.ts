@@ -31,8 +31,11 @@ const QUALIDADES = ["basico", "medio", "premium"] as const;
 const NOME_QUALIDADE: Record<string, string> = { basico: "básica", medio: "média", premium: "premium" };
 const CANAIS = ["varejo", "ecommerce", "marketplace", "atacado", "franquias", "direto"] as const;
 const NOME_CANAL: Record<string, string> = { varejo: "Varejo físico", ecommerce: "E-commerce próprio", marketplace: "Marketplaces", atacado: "Atacado", franquias: "Franquias", direto: "Venda direta" };
-const COBERTURAS = ["local", "regional", "nacional", "internacional"] as const;
-const NOME_COBERTURA: Record<string, string> = { local: "Local", regional: "Regional", nacional: "Nacional", internacional: "Internacional" };
+const COBERTURAS_ANTIGAS = ["local", "regional", "nacional", "internacional"];
+const NOME_COBERTURA_ANTIGA: Record<string, string> = { local: "Local", regional: "Regional", nacional: "Nacional", internacional: "Internacional" };
+// Pendência 27 (turmas com mercado por zonas): estadual, Região Sul e nacional.
+const COBERTURAS_ZONAS = ["estadual", "regional", "nacional"];
+const NOME_COBERTURA_ZONAS: Record<string, string> = { estadual: "Estadual", regional: "Região Sul", nacional: "Nacional" };
 const NOME_POSICIONAMENTO: Record<string, string> = { qualidade: "qualidade", preco: "preço", inovacao: "inovação" };
 
 const brl = (v: number) => (Math.round(v) < 0 ? "−" : "") + "R$ " + Math.abs(Math.round(v)).toLocaleString("pt-BR");
@@ -168,6 +171,11 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
   const nomesEquipes = new Map<string, string>();
   for (const t of await storage.getTeamsByClass(classData.id)) nomesEquipes.set(t.id, t.companyName || t.name);
 
+  const { regrasDaTurma } = await import("./regrasMotor");
+  const porZonas = regrasDaTurma(classData).mercadoPorZonas;
+  const COBERTURAS = porZonas ? COBERTURAS_ZONAS : COBERTURAS_ANTIGAS;
+  const NOME_COBERTURA = porZonas ? NOME_COBERTURA_ZONAS : NOME_COBERTURA_ANTIGA;
+
   const analises: AnaliseDoProduto[] = [];
   for (const produto of produtos) {
     const cat: any = categoriaDoProduto(classData.sector, produto) ?? setor?.categories?.[0];
@@ -262,7 +270,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       const canaisUsados = new Set(ofertas.flatMap((o) => o.canais ?? []));
       for (const c of CANAIS) if (!canaisUsados.has(c)) pontosCegos.push({ texto: `Nenhuma empresa usou o canal ${NOME_CANAL[c]}.`, criterio: "Canais usados pelas empresas da categoria na rodada anterior." });
       const coberturasUsadas = new Set(ofertas.map((o) => o.cobertura));
-      for (const c of COBERTURAS) if (!coberturasUsadas.has(c)) pontosCegos.push({ texto: `Nenhuma empresa usou a cobertura ${NOME_COBERTURA[c].toLowerCase()}.`, criterio: "Coberturas usadas pelas empresas da categoria na rodada anterior." });
+      for (const c of COBERTURAS) if (!coberturasUsadas.has(c)) pontosCegos.push({ texto: `Nenhuma empresa usou a cobertura ${NOME_COBERTURA[c] === "Região Sul" ? "da Região Sul" : NOME_COBERTURA[c].toLowerCase()}.`, criterio: "Coberturas usadas pelas empresas da categoria na rodada anterior." });
     }
     if (pontosCegos.length > 0) {
       oportunidades.push({ texto: `${pontosCegos.length} espaço(s) do mercado não atendido(s) por nenhuma empresa na rodada anterior (lista na etapa 5, Pontos cegos dos concorrentes).`, criterio: "Qualidades, canais e coberturas que nenhuma empresa da categoria usou na rodada anterior." });

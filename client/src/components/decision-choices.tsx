@@ -24,6 +24,8 @@ export interface ChoiceOption {
   // Posição ordinal (1..levelMax) para opções que formam uma escala,
   // como básico → médio → premium. Mostrada como barras de nível.
   level?: number;
+  // Opção indisponível nesta escolha (ex.: nível acima do permitido na rodada).
+  disabled?: boolean;
 }
 
 function LevelBars({ level, max, active }: { level: number; max: number; active: boolean }) {
@@ -177,6 +179,7 @@ export function ScaleSelector({ value, onValueChange, options, disabled, ariaLab
             <RadioGroupPrimitive.Item
               key={option.value}
               value={option.value}
+              disabled={option.disabled}
               data-testid={option.testId}
               className={cn(
                 "group relative z-10 flex flex-col items-center gap-2 rounded-lg px-1 pb-1 text-center",
