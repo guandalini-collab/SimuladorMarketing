@@ -237,8 +237,8 @@ export const marketSectors: MarketSector[] = [
     categories: [
       {
         id: "racao-premium",
-        name: "Ração Premium",
-        description: "Ração super premium para cães e gatos",
+        name: "Ração seca",
+        description: "Ração seca para cães e gatos (econômica, premium ou super premium, conforme a qualidade escolhida)",
         averagePrice: 175.89,
         demandLevel: "alta",
         unidade: "saco 15 kg",

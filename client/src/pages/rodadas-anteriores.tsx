@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { History } from "lucide-react";
 import { formatarNumeroBR } from "@/lib/formatters";
+import { rotuloQualidade } from "@shared/fichaProduto";
 import { useRodadasEncerradas, useDadosDaRodada, custoUnitarioDaRodada, unidadesVendidas } from "@/hooks/use-rodadas-encerradas";
 
 const QUALIDADE: Record<string, string> = { basico: "Básica", medio: "Média", premium: "Premium" };
@@ -104,7 +105,7 @@ export default function RodadasAnteriores() {
                   <CardContent className="space-y-5">
                     <div>
                       <h3 className="mb-1 text-sm font-semibold">Decisões</h3>
-                      <Linha rotulo="Qualidade" valor={QUALIDADE[mix?.productQuality] ?? mix?.productQuality ?? "—"} />
+                      <Linha rotulo="Qualidade" valor={mix?.productQuality ? rotuloQualidade(setor?.id, cat?.id, mix.productQuality, QUALIDADE[mix.productQuality] ?? mix.productQuality) : "—"} />
                       <Linha rotulo="Características" valor={RECURSOS[mix?.productFeatures] ?? mix?.productFeatures ?? "—"} />
                       <Linha rotulo="Posicionamento" valor={POSICIONAMENTO[mix?.brandPositioning] ?? mix?.brandPositioning ?? "—"} />
                       <Linha rotulo="Estratégia de preço" valor={ESTRATEGIA_PRECO[mix?.priceStrategy] ?? mix?.priceStrategy ?? "—"} />

@@ -731,7 +731,7 @@ export default function Decisoes() {
   // (exemplos de mercado) e o custo unitário que o motor usa. Só dados.
   const ficha = fichaDaCategoria(marketSector?.id, productCategory?.id);
   const qualityOptions: ChoiceOption[] = ficha
-    ? QUALITY_OPTIONS.map((o) => ({ ...o, description: ficha.qualidade[o.value as keyof typeof ficha.qualidade] ?? o.description }))
+    ? QUALITY_OPTIONS.map((o) => ({ ...o, label: ficha.rotulosQualidade?.[o.value as keyof typeof ficha.qualidade] ?? o.label, description: ficha.qualidade[o.value as keyof typeof ficha.qualidade] ?? o.description }))
     : QUALITY_OPTIONS;
   const featuresOptions: ChoiceOption[] = ficha
     ? FEATURES_OPTIONS.map((o) => ({ ...o, description: ficha.recursos[o.value as keyof typeof ficha.recursos] ?? o.description }))

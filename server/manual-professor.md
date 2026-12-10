@@ -673,7 +673,7 @@ A coluna Confiança indica **alta** (fonte institucional), **média** (levantame
 | Educação e Cursos | Graduação EAD | mensalidade | R$ 214,00 | alta |
 | Educação e Cursos | Graduação Presencial | mensalidade | R$ 835,00 | alta |
 | Educação e Cursos | Pós-graduação (Especialização/MBA) | mensalidade | R$ 550,00 | média |
-| Pet Care | Ração Premium | saco 15 kg | R$ 175,89 | média |
+| Pet Care | Ração seca | saco 15 kg | R$ 175,89 | média |
 | Pet Care | Petisco | pacote 500 g | R$ 29,00 | média |
 | Pet Care | Brinquedo | unidade (mordedor) | R$ 21,76 | média |
 | Pet Care | Caminha | unidade | R$ 67,85 | média |

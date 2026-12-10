@@ -21,6 +21,8 @@ export const FATOR_CUSTO_RECURSOS: Record<string, number> = { basico: 0.94, inte
 const TRIBUTOS = 0.12;
 
 export interface FichaCategoria {
+  /** Nome de cada nível de qualidade quando o mercado usa nomes próprios (ex.: ração econômica, premium e super premium). */
+  rotulosQualidade?: Record<"basico" | "medio" | "premium", string>;
   qualidade: Record<"basico" | "medio" | "premium", string>;
   recursos: Record<"basico" | "intermediario" | "completo", string>;
 }
@@ -76,9 +78,43 @@ export const FICHAS_ELETRONICOS: Record<string, FichaCategoria> = {
   },
 };
 
+/**
+ * Pet Care (dez/2026, decisão do professor em 09/12): a categoria "Ração
+ * Premium" passou a se chamar "Ração seca" (o id continua "racao-premium" para
+ * preservar o histórico). O mercado divide a ração em econômica, premium e
+ * super premium — classificação comercial, sem regulamentação oficial
+ * [Prática de mercado: Petlove e Itatiaia, consultadas em 09/12/2026]. Os
+ * níveis do motor continuam básico/médio/premium; só o nome mostrado muda.
+ * O preço de referência (mediana de ofertas de "ração premium", 15 kg) fica
+ * no nível do meio.
+ */
+export const FICHAS_PETS: Record<string, FichaCategoria> = {
+  "racao-premium": {
+    rotulosQualidade: { basico: "Econômica", medio: "Premium", premium: "Super premium" },
+    qualidade: {
+      basico: "Econômica: ingredientes de menor custo, menor digestibilidade; o animal precisa comer mais gramas por dia",
+      medio: "Premium: proteína de melhor qualidade e boa digestibilidade, padrão mais vendido em pet shops",
+      premium: "Super premium: proteína de origem animal selecionada, alta digestibilidade, nutracêuticos (ex.: condroitina e glucosamina)",
+    },
+    recursos: {
+      basico: "Uma fórmula para todas as idades e portes",
+      intermediario: "Fórmulas por idade (filhote, adulto, idoso) e por porte",
+      completo: "Fórmulas por idade, porte e necessidade específica (castrado, pele sensível, controle de peso)",
+    },
+  },
+};
+
 export function fichaDaCategoria(setorId: string | undefined, categoriaId: string | undefined): FichaCategoria | null {
-  if (setorId !== "eletronicos" || !categoriaId) return null;
-  return FICHAS_ELETRONICOS[categoriaId] ?? null;
+  if (!categoriaId) return null;
+  if (setorId === "eletronicos") return FICHAS_ELETRONICOS[categoriaId] ?? null;
+  if (setorId === "pets") return FICHAS_PETS[categoriaId] ?? null;
+  return null;
+}
+
+/** Nome do nível de qualidade para mostrar ao aluno (nome próprio do mercado, quando houver). */
+export function rotuloQualidade(setorId: string | undefined, categoriaId: string | undefined, nivel: string, padrao: string): string {
+  const r = fichaDaCategoria(setorId, categoriaId)?.rotulosQualidade;
+  return (r && (r as Record<string, string>)[nivel]) || padrao;
 }
 
 /**
