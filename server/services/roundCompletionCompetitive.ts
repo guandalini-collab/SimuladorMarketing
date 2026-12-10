@@ -465,7 +465,7 @@ export async function calcularMercadoCompetitivo(
   const { regrasDaTurma, REGRAS_ATUAIS } = await import("./regrasMotor");
   const regras = { ...regrasDaTurma(classData), ...(opcoes.regras ?? {}) };
   const anterior = await estadoAnterior(classData.id, round.roundNumber);
-  const perfis = concorrentesDaTurma(numeroDeConcorrentes(classData));
+  const perfis = concorrentesDaTurma(numeroDeConcorrentes(classData), regras.concorrentesPorSetor ? setor.id : null);
   const valorSemanal = valorSemanalCategoria(classData);
   const numeroEmpresas = teams.length + perfis.length;
   const receitaRef = receitaReferencia({ valorSemanal, numeroEmpresas });

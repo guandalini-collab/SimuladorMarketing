@@ -23,6 +23,17 @@ export function turmaComMercadoPorZonas(classData: { createdAt?: Date | string |
   return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_MERCADO_ZONAS.getTime();
 }
 
+/**
+ * Concorrentes com a estrutura real de cada setor (pedido do professor em
+ * 10/12/2026). Só para turmas criadas a partir de 00h de 11/12/2026 (Brasília).
+ */
+export const INICIO_CONCORRENTES_SETOR = new Date("2026-12-11T03:00:00Z");
+
+export function turmaComConcorrentesPorSetor(classData: { createdAt?: Date | string | null } | null | undefined): boolean {
+  const criada = classData?.createdAt ? new Date(classData.createdAt) : null;
+  return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_CONCORRENTES_SETOR.getTime();
+}
+
 /** Modo da nota relativa da turma (shared/notaRodada.ts). */
 export function modoNotaDaTurma(classData: { createdAt?: Date | string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" {
   return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";

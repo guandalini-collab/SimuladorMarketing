@@ -682,12 +682,65 @@ export const PERFIS_CONCORRENTES: PerfilConcorrente[] = [
   { id: "delta", nome: "Delta", perfil: "Regional (forte no RS)", precoRelativo: 0.95, qualidade: "medio", recursos: "basico", posicionamento: "preco", estrategiaPreco: "competitivo", cobertura: "regional", canais: ["varejo", "direto"], comunicacaoPct: 0.006, lembrancaInicial: 0.5, fidelidadeInicial: 60 },
 ];
 
-/** Os N concorrentes da turma (repete os perfis com sufixo quando N > 4). */
-export function concorrentesDaTurma(n: number): PerfilConcorrente[] {
+/**
+ * Concorrentes por setor (turmas criadas a partir de 11/12/2026). Empresas
+ * fictícias, mas com a estrutura do mercado real de cada setor: quantos
+ * líderes, quanto concentram, em que faixa de preço e por quais canais vendem.
+ * A ordem da lista é a ordem de entrada (com 2 concorrentes, entram os 2 primeiros).
+ *
+ * Eletrônicos — mercado concentrado. Smartphones no Brasil, 1º sem. 2025
+ * (Counterpoint, via Canaltech): líder 38%, segundo 30%; o terceiro (marca
+ * importada, forte em e-commerce e no mercado cinza) bem atrás; a marca
+ * premium global completa o grupo. [Prática de mercado]
+ * Saúde e Bem-estar — mercado fragmentado. Suplementos: R$ 7,6 bi em 2025
+ * (BRASNUTRI/Euromonitor); os dois maiores grupos nacionais faturam cerca de
+ * R$ 1 a 1,15 bi cada (≈ 13% a 15% do mercado; Bloomberg Línea, 2025); marcas
+ * nativas digitais crescem pelo e-commerce (ex.: R$ 100 mi). [Prática de mercado]
+ * Pet Care — fragmentado: os cinco maiores fabricantes têm participação
+ * modesta (Mordor Intelligence, 2025); lojas especializadas vendem 46,9% da
+ * ração (Mordor, 2025); multinacionais premium, nacional super premium de pet
+ * shop, popular de supermercado e atacado, e regionais. [Prática de mercado]
+ *
+ * PARÂMETRO DO MODELO: preço relativo, comunicação, lembrança e fidelidade
+ * iniciais foram calibrados para reproduzir essa concentração (teste de
+ * 10/12/2026 registrado na pendência 27); as fontes não dão esses números.
+ */
+export const PERFIS_POR_SETOR: Record<string, PerfilConcorrente[]> = {
+  eletronicos: [
+    { id: "alfa", nome: "Alfa", perfil: "Líder de linha ampla", precoRelativo: 1.1, qualidade: "medio", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "competitivo", cobertura: "nacional", canais: ["varejo", "ecommerce", "marketplace", "atacado"], comunicacaoPct: 0.018, lembrancaInicial: 0.9, fidelidadeInicial: 70 },
+    { id: "beta", nome: "Beta", perfil: "Vice-líder de custo-benefício", precoRelativo: 0.95, qualidade: "medio", recursos: "intermediario", posicionamento: "preco", estrategiaPreco: "competitivo", cobertura: "nacional", canais: ["varejo", "ecommerce", "marketplace", "atacado"], comunicacaoPct: 0.014, lembrancaInicial: 0.8, fidelidadeInicial: 60 },
+    { id: "gama", nome: "Gama", perfil: "Importada de preço baixo (on-line)", precoRelativo: 0.8, qualidade: "basico", recursos: "intermediario", posicionamento: "preco", estrategiaPreco: "penetracao", cobertura: "nacional", canais: ["ecommerce", "marketplace"], comunicacaoPct: 0.005, lembrancaInicial: 0.5, fidelidadeInicial: 45 },
+    { id: "delta", nome: "Delta", perfil: "Premium global", precoRelativo: 1.7, qualidade: "premium", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "skimming", cobertura: "nacional", canais: ["franquias", "ecommerce"], comunicacaoPct: 0.006, lembrancaInicial: 0.5, fidelidadeInicial: 70 },
+  ],
+  saude: [
+    { id: "alfa", nome: "Alfa", perfil: "Líder nacional de linha ampla", precoRelativo: 1.05, qualidade: "medio", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "competitivo", cobertura: "nacional", canais: ["varejo", "ecommerce", "marketplace", "atacado"], comunicacaoPct: 0.012, lembrancaInicial: 0.6, fidelidadeInicial: 55 },
+    { id: "beta", nome: "Beta", perfil: "Grupo nacional com marcas importadas premium", precoRelativo: 1.35, qualidade: "premium", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "skimming", cobertura: "nacional", canais: ["varejo", "ecommerce"], comunicacaoPct: 0.007, lembrancaInicial: 0.45, fidelidadeInicial: 60 },
+    { id: "gama", nome: "Gama", perfil: "Marca nativa digital", precoRelativo: 1.1, qualidade: "medio", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "competitivo", cobertura: "nacional", canais: ["ecommerce", "direto", "marketplace"], comunicacaoPct: 0.012, lembrancaInicial: 0.35, fidelidadeInicial: 55 },
+    { id: "delta", nome: "Delta", perfil: "Popular de farmácia e atacado", precoRelativo: 0.78, qualidade: "basico", recursos: "basico", posicionamento: "preco", estrategiaPreco: "penetracao", cobertura: "nacional", canais: ["varejo", "atacado"], comunicacaoPct: 0.005, lembrancaInicial: 0.5, fidelidadeInicial: 50 },
+  ],
+  pets: [
+    { id: "alfa", nome: "Alfa", perfil: "Multinacional de supermercado e pet shop", precoRelativo: 1.1, qualidade: "medio", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "competitivo", cobertura: "nacional", canais: ["varejo", "atacado", "ecommerce", "marketplace"], comunicacaoPct: 0.014, lembrancaInicial: 0.7, fidelidadeInicial: 60 },
+    { id: "beta", nome: "Beta", perfil: "Nacional super premium de pet shop", precoRelativo: 1.6, qualidade: "premium", recursos: "completo", posicionamento: "qualidade", estrategiaPreco: "skimming", cobertura: "nacional", canais: ["franquias", "ecommerce"], comunicacaoPct: 0.005, lembrancaInicial: 0.4, fidelidadeInicial: 70 },
+    { id: "gama", nome: "Gama", perfil: "Popular de volume (supermercado e atacado)", precoRelativo: 0.8, qualidade: "basico", recursos: "basico", posicionamento: "preco", estrategiaPreco: "penetracao", cobertura: "nacional", canais: ["varejo", "atacado"], comunicacaoPct: 0.005, lembrancaInicial: 0.55, fidelidadeInicial: 50 },
+    { id: "delta", nome: "Delta", perfil: "Regional (forte no RS)", precoRelativo: 0.9, qualidade: "medio", recursos: "basico", posicionamento: "preco", estrategiaPreco: "competitivo", cobertura: "regional", canais: ["varejo", "atacado"], comunicacaoPct: 0.005, lembrancaInicial: 0.45, fidelidadeInicial: 60 },
+  ],
+};
+
+/** Todos os perfis (genéricos e por setor), para achar um concorrente pelo nome do perfil. */
+export function todosOsPerfis(): PerfilConcorrente[] {
+  return [...PERFIS_CONCORRENTES, ...Object.values(PERFIS_POR_SETOR).flat()];
+}
+
+/**
+ * Os N concorrentes da turma (repete os perfis com sufixo quando N > 4).
+ * Com setorId (turmas com concorrentes por setor), usa os perfis do setor.
+ */
+export function concorrentesDaTurma(n: number, setorId?: string | null): PerfilConcorrente[] {
   const total = limitar(Math.round(n || 4), 1, 12);
+  const lista = (setorId && PERFIS_POR_SETOR[setorId]) || PERFIS_CONCORRENTES;
   return Array.from({ length: total }, (_, i) => {
-    const base = PERFIS_CONCORRENTES[i % PERFIS_CONCORRENTES.length];
-    const volta = Math.floor(i / PERFIS_CONCORRENTES.length);
+    const base = lista[i % lista.length];
+    const volta = Math.floor(i / lista.length);
     return volta === 0 ? base : { ...base, id: `${base.id}${volta + 1}`, nome: `${base.nome} ${volta + 1}` };
   });
 }

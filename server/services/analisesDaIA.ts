@@ -170,7 +170,8 @@ async function contextoDoMercado(storage: IStorage, classData: Class, round: Rou
     linhas.push(`Mercado semanal estimado por categoria na praça: ${moeda(valorSemanalCategoria(classData))}.`);
   }
   const nConc = numeroDeConcorrentes(classData);
-  const perfis = concorrentesDaTurma(nConc).map((p) => `${p.nome} (${p.perfil})`).join(", ");
+  const { regrasDaTurma } = await import("./regrasMotor");
+  const perfis = concorrentesDaTurma(nConc, regrasDaTurma(classData).concorrentesPorSetor ? setor?.id : null).map((p) => `${p.nome} (${p.perfil})`).join(", ");
   linhas.push(`Empresas no mercado do jogo: ${teams.length} equipe(s) da turma, todas marcas novas, e ${nConc} concorrente(s) já estabelecido(s): ${perfis || PERFIS_CONCORRENTES.map((p) => p.nome).join(", ")}.`);
 
   if (estado?.categorias?.length) {

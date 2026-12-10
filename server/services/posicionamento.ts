@@ -169,7 +169,7 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
   const linha = r.rows[0];
   const estado = linha?.estado as import("./roundCompletionCompetitive").EstadoMercado | undefined;
   if (!estado?.categorias?.length) return [];
-  const { beneficioPercebido, PERFIS_CONCORRENTES } = await import("../simulation/competitiveEngine");
+  const { beneficioPercebido, todosOsPerfis } = await import("../simulation/competitiveEngine");
   const { categoriaDoProduto } = await import("./marketBulletin");
   const { produtosDaRodada } = await import("./analisesDaIA");
   const rodadaDoEstado = (await storage.getRoundsByClass(classData.id)).find((x) => x.roundNumber === linha.round_number);
@@ -183,7 +183,7 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
     if (!cat.ofertas.some((o) => o.equipeId === team.id)) continue;
     const recursosDe = (o: (typeof cat.ofertas)[number]): string => {
       if (o.recursos) return o.recursos;
-      if (o.tipo === "concorrente") return PERFIS_CONCORRENTES.find((p) => p.perfil === o.perfil)?.recursos ?? "intermediario";
+      if (o.tipo === "concorrente") return todosOsPerfis().find((p) => p.perfil === o.perfil)?.recursos ?? "intermediario";
       const mix = mixes.find((m: any) => m.teamId === o.equipeId && (!o.produtoId || m.productId === o.produtoId)
         && categoriaDoProduto(classData.sector, produtos.find((p) => p.id === m.productId) ?? null)?.id === cat.categoriaId);
       return (mix as any)?.productFeatures ?? "intermediario";

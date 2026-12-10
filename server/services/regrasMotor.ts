@@ -63,6 +63,11 @@ export interface RegrasMotor {
    * frete por zona, economia de escala e tipo de produto (shared/zonasMercado.ts).
    */
   mercadoPorZonas: boolean;
+  /**
+   * Concorrentes simulados com a estrutura do mercado real de cada setor
+   * (PERFIS_POR_SETOR em competitiveEngine.ts). Turmas criadas a partir de 11/12/2026.
+   */
+  concorrentesPorSetor: boolean;
 }
 
 export const REGRAS_ATUAIS: RegrasMotor = {
@@ -75,6 +80,7 @@ export const REGRAS_ATUAIS: RegrasMotor = {
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
   mercadoPorZonas: false,
+  concorrentesPorSetor: false,
 };
 
 export interface VarianteRegra {
@@ -158,9 +164,16 @@ export const VARIANTES: VarianteRegra[] = [
     base: "Pendência 27 (docs-claude/projeto/claude/proposta-regras-pendencia-27.md): IBGE, Censo 2022; Correios, tabela de contrato de 12/04/2025; ILOS 2026; Hooley, cap. 10; Takahashi (2013); PBL (2008); Kotler e Armstrong (2015, Tabela 8.1).",
     regras: { mercadoPorZonas: true },
   },
+  {
+    id: "concorrentes-por-setor",
+    nome: "Concorrentes com a estrutura real de cada setor",
+    descricao: "Os concorrentes simulados deixam de ser os mesmos quatro perfis em todos os setores. Eletrônicos: mercado concentrado (líder de linha ampla, vice-líder de custo-benefício, importada on-line de preço baixo e premium global). Saúde e Bem-estar: fragmentado (líder nacional, grupo com marcas importadas premium, marca nativa digital, popular de farmácia). Pet Care: multinacional, super premium de pet shop, popular de supermercado e regional do RS. Regra em produção para turmas criadas a partir de 11/12/2026.",
+    base: "Pedido do professor (10/12/2026), pendência 27. Counterpoint (smartphones no Brasil, 1º sem. 2025); BRASNUTRI/Euromonitor e Bloomberg Línea (suplementos, 2025); Mordor Intelligence (pet food no Brasil, 2025) [Prática de mercado]. Preço relativo, comunicação e lembrança iniciais: parâmetros calibrados [Sem literatura].",
+    regras: { concorrentesPorSetor: true },
+  },
 ];
 
-import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026, turmaComMercadoPorZonas } from "@shared/regrasTurma";
+import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026, turmaComMercadoPorZonas, turmaComConcorrentesPorSetor } from "@shared/regrasTurma";
 export { INICIO_REGRAS_DEZ2026 };
 
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
@@ -173,7 +186,7 @@ export const MERCADO_POR_ZONAS_LIBERADO = false;
 
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: MERCADO_POR_ZONAS_LIBERADO && turmaComMercadoPorZonas(classData) }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: MERCADO_POR_ZONAS_LIBERADO && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData) }
     : { ...REGRAS_ATUAIS };
 }
 
