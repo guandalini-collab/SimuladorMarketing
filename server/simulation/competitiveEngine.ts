@@ -1,7 +1,7 @@
 import type { SegmentoConsumidor } from "@shared/segmentacao";
 import { alcanceMarketplaces, tarifasMarketplaces } from "@shared/marketplaces";
 import {
-  ZONAS, ZONAS_DA_ABRANGENCIA, parcelaDaZona, zonasDaCobertura, percentualFrete, fatorEscala,
+  ZONAS, ZONAS_DA_ABRANGENCIA, parcelaDaZona, zonasDaCobertura, percentualFrete, fatorEscala, regioesAtendidas,
   PRESENCA_INICIAL, proximaPresenca,
   type ZonaId, type AbrangenciaMidia,
 } from "@shared/zonasMercado";
@@ -628,9 +628,10 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
       cpv: unidades * custoUnitario,
       tributos,
       comunicacao: o.decisao.investimentoComunicacao,
-      distribuicao: custoDistribuicao(o.decisao, receitaRef, true) + frete,
+      // Estrutura por região atendida: canais e parte fixa da administração.
+      distribuicao: custoDistribuicao(o.decisao, receitaRef, true) * regioesAtendidas(o.decisao.cobertura) + frete,
       comissaoMarketplace: comissao,
-      administrativo: (0.5 * receitaRef + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),
+      administrativo: (0.5 * receitaRef * regioesAtendidas(o.decisao.cobertura) + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),
       frete,
       fatorEscala: escala,
       lembrancaZonas: lembrancaZonas[i],

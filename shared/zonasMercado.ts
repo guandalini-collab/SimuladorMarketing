@@ -230,8 +230,19 @@ export function proximaPresenca(atual: number): number {
 
 /** 10% de queda a cada vez que o volume dobra: expoente log2(0,9). */
 export const EXPOENTE_ESCALA = Math.log2(0.9);
-export const PISO_ESCALA = 0.9;
+export const PISO_ESCALA = 0.95;
 export const TETO_ESCALA = 1.25;
+
+/**
+ * Regiões que a empresa atende (RS conta como uma, com FW): estadual 1,
+ * regional 2, nacional 3. Cada região nova exige estrutura própria (gestão
+ * comercial, contratos com distribuidores e varejistas da região); por isso o
+ * custo fixo dos canais e a parte fixa da despesa administrativa crescem com
+ * o número de regiões. PARÂMETRO DO MODELO [Sem literatura para o valor].
+ */
+export function regioesAtendidas(cobertura: string): number {
+  return Math.max(1, zonasDaCobertura(cobertura).filter((z) => z !== "fw").length);
+}
 
 /** Fator sobre o custo unitário pelo volume vendido em relação ao volume de referência. */
 export function fatorEscala(volume: number, volumeReferencia: number): number {
