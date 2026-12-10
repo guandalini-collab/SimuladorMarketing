@@ -1,5 +1,9 @@
 import type { SegmentoConsumidor } from "@shared/segmentacao";
 import { alcanceMarketplaces, tarifasMarketplaces } from "@shared/marketplaces";
+import {
+  ZONAS, ZONAS_DA_ABRANGENCIA, parcelaDaZona, zonasDaCobertura, percentualFrete, fatorEscala,
+  type ZonaId, type AbrangenciaMidia,
+} from "@shared/zonasMercado";
 
 /**
  * Motor de mercado competitivo do Simula+ (v3, out/2026).
@@ -138,6 +142,15 @@ export interface Oferta {
   segmentoAlvo?: { id: string; aderencia: number };
   /** E1: parcela da verba de mídias nas mídias preferidas de cada segmento (0..1). */
   midiasPorSegmento?: Record<string, number>;
+  /**
+   * Pendência 27 (mercado por zonas): lembrança já calculada para a zona; o
+   * núcleo usa este valor em vez de recalcular pela comunicação.
+   */
+  lembrancaFixa?: number;
+  /** Mercado por zonas: lembrança de cada zona na semana anterior. */
+  lembrancaZonas?: Partial<Record<ZonaId, number>>;
+  /** Mercado por zonas: investimento em mídias por abrangência (R$). Ausente = tudo digital. */
+  investimentoPorAbrangencia?: Record<AbrangenciaMidia, number>;
 }
 
 /**
@@ -181,6 +194,13 @@ export interface ContextoCategoria {
    * segmentos, a categoria tem um único consumidor médio, como antes.
    */
   segmentos?: { segmento: SegmentoConsumidor; peso: number }[];
+  /**
+   * Pendência 27 (mercado por zonas, turmas novas): dentro da zona a oferta
+   * está coberta (sem o fator de alcance da cobertura) e o alcance dos canais
+   * usa o coeficiente do tipo de produto.
+   */
+  coberturaPorZonas?: boolean;
+  coeficienteCanais?: number;
 }
 
 /**
@@ -257,6 +277,13 @@ export interface ResultadoOferta {
   administrativo: number;
   /** Dez/2026 (turmas novas): comissão e tarifa dos marketplaces sobre as vendas feitas neles (R$). */
   comissaoMarketplace: number;
+  /** Mercado por zonas (turmas novas): custo logístico (R$, já incluído em distribuicao). */
+  frete?: number;
+  /** Mercado por zonas: fator de escala aplicado ao custo unitário. */
+  fatorEscala?: number;
+  /** Mercado por zonas: lembrança e vendas de cada zona coberta. */
+  lembrancaZonas?: Partial<Record<ZonaId, number>>;
+  vendasPorZona?: Partial<Record<ZonaId, { unidades: number; receita: number }>>;
 }
 
 export interface ResultadoCategoria {
@@ -291,8 +318,9 @@ export function receitaReferencia(ctx: Pick<ContextoCategoria, "valorSemanal" | 
   return ctx.valorSemanal / Math.max(1, ctx.numeroEmpresas);
 }
 
-export function custoDistribuicao(decisao: Pick<DecisaoProduto, "canais" | "cobertura">, receitaRef: number): number {
-  const cobertura = CUSTO_COBERTURA[decisao.cobertura] ?? CUSTO_COBERTURA.regional;
+export function custoDistribuicao(decisao: Pick<DecisaoProduto, "canais" | "cobertura">, receitaRef: number, coberturaPorZonas = false): number {
+  // Mercado por zonas: a cobertura deixa de ter custo fixo; o frete incide sobre a venda em cada zona.
+  const cobertura = coberturaPorZonas ? 0 : CUSTO_COBERTURA[decisao.cobertura] ?? CUSTO_COBERTURA.regional;
   const canais = decisao.canais.length > 0
     ? decisao.canais.reduce((s, c) => s + (CUSTO_POR_TIPO_DE_CANAL[c] ?? CUSTO_POR_CANAL), 0)
     : CUSTO_POR_CANAL;
@@ -320,9 +348,9 @@ function coerenciaPrecoProduto(d: DecisaoProduto, precoRef: number): number {
   return f;
 }
 
-function alcanceDistribuicao(d: DecisaoProduto): number {
-  const cobertura = ALCANCE_COBERTURA[d.cobertura] ?? ALCANCE_COBERTURA.regional;
-  const canais = 1 - Math.exp(-0.6 * Math.max(1, d.canais.length));
+function alcanceDistribuicao(d: DecisaoProduto, ctx?: Pick<ContextoCategoria, "coberturaPorZonas" | "coeficienteCanais">): number {
+  const cobertura = ctx?.coberturaPorZonas ? 1 : ALCANCE_COBERTURA[d.cobertura] ?? ALCANCE_COBERTURA.regional;
+  const canais = 1 - Math.exp(-(ctx?.coeficienteCanais ?? 0.6) * Math.max(1, d.canais.length));
   return cobertura * canais;
 }
 
@@ -339,6 +367,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
 
   // 1) Lembrança de marca após a semana (adstock)
   const lembrancas = ofertas.map((o) => {
+    if (o.lembrancaFixa !== undefined) return limitar(o.lembrancaFixa, 0.02, 0.98);
     const resposta = 1 - Math.exp(-(o.decisao.investimentoComunicacao * (o.eficaciaComunicacao ?? 1)) / escalaComunicacao);
     return limitar(RETENCAO_LEMBRANCA * o.lembrancaAnterior + (1 - RETENCAO_LEMBRANCA) * resposta, 0.02, 0.98);
   });
@@ -349,7 +378,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
     const precoEfetivo = o.decisao.preco / vp;
     const termoValor = Math.pow(Math.max(0.05, precoEfetivo / ref), -elasticidade);
     const termoMarca = Math.pow(lembrancas[i], 0.6);
-    const termoDistribuicao = alcanceDistribuicao(o.decisao);
+    const termoDistribuicao = alcanceDistribuicao(o.decisao, ctx);
     const termoFidelidade = 0.85 + 0.3 * (o.fidelidadeAnterior / 100);
     const fator = fatoresAtratividade?.[i] ?? 1;
     return termoValor * termoMarca * termoDistribuicao * termoFidelidade * coerenciaPrecoProduto(o.decisao, ref) * fator;
@@ -413,7 +442,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
     const receitaBruta = unidades * o.decisao.preco;
     const vp = valorPercebido(o.decisao);
     const valorRelativo = vp / (o.decisao.preco / ref); // >1: mais valor que o preço sugere
-    const satisfacao = limitar(50 + 30 * Math.log(valorRelativo) / Math.log(1.6) + 10 * (alcanceDistribuicao(o.decisao) - 0.5), 5, 98);
+    const satisfacao = limitar(50 + 30 * Math.log(valorRelativo) / Math.log(1.6) + 10 * (alcanceDistribuicao(o.decisao, ctx) - 0.5), 5, 98);
     const fidelidade = limitar(RETENCAO_FIDELIDADE * o.fidelidadeAnterior + (1 - RETENCAO_FIDELIDADE) * satisfacao, 0, 100);
     const custoUnitario = custoBase * (CUSTO_QUALIDADE[o.decisao.qualidade] ?? 1) * (CUSTO_RECURSOS[o.decisao.recursos] ?? 1);
     return {
@@ -456,6 +485,145 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
     r.participacaoUnidades = unidadesTotal > 0 ? (r.unidades / unidadesTotal) * 100 : 0;
   }
 
+  return {
+    categoriaId: ctx.categoriaId,
+    categoriaNome: ctx.categoriaNome,
+    precoReferencia: ref,
+    demandaUnidades: unidadesTotal,
+    receitaTotal,
+    precoMedioPraticado: unidadesTotal > 0 ? receitaTotal / unidadesTotal : ref,
+    ofertas: resultados,
+  };
+}
+
+// ---------------------------------------------------------------- mercado por zonas
+
+/**
+ * Pendência 27 (turmas novas): lembrança de uma marca numa zona em que a
+ * empresa passa a vender e ainda não é conhecida. PARÂMETRO DO MODELO (é o
+ * piso da lembrança no núcleo).
+ */
+export const LEMBRANCA_ZONA_NOVA = 0.02;
+
+export interface OpcoesZonas {
+  /** Decisões gravadas com os níveis antigos de cobertura (simulação de turma antiga). */
+  coberturaAntiga?: boolean;
+}
+
+/**
+ * Mercado em quatro zonas (shared/zonasMercado.ts). Cada zona é um mercado
+ * de atratividade próprio (Cooper e Nakanishi, 1988), disputado só por quem a
+ * cobre; a lembrança é calculada por zona conforme a abrangência das mídias;
+ * o frete incide sobre a receita de cada zona; o custo unitário segue a
+ * escala do volume total vendido. ctx.valorSemanal continua sendo o valor da
+ * categoria no RS (base da verba e da receita de referência).
+ */
+export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Oferta[], fatoresAtratividade?: number[], opcoes: OpcoesZonas = {}): ResultadoCategoria {
+  const ref = ctx.precoReferencia;
+  const valorBrasil = ctx.valorSemanal / PARTICIPACAO_RS;
+  const valorZona = (z: ZonaId) => valorBrasil * parcelaDaZona(z);
+  const zonasDe = ofertas.map((o) => zonasDaCobertura(o.decisao.cobertura, opcoes.coberturaAntiga));
+
+  // 1) Lembrança por zona: cada abrangência de mídia responde ao valor da
+  // área que ela cobre (o mesmo R$ rende menos lembrança num mercado maior);
+  // numa zona, as mídias que a alcançam se somam como alcances independentes.
+  const lembrancaZonas: Partial<Record<ZonaId, number>>[] = ofertas.map((o, i) => {
+    const zonas = zonasDe[i];
+    const inv = o.investimentoPorAbrangencia ?? { local: 0, estadual: 0, digital: o.decisao.investimentoComunicacao };
+    const eficacia = o.eficaciaComunicacao ?? 1;
+    const respostas = (Object.keys(inv) as AbrangenciaMidia[]).map((a) => {
+      const area = a === "digital" ? zonas : ZONAS_DA_ABRANGENCIA[a];
+      const escala = Math.max(1, area.reduce((s, z) => s + valorZona(z), 0) * ESCALA_COMUNICACAO);
+      return { zonas: area.filter((z) => zonas.includes(z)), r: 1 - Math.exp(-((Number(inv[a]) || 0) * eficacia) / escala) };
+    });
+    const out: Partial<Record<ZonaId, number>> = {};
+    for (const z of zonas) {
+      const resposta = 1 - respostas.filter((x) => x.zonas.includes(z)).reduce((p, x) => p * (1 - x.r), 1);
+      // Sem lembrança por zona (1ª rodada ou estado antigo): a lembrança da
+      // equipe vale no RS, mercado-base do jogo; fora dele a marca é nova.
+      // Concorrentes simulados já são conhecidos em toda a área que cobrem.
+      const anterior = o.lembrancaZonas
+        ? o.lembrancaZonas[z] ?? LEMBRANCA_ZONA_NOVA
+        : o.tipo === "equipe" && (z === "sul" || z === "br") ? LEMBRANCA_ZONA_NOVA : o.lembrancaAnterior;
+      out[z] = limitar(RETENCAO_LEMBRANCA * anterior + (1 - RETENCAO_LEMBRANCA) * resposta, 0.02, 0.98);
+    }
+    return out;
+  });
+
+  // 2) Cada zona é um mercado próprio.
+  const ctxZona = (z: ZonaId): ContextoCategoria => ({ ...ctx, valorSemanal: valorZona(z), coberturaPorZonas: true });
+  const porZona = ZONAS.map((z) => {
+    const idx = ofertas.map((_, i) => i).filter((i) => zonasDe[i].includes(z.id));
+    if (idx.length === 0) return null;
+    const r = calcularCategoria(
+      ctxZona(z.id),
+      idx.map((i) => ({ ...ofertas[i], lembrancaFixa: lembrancaZonas[i][z.id] })),
+      fatoresAtratividade ? idx.map((i) => fatoresAtratividade[i] ?? 1) : undefined,
+    );
+    return { zona: z.id, idx, r };
+  }).filter((x): x is { zona: ZonaId; idx: number[]; r: ResultadoCategoria } => x !== null);
+
+  // 3) Soma das zonas; frete, escala, distribuição e estrutura da empresa.
+  const receitaRef = receitaReferencia(ctx);
+  const volumeReferencia = (ctx.valorSemanal / ref) * ctx.multiplicadorDemanda / Math.max(1, ctx.numeroEmpresas);
+  const resultados: ResultadoOferta[] = ofertas.map((o, i) => {
+    let unidades = 0, receitaBruta = 0, tributos = 0, comissao = 0, frete = 0, pesoL = 0, somaL = 0, pesoA = 0, somaA = 0;
+    let base: ResultadoOferta | undefined;
+    const vendasPorZona: Partial<Record<ZonaId, { unidades: number; receita: number }>> = {};
+    for (const pz of porZona) {
+      const k = pz.idx.indexOf(i);
+      if (k < 0) continue;
+      const ro = pz.r.ofertas[k];
+      base = base ?? ro;
+      unidades += ro.unidades;
+      receitaBruta += ro.receitaBruta;
+      tributos += ro.tributos;
+      comissao += ro.comissaoMarketplace;
+      frete += ro.receitaBruta * (percentualFrete(ctx.setorId, pz.zona) / 100);
+      vendasPorZona[pz.zona] = { unidades: ro.unidades, receita: ro.receitaBruta };
+      const w = valorZona(pz.zona);
+      pesoL += w; somaL += w * ro.lembranca;
+      pesoA += w; somaA += w * ro.atratividade;
+    }
+    const escala = fatorEscala(unidades, volumeReferencia);
+    const custoUnitario = (base?.custoUnitario ?? 0) * escala;
+    return {
+      id: o.id,
+      tipo: o.tipo,
+      empresa: o.empresa,
+      equipeId: o.equipeId,
+      produtoId: o.produtoId,
+      categoriaId: ctx.categoriaId,
+      preco: o.decisao.preco,
+      unidades,
+      receitaBruta,
+      participacaoValor: 0,
+      participacaoUnidades: 0,
+      lembranca: pesoL > 0 ? somaL / pesoL : o.lembrancaAnterior,
+      fidelidade: base?.fidelidade ?? o.fidelidadeAnterior,
+      satisfacao: base?.satisfacao ?? 50,
+      valorPercebido: base?.valorPercebido ?? 1,
+      atratividade: pesoA > 0 ? somaA / pesoA : 0,
+      custoUnitario,
+      cpv: unidades * custoUnitario,
+      tributos,
+      comunicacao: o.decisao.investimentoComunicacao,
+      distribuicao: custoDistribuicao(o.decisao, receitaRef, true) + frete,
+      comissaoMarketplace: comissao,
+      administrativo: (0.5 * receitaRef + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),
+      frete,
+      fatorEscala: escala,
+      lembrancaZonas: lembrancaZonas[i],
+      vendasPorZona,
+    };
+  });
+
+  const receitaTotal = resultados.reduce((s, r) => s + r.receitaBruta, 0);
+  const unidadesTotal = resultados.reduce((s, r) => s + r.unidades, 0);
+  for (const r of resultados) {
+    r.participacaoValor = receitaTotal > 0 ? (r.receitaBruta / receitaTotal) * 100 : 0;
+    r.participacaoUnidades = unidadesTotal > 0 ? (r.unidades / unidadesTotal) * 100 : 0;
+  }
   return {
     categoriaId: ctx.categoriaId,
     categoriaNome: ctx.categoriaNome,
@@ -522,6 +690,8 @@ export interface EstadoConcorrente {
   comunicacao: number;
   lembranca: number;
   fidelidade: number;
+  /** Mercado por zonas (turmas novas): lembrança de cada zona. */
+  lembrancaZonas?: Partial<Record<ZonaId, number>>;
 }
 
 /**

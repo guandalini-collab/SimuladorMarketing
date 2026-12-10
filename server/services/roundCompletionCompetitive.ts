@@ -28,6 +28,7 @@ import {
   PARTICIPACAO_RS,
   SEMANAS_NO_ANO,
   calcularCategoria,
+  calcularCategoriaPorZonas,
   concorrentesDaTurma,
   custoDistribuicao,
   decisaoConcorrente,
@@ -49,6 +50,16 @@ import {
   CUSTO_POR_CANAL,
   CUSTO_POR_TIPO_DE_CANAL,
 } from "../simulation/competitiveEngine";
+import {
+  COEFICIENTE_CANAIS,
+  investimentoPorAbrangencia,
+  parcelaDaZona,
+  percentualFreteReferencia,
+  tipoDoProduto,
+  zonasDaCobertura,
+  type ZonaId,
+} from "@shared/zonasMercado";
+import { turmaComMercadoPorZonas } from "@shared/regrasTurma";
 
 /** Liga/desliga o motor competitivo (rodadas de teste seguem no motor V1). */
 export const MOTOR_COMPETITIVO_ATIVO = true;
@@ -62,7 +73,7 @@ export function usarMotorCompetitivo(round: Pick<Round, "isPractice">): boolean 
 
 export interface EstadoMercado {
   versao: string;
-  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number }> }>;
+  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number; lembrancaZonas?: Partial<Record<ZonaId, number>> }> }>;
   concorrentes: Record<string, Record<string, EstadoConcorrente>>; // categoria -> concorrente -> estado
   /** H4 (nov/2026): dólar e IPCA da semana-base, para o custo do produto acompanhar a economia real. */
   custos?: { cambioBase: number; rodadaBase: number; cambioAtual?: number; ipca12m?: number; multiplicador?: number };
@@ -235,9 +246,10 @@ const ALVO_DOS_CONCORRENTES: Record<string, { id: string; aderencia: number }> =
 };
 
 /** Custo da decisão no motor competitivo: comunicação (mídias) + distribuição. */
-export function custoDecisaoCompetitiva(mix: Pick<MarketingMix, "promotionBudgets" | "promotionMix" | "distributionChannels" | "distributionCoverage">, receitaRef: number): number {
+export function custoDecisaoCompetitiva(mix: Pick<MarketingMix, "promotionBudgets" | "promotionMix" | "distributionChannels" | "distributionCoverage">, receitaRef: number, coberturaPorZonas = false): number {
   const midias = investimentoEmMidias(mix);
-  return midias + custoDistribuicao({ canais: mix.distributionChannels ?? [], cobertura: mix.distributionCoverage ?? "regional" }, receitaRef);
+  // Mercado por zonas (turmas novas): a cobertura não tem custo fixo; o frete sai das vendas.
+  return midias + custoDistribuicao({ canais: mix.distributionChannels ?? [], cobertura: mix.distributionCoverage ?? "regional" }, receitaRef, coberturaPorZonas);
 }
 
 const MULT_DEMANDA: Record<string, number> = { retracao: 0.9, estavel: 1.0, aquecida: 1.1 };
@@ -252,8 +264,17 @@ function marketplacesDaDecisao(mix: MarketingMix): string[] {
   return escolhidos.length > 0 ? escolhidos : MARKETPLACES.map((m) => m.id);
 }
 
-function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico"): DecisaoProduto {
+/**
+ * Mercado por zonas na simulação de turma antiga: os níveis gravados eram
+ * local, regional (= RS), nacional e internacional.
+ */
+function coberturaNosNiveisNovos(cobertura: string): string {
+  return cobertura === "regional" ? "estadual" : cobertura === "internacional" ? "nacional" : cobertura;
+}
+
+function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico", converterCobertura = false): DecisaoProduto {
   const midias = investimentoEmMidias(mix);
+  const cobertura = mix.distributionCoverage ?? "regional";
   return {
     qualidade: mix.productQuality,
     recursos: mix.productFeatures,
@@ -261,7 +282,7 @@ function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["mark
     estrategiaPreco: mix.priceStrategy,
     preco: mix.priceValue,
     canais: mix.distributionChannels ?? [],
-    cobertura: mix.distributionCoverage ?? "regional",
+    cobertura: converterCobertura ? coberturaNosNiveisNovos(cobertura) : cobertura,
     investimentoComunicacao: midias,
     ...(regraMarketplaces === "escolha" ? { marketplaces: marketplacesDaDecisao(mix) } : {}),
   };
@@ -446,7 +467,14 @@ export async function calcularMercadoCompetitivo(
   const valorSemanal = valorSemanalCategoria(classData);
   const numeroEmpresas = teams.length + perfis.length;
   const receitaRef = receitaReferencia({ valorSemanal, numeroEmpresas });
-  const despesaAdminPct = despesaAdministrativaCalibrada(setor.margemBruta, setor.verbaMarketingPct, setor.margemLiquida);
+  // Pendência 27 (mercado por zonas): o frete passa a ser custo à parte; a
+  // despesa administrativa da empresa de referência (cobertura estadual) cai
+  // na mesma medida, para a empresa média manter a margem líquida real do setor.
+  const zonas = regras.mercadoPorZonas;
+  const converterCobertura = zonas && !turmaComMercadoPorZonas(classData);
+  const despesaAdminPct = Math.max(0,
+    despesaAdministrativaCalibrada(setor.margemBruta, setor.verbaMarketingPct, setor.margemLiquida)
+    - (zonas ? percentualFreteReferencia(setor.id) : 0));
   // H2 (nov/2026): calendário real. Em semana de data comercial, vale o
   // maior efeito entre o boletim e o calendário (sem somar os dois, já que o
   // boletim também passa a considerar a data).
@@ -486,7 +514,7 @@ export async function calcularMercadoCompetitivo(
   // E1 (nov/2026): segmentação por produto só nas turmas com consumidor (B2C/híbrida)
   // de setores que têm segmentos definidos (por enquanto, Eletrônicos).
   const usaSegmentos = classData.businessType !== "b2b" && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
-  const nomesDasMidias: Record<string, string> = usaSegmentos
+  const nomesDasMidias: Record<string, string> = usaSegmentos || zonas
     ? Object.fromEntries((await storage.getAllMidias()).map((m: any) => [m.id, m.nome]))
     : {};
   const porCategoria = new Map<string, ItemEquipe[]>();
@@ -540,6 +568,7 @@ export async function calcularMercadoCompetitivo(
         rivalidadePreco: regras.rivalidadePreco,
         modificadorAlinhamento: regras.modificadorAlinhamento,
         coerenciaSegmentoMix: regras.coerenciaSegmentoMix,
+        coberturaPorZonas: regras.mercadoPorZonas && !converterCobertura,
       });
       // Dez/2026 (item 10): nas turmas novas, faltar SWOT/5 Forças/PESTEL é
       // falha da equipe (o alinhamento cobra); só a BCG, do sistema, neutraliza.
@@ -565,7 +594,11 @@ export async function calcularMercadoCompetitivo(
         : prev?.verbaInicial ?? verbaInicial(receitaRef, setor.verbaMarketingPct, round.productCount ?? 1),
       // Quem não enviou decisão perde lembrança de marca (sem comunicação na semana).
       produtos: Object.fromEntries(
-        Object.entries(prev?.produtos ?? {}).map(([cat, e]) => [cat, { lembranca: e.lembranca * 0.7, fidelidade: e.fidelidade * 0.9 }]),
+        Object.entries(prev?.produtos ?? {}).map(([cat, e]) => [cat, {
+          lembranca: e.lembranca * 0.7,
+          fidelidade: e.fidelidade * 0.9,
+          ...(e.lembrancaZonas ? { lembrancaZonas: Object.fromEntries(Object.entries(e.lembrancaZonas).map(([z, v]) => [z, (v ?? 0) * 0.7])) } : {}),
+        }]),
       ),
     };
   }
@@ -588,8 +621,9 @@ export async function calcularMercadoCompetitivo(
       multiplicadorSensibilidade: multSensibilidade,
       multiplicadorCusto,
       segmentos: usaSegmentos ? segmentosDaCategoria(setor.id, categoriaId) ?? undefined : undefined,
+      ...(zonas ? { coeficienteCanais: COEFICIENTE_CANAIS[tipoDoProduto(categoriaId)] } : {}),
     };
-    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix, regras.marketplaces));
+    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix, regras.marketplaces, converterCobertura));
     const desgaste = new Map<string, { midias: string[]; semanas: number }>();
     const mediaPreco = decisoesEquipes.reduce((s, d) => s + d.preco, 0) / decisoesEquipes.length;
     const mediaComunicacao = decisoesEquipes.reduce((s, d) => s + d.investimentoComunicacao, 0) / decisoesEquipes.length;
@@ -618,12 +652,22 @@ export async function calcularMercadoCompetitivo(
         midiasPorSegmento: ctx.segmentos
           ? midiasPorSegmento(orcamentosAtivos(i.mix), nomesDasMidias) ?? Object.fromEntries(SEGMENTOS_ELETRONICOS.map((s) => [s.id, 0]))
           : undefined,
+        ...(zonas ? {
+          investimentoPorAbrangencia: investimentoPorAbrangencia(orcamentosAtivos(i.mix), nomesDasMidias),
+          lembrancaZonas: prev?.lembrancaZonas,
+        } : {}),
       };
     });
     const estadoConc = anterior?.concorrentes?.[categoriaId] ?? {};
     const lider = liderDaSemanaAnterior(anterior, categoriaId);
     for (const p of perfis) {
-      const d = decisaoConcorrente(p, categoria.averagePrice, valorSemanal, estadoConc[p.id], mediaPreco, mediaComunicacao, lider);
+      // Mercado por zonas: o perfil "regional" dos concorrentes é o RS (estadual);
+      // a comunicação deles acompanha o tamanho da área que cobrem.
+      const coberturaConc = zonas ? coberturaNosNiveisNovos(p.cobertura) : p.cobertura;
+      const valorDaArea = zonas
+        ? (valorSemanal / PARTICIPACAO_RS) * zonasDaCobertura(coberturaConc).reduce((s, z) => s + parcelaDaZona(z), 0)
+        : valorSemanal;
+      const d = { ...decisaoConcorrente(p, categoria.averagePrice, valorDaArea, estadoConc[p.id], mediaPreco, mediaComunicacao, lider), cobertura: coberturaConc };
       ofertas.push({
         id: `conc:${p.id}`,
         tipo: "concorrente",
@@ -632,6 +676,7 @@ export async function calcularMercadoCompetitivo(
         lembrancaAnterior: estadoConc[p.id]?.lembranca ?? p.lembrancaInicial,
         fidelidadeAnterior: estadoConc[p.id]?.fidelidade ?? p.fidelidadeInicial,
         segmentoAlvo: ctx.segmentos ? ALVO_DOS_CONCORRENTES[p.id] : undefined,
+        ...(zonas ? { lembrancaZonas: estadoConc[p.id]?.lembrancaZonas } : {}),
       });
     }
 
@@ -644,16 +689,16 @@ export async function calcularMercadoCompetitivo(
       const mod = itens[idx].alinhamentoNeutro ? 0 : itens[idx].alinhamento.kpiModifiers.revenueModifier ?? 0;
       return { ...o, decisao: { ...o.decisao }, fatorAlinhamento: Math.max(0.5, 1 + mod) * fatorSemana(o.decisao) };
     });
-    const resultado = calcularCategoriaComAlinhamento(ctx, ajustadas);
+    const resultado = calcularCategoriaComAlinhamento(ctx, ajustadas, zonas);
 
     novoEstado.concorrentes[categoriaId] = {};
     for (const o of resultado.ofertas) {
       if (o.tipo === "concorrente") {
         const id = o.id.replace("conc:", "");
-        novoEstado.concorrentes[categoriaId][id] = { preco: o.preco, comunicacao: o.comunicacao, lembranca: o.lembranca, fidelidade: o.fidelidade };
+        novoEstado.concorrentes[categoriaId][id] = { preco: o.preco, comunicacao: o.comunicacao, lembranca: o.lembranca, fidelidade: o.fidelidade, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
       } else if (o.equipeId) {
         const dg = desgaste.get(o.id);
-        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0 };
+        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({ kpis: kpisDaOferta(o, resultado), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao });
@@ -817,12 +862,12 @@ async function gravarMercadoCompetitivo(
 }
 
 /** Aplica o fator de alinhamento como multiplicador direto da atratividade. */
-function calcularCategoriaComAlinhamento(ctx: ContextoCategoria, ofertas: (Oferta & { fatorAlinhamento?: number })[]): ResultadoCategoria {
+function calcularCategoriaComAlinhamento(ctx: ContextoCategoria, ofertas: (Oferta & { fatorAlinhamento?: number })[], porZonas = false): ResultadoCategoria {
   // O fator entra como "lembrança efetiva": atratividade ∝ lembrança^0,6,
   // então lembrança × fator^(1/0,6) equivale a multiplicar a atratividade
   // por "fator". A lembrança gravada para a próxima rodada é a real.
   const fatores = ofertas.map((o) => o.fatorAlinhamento ?? 1);
-  const resultado = calcularCategoria(
+  const resultado = (porZonas ? calcularCategoriaPorZonas : calcularCategoria)(
     ctx,
     ofertas.map((o, i) => ({ ...o, lembrancaAnterior: o.lembrancaAnterior })),
     fatores,
@@ -847,7 +892,8 @@ export async function custoEstimadoDaDecisao(
   const round = await storage.getCurrentRound(team.classId);
   if (!round || !setorDaTurma(classData)?.verbaMarketingPct || !(await rodadaNoMotorCompetitivo(storage, round))) return custoAntigo();
   const teams = await storage.getTeamsByClass(team.classId);
-  return custoDecisaoCompetitiva(mix, receitaReferenciaDaTurma(classData, teams.length));
+  const { regrasDaTurma } = await import("./regrasMotor");
+  return custoDecisaoCompetitiva(mix, receitaReferenciaDaTurma(classData, teams.length), regrasDaTurma(classData).mercadoPorZonas);
 }
 
 /**

@@ -11,6 +11,18 @@ export function turmaComRegrasDez2026(classData: { createdAt?: Date | string | n
   return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_REGRAS_DEZ2026.getTime();
 }
 
+/**
+ * Pendência 27 (regras aprovadas pelo professor em 10/12/2026): mercado por
+ * zonas, frete por zona, economia de escala e tipo de produto. Só para turmas
+ * criadas a partir de 00h de 10/12/2026 (horário de Brasília).
+ */
+export const INICIO_MERCADO_ZONAS = new Date("2026-12-10T03:00:00Z");
+
+export function turmaComMercadoPorZonas(classData: { createdAt?: Date | string | null } | null | undefined): boolean {
+  const criada = classData?.createdAt ? new Date(classData.createdAt) : null;
+  return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_MERCADO_ZONAS.getTime();
+}
+
 /** Modo da nota relativa da turma (shared/notaRodada.ts). */
 export function modoNotaDaTurma(classData: { createdAt?: Date | string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" {
   return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";

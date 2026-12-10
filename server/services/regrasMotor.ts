@@ -57,6 +57,12 @@ export interface RegrasMotor {
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
   pesosNota: PesosNota;
+  /**
+   * Pendência 27 (turmas criadas a partir de 10/12/2026): mercado em quatro
+   * zonas (FW, RS, SC e PR, Brasil), lembrança por zona conforme as mídias,
+   * frete por zona, economia de escala e tipo de produto (shared/zonasMercado.ts).
+   */
+  mercadoPorZonas: boolean;
 }
 
 export const REGRAS_ATUAIS: RegrasMotor = {
@@ -68,6 +74,7 @@ export const REGRAS_ATUAIS: RegrasMotor = {
   marketplaces: "canal-unico",
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
+  mercadoPorZonas: false,
 };
 
 export interface VarianteRegra {
@@ -144,15 +151,29 @@ export const VARIANTES: VarianteRegra[] = [
     base: "Pendência 14b. Comissões das páginas oficiais (Mercado Livre, Amazon e Shopee; Magalu por fonte secundária) e audiência BTG/Similarweb (jun/2025), com datas em shared/marketplaces.ts [Prática de mercado].",
     regras: { marketplaces: "escolha" },
   },
+  {
+    id: "mercado-por-zonas",
+    nome: "Mercado por zonas, frete, escala e tipo de produto",
+    descricao: "Mercado em quatro zonas (Frederico Westphalen, restante do RS, SC e PR, restante do Brasil); lembrança por zona conforme a abrangência das mídias; frete sobre a venda em cada zona; custo unitário com economia de escala; alcance dos canais pelo tipo de produto. Na simulação de turma antiga, regional vira estadual e internacional vira nacional.",
+    base: "Pendência 27 (docs-claude/projeto/claude/proposta-regras-pendencia-27.md): IBGE, Censo 2022; Correios, tabela de contrato de 12/04/2025; ILOS 2026; Hooley, cap. 10; Takahashi (2013); PBL (2008); Kotler e Armstrong (2015, Tabela 8.1).",
+    regras: { mercadoPorZonas: true },
+  },
 ];
 
-import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { INICIO_REGRAS_DEZ2026, turmaComRegrasDez2026, turmaComMercadoPorZonas } from "@shared/regrasTurma";
 export { INICIO_REGRAS_DEZ2026 };
 
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
+/**
+ * Pendência 27: o mercado por zonas só passa a valer nas turmas novas depois
+ * do teste na simulação do mercado (variante "mercado-por-zonas") e da
+ * decisão do professor. Até lá, fica só na simulação.
+ */
+export const MERCADO_POR_ZONAS_LIBERADO = false;
+
 export function regrasDaTurma(classData: { createdAt?: Date | string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha" }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: "fracao-com-prejuizo", coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: MERCADO_POR_ZONAS_LIBERADO && turmaComMercadoPorZonas(classData) }
     : { ...REGRAS_ATUAIS };
 }
 

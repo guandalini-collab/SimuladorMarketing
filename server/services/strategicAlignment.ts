@@ -60,6 +60,8 @@ export interface AlignmentParams {
   modificadorAlinhamento?: "faixas" | "continuo";
   /** Dez/2026 (pendência 6.1): regras novas de coerência entre segmento e mix. Sem valor, as de nov/2026. */
   coerenciaSegmentoMix?: "nov2026" | "dez2026";
+  /** Pendência 27 (turmas a partir de 10/12/2026): cobertura em quatro níveis (local, estadual, regional = Sul, nacional). */
+  coberturaPorZonas?: boolean;
   /**
    * Nov/2026: régua de preço e de investimento do mercado da rodada. As
    * regras abaixo usam limites fixos em reais (preço de R$ 15 a R$ 30;
@@ -152,7 +154,7 @@ export function calculateStrategicAlignment(params: AlignmentParams): AlignmentA
   const porterAlignment = analyzePorterAlignment(porter, marketingMix, params.rivalidadePreco);
   const bcgAlignment = analyzeBcgAlignment(bcg, marketingMix);
   const pestelAlignment = textoDaIA && pestel ? { score: 100, issues: [], weight: TOOL_WEIGHT } : analyzePestelAlignment(pestel, marketingMix);
-  const segmentationAlignment = analyzeSegmentationAlignment(segmentation, businessType, marketingMix, params.coerenciaSegmentoMix);
+  const segmentationAlignment = analyzeSegmentationAlignment(segmentation, businessType, marketingMix, params.coerenciaSegmentoMix, params.coberturaPorZonas);
 
   const aiPenalties: Array<{ description: string; impact: number }> = [];
 
@@ -614,7 +616,8 @@ function analyzeSegmentationAlignment(
   segmentation: MarketSegmentation[],
   businessType: string | null | undefined,
   mix: MarketingMix,
-  coerenciaSegmentoMix?: "nov2026" | "dez2026"
+  coerenciaSegmentoMix?: "nov2026" | "dez2026",
+  coberturaPorZonas = false,
 ): AlignmentScore {
   const issues: string[] = [];
   let alignmentPoints = 100;
@@ -688,7 +691,20 @@ function analyzeSegmentationAlignment(
       // Kotler e Keller, 2019, p. 553 e 556).
       const regioes = (b2c.geographic ?? []).filter((c) => c.startsWith("regiao:"));
       const soForaDoRS = regioes.length > 0 && !regioes.includes("regiao:rs");
-      if (soForaDoRS && ["local", "regional"].includes(mix.distributionCoverage ?? "regional")) {
+      if (coberturaPorZonas) {
+        // Pendência 27: regiões alcançadas por cada nível de cobertura.
+        const alcancadas: Record<string, string[]> = {
+          local: ["regiao:rs"],
+          estadual: ["regiao:rs"],
+          regional: ["regiao:rs", "regiao:sul"],
+          nacional: ["regiao:rs", "regiao:sul", "regiao:sudeste", "regiao:nordeste", "regiao:co_norte"],
+        };
+        const alcance = alcancadas[mix.distributionCoverage ?? "estadual"] ?? alcancadas.estadual;
+        if (regioes.length > 0 && !regioes.some((r) => alcance.includes(r))) {
+          issues.push("Segmentação B2C indica público fora da área de cobertura da distribuição");
+          alignmentPoints -= 15;
+        }
+      } else if (soForaDoRS && ["local", "regional"].includes(mix.distributionCoverage ?? "regional")) {
         issues.push("Segmentação B2C indica público fora do Rio Grande do Sul, com cobertura de distribuição local ou regional");
         alignmentPoints -= 15;
       }
