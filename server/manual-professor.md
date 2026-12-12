@@ -138,6 +138,18 @@ O que você, professor, pode fazer sobre as equipes, na aba **Equipes** de cada 
 - **Corrigir a identidade da empresa** (ícone de prédio no card da equipe): para os alunos, nome e slogan ficam definitivos depois de salvos, e a logomarca depois do primeiro envio; só você pode alterá-los ou remover a logomarca.
 - Acompanhar quantos alunos estão matriculados e quantos ainda estão sem equipe: a aba Equipes mostra um resumo, e a aba **Alunos** traz a lista completa.
 
+### 5.0 Funções da rodada (turmas criadas a partir de 13/12/2026)
+
+Em cada rodada, o líder distribui as cinco partes da análise entre os membros da equipe: **Análise SWOT, 5 Forças de Porter, Análise PESTEL, Segmentação de mercado e Posicionamento dos produtos**. A distribuição fica no topo da tela **Ferramentas Estratégicas**.
+
+- **Cada membro recebe pelo menos uma parte**; o líder também recebe. O sistema não aceita a distribuição enquanto houver parte sem responsável ou membro sem parte.
+- **Só o responsável grava a sua parte.** Os demais membros veem a parte, mas não a alteram. Enquanto o líder não distribui as funções, ninguém grava as partes.
+- **As funções ficam fixas até o fim da rodada.** Na rodada seguinte, o líder distribui de novo e pode trocar as funções. A única exceção: se o responsável sair da equipe, o líder redistribui a parte dele.
+- **A equipe só envia a decisão da rodada depois que todas as partes forem entregues nesta rodada**, cada uma gravada pelo seu responsável. Uma análise que veio da rodada anterior não conta como entregue: o responsável precisa gravá-la de novo. Se um membro não entregar a parte dele, a equipe não envia a decisão.
+- **O que fica registrado:** quem é o responsável por cada parte e a data e a hora da entrega. A tela Ferramentas Estratégicas mostra a situação de cada parte (Entregue ou Pendente) a todos os membros; você a vê pelo **Ver como equipe**.
+- **Equipe de um aluno só:** ele recebe todas as partes, sem precisar distribuir.
+- Nas turmas criadas antes de 13/12/2026, continua valendo a regra anterior: só o líder grava as análises.
+
 ### 5.1 A aba Alunos
 
 A aba **Alunos** (entre Equipes e Analisar) reúne os alunos da turma (os que a escolheram e os incluídos por você), **agrupados por equipe**, numa tabela com as colunas **Equipe** (nome e número de alunos, destacado em vermelho quando fora de 3 a 5), **Alunos na equipe** (com a marca "líder"), **Nome de login** (o e-mail com que o aluno entra) e **Ações** (redefinir senha e remover da turma). Os alunos ainda sem equipe aparecem no fim, no grupo **Sem equipe**. A tabela se atualiza sozinha a cada 30 segundos. Quando há alunos sem equipe, a aba mostra um número ao lado do nome. É também nela que ficam o botão **Cadastrar Aluno** e o campo para matricular um aluno já cadastrado.

@@ -58,6 +58,9 @@ export async function criarTurmaDemonstracao(storage: IStorage, professor: User,
         status: "approved",
       } as any);
       await storage.addStudentToClass(turma.id, u.id);
+      // Aluno fictício não faz login: a introdução ao jogo já vem concluída,
+      // para o professor ver as telas como qualquer membro da equipe.
+      await storage.updateUser(u.id, { onboardingCompletedAt: new Date() } as any);
       membros.push(u);
     }
     const team = await storage.createTeam({
