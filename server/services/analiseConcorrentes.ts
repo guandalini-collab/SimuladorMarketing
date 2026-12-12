@@ -215,7 +215,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
         const item = { texto: `${rotulo}: ${formatar(valor)} (média dos concorrentes: ${formatar(ref)}).`, criterio };
         if (valor >= ref) forcas.push(item); else fraquezas.push(item);
       };
-      compara(minha.participacaoValor, mediaOutras("participacaoValor"), "Participação de mercado", (v) => pct(v), "Comparação da participação da equipe com a média das demais empresas da categoria; acima ou igual à média = força, abaixo = fraqueza.");
+      compara(minha.participacaoValor, mediaOutras("participacaoValor"), porZonas ? "Participação de mercado no RS" : "Participação de mercado", (v) => pct(v), "Comparação da participação da equipe com a média das demais empresas da categoria; acima ou igual à média = força, abaixo = fraqueza.");
       compara(minha.satisfacao, mediaOutras("satisfacao"), "Satisfação dos clientes (0 a 100)", (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 0 }), "Comparação da satisfação dos clientes da equipe com a média das demais empresas (Manual do Aluno, A.6).");
       compara(minha.lembranca * 100, mediaOutras("lembranca") * 100, "Lembrança de marca", (v) => pct(v, 0), "Comparação da lembrança de marca da equipe com a média das demais empresas (Manual do Aluno, A.5).");
       compara(minha.canais?.length ?? 0, outras.reduce((s, o) => s + (o.canais?.length ?? 0), 0) / outras.length, "Número de canais de venda", (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }), "Comparação do número de canais da equipe com a média das demais empresas; mais canais = distribuição mais ampla.");
@@ -294,7 +294,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       const compara = (f: (o: any) => number, tipo: "num" | "ord") => cols.map((o, i) => (i === 0 ? null : tipo === "num" ? num(f(minha), f(o)) : ord(f(minha), f(o))));
       const sinalPct = (v: number) => (Math.abs(v) < 0.05 ? "igual" : `${v > 0 ? "+" : "−"}${pct(Math.abs(v))}`);
       const linhas: LinhaBenchmarking[] = [
-        { atributo: "Participação de mercado", valores: cols.map((o) => pct(o.participacaoValor, 2)), comparacao: compara((o) => o.participacaoValor, "num") },
+        { atributo: porZonas ? "Participação de mercado no RS" : "Participação de mercado", valores: cols.map((o) => pct(o.participacaoValor, 2)), comparacao: compara((o) => o.participacaoValor, "num") },
       ];
       if (estadoAnterior) {
         linhas.push({
@@ -304,7 +304,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
         });
       }
       linhas.push(
-        { atributo: "Unidades vendidas", valores: cols.map((o) => Math.round(o.unidades).toLocaleString("pt-BR")), comparacao: compara((o) => o.unidades, "num") },
+        { atributo: porZonas ? "Unidades vendidas (todas as regiões atendidas)" : "Unidades vendidas", valores: cols.map((o) => Math.round(o.unidades).toLocaleString("pt-BR")), comparacao: compara((o) => o.unidades, "num") },
         {
           atributo: "Preço",
           valores: cols.map((o) => brl(o.preco)),

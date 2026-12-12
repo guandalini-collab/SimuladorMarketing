@@ -178,11 +178,11 @@ export { INICIO_REGRAS_DEZ2026 };
 
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
 /**
- * Pendência 27: o mercado por zonas só passa a valer nas turmas novas depois
- * do teste na simulação do mercado (variante "mercado-por-zonas") e da
- * decisão do professor. Até lá, fica só na simulação.
+ * Pendência 27: mercado por zonas liberado em 12/12/2026, depois da partida
+ * de demonstração completa (três rodadas, as três coberturas). Vale para as
+ * turmas criadas a partir de INICIO_MERCADO_ZONAS (shared/regrasTurma.ts).
  */
-export const MERCADO_POR_ZONAS_LIBERADO = false;
+export const MERCADO_POR_ZONAS_LIBERADO = true;
 
 /**
  * Antes da liberação, a regra já vale nas turmas de demonstração (só o
