@@ -473,6 +473,23 @@ Cada métrica é normalizada de 0 a 100 comparando o resultado da equipe com os 
 - O Simula+ não calcula a recuperação nem guarda a nota da prova: você aplica a prova, corrige e lança a nota no sistema acadêmico da instituição, que faz o cálculo pela regra própria.
 - Alunos da mesma equipe recebem a mesma prova. Se mais de um aluno da equipe fizer a recuperação, aplique-a ao mesmo tempo ou altere a prova no Word.
 
+**Avaliação da aprendizagem (0 a 10).** Abaixo da tabela de notas, o botão **Calcular a avaliação** mostra, para cada equipe, uma nota sugerida de 0 a 10, calculada sobre as rodadas encerradas (pelo menos duas), com estes critérios:
+
+| Critério | Peso | O que o sistema mede |
+|---|---|---|
+| Reação ao prejuízo | 1,6 | Rodadas com prejuízo seguidas de resultado melhor na rodada seguinte |
+| Reação ao alerta de comunicação | 1,2 | Produtos com alerta de comunicação baixa que receberam mais comunicação na rodada seguinte |
+| Redução dos alertas por produto | 1,2 | Alertas por produto na segunda metade das rodadas comparados com a primeira |
+| Demonstrou que sabe acertar | 1,0 | Rodadas com lucro (cheia com lucro em metade das rodadas ou mais) |
+| Evolução | 2,0 | Participação de mercado média na segunda metade comparada com a primeira |
+| Participação | 2,0 | Índice médio de engajamento dos membros (cheia a partir de 0,65) |
+| Coerência | 1,0 | Alinhamento estratégico médio (de 80 a 100 de alinhamento) |
+
+- **Nota individual:** nota da equipe × fator do índice de engajamento do aluno (de 0 a 1, pelo registro de acessos: presença, leitura do relatório, consulta ao mercado e às análises, participação na decisão). Fatores: 0,65 ou mais = 100%; 0,55 a 0,64 = 90%; 0,40 a 0,54 = 80%; 0,25 a 0,39 = 65%; 0,10 a 0,24 = 50%; abaixo de 0,10 = 0.
+- **Fixar nota:** digite outra nota para a equipe e clique em **Fixar nota**; a nota individual passa a usar a nota fixada. **Usar a calculada** volta à nota do sistema.
+- **Copiar texto para a equipe:** copia o nome da equipe, os integrantes, a nota, o fato medido em cada critério e a nota individual, para você enviar ou colar no relatório.
+- O índice de engajamento mede o uso do sistema; não registra trabalho feito em aula num único computador.
+
 A tabela de notas pode ser exportada em **CSV** pela tela, com ponto e vírgula como separador e vírgula decimal (abre direto no Excel em português), para lançamento em outro sistema de avaliação. Cada campo vai entre aspas, para que um ponto e vírgula no nome de uma equipe não desalinhe as colunas, e um nome que comece com =, +, - ou @ recebe um apóstrofo na frente, para o Excel não tratá-lo como fórmula. O nome do arquivo leva a data de Brasília.
 
 ### 11.4 Relatório de semelhança

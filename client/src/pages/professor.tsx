@@ -89,6 +89,7 @@ import { DeterministicFeedbackCard } from "@/components/deterministic-feedback-c
 import { TeamIdentityEditor } from "@/components/team-identity-editor";
 import { ConjunturaEditor } from "@/components/conjuntura";
 import { AvaliacaoAprendizagem } from "@/components/avaliacao-aprendizagem";
+import { materiaDoEvento } from "@shared/jornal";
 import {
   Accordion,
   AccordionContent,
@@ -1652,7 +1653,7 @@ function MarketEventsManager({ classId, rounds }: { classId: string; rounds: Rou
                       </Badge>
                       <Badge variant="outline" className="text-xs">R{round?.roundNumber}</Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-2">{materiaDoEvento(event.description, "").paragrafos.join(" ")}</p>
                   </div>
                   <Switch
                     checked={event.active}
