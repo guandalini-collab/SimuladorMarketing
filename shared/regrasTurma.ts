@@ -53,3 +53,12 @@ export function turmaComFuncoesNaEquipe(classData: { createdAt?: Date | string |
   const criada = classData.createdAt ? new Date(classData.createdAt) : null;
   return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_FUNCOES_EQUIPE.getTime();
 }
+
+/**
+ * Pendência 28 (professor, 10/12/2026): nota do Simula+ em duas etapas de 50%.
+ * Mesma data das funções da rodada: turmas criadas a partir de 13/12/2026 e
+ * turmas de demonstração.
+ */
+export function turmaComNotaEmEtapas(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}

@@ -44,7 +44,9 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 import type { Class, Round } from "@shared/schema";
 import { getProductCountBudgetPreview } from "@shared/budgetUtils";
-import { turmaComRegrasDez2026, modoNotaDaTurma } from "@shared/regrasTurma";
+import { turmaComRegrasDez2026, modoNotaDaTurma, turmaComNotaEmEtapas } from "@shared/regrasTurma";
+import { etapaDaRodada, rodadasDaEtapa } from "@shared/notaEtapas";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { pontosDoIndicador, modoDoIndicador } from "@shared/notaRodada";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -2363,6 +2365,28 @@ function GradesRanking({
   // fração do melhor com o prejuízo contando (shared/notaRodada.ts); as anteriores, o mínimo–máximo.
   const { data: turmaDoRanking } = useQuery<Class>({ queryKey: [`/api/classes/${classId}`], enabled: !!classId });
   const modoNota = modoNotaDaTurma(turmaDoRanking);
+  const notaEmEtapas = turmaComNotaEmEtapas(turmaDoRanking);
+  const totalRodadasTurma = Number(turmaDoRanking?.maxRounds) || 10;
+  const faixaE1 = rodadasDaEtapa(1, totalRodadasTurma);
+  const faixaE2 = rodadasDaEtapa(2, totalRodadasTurma);
+  const baixarArquivo = async (endereco: string, padrao: string) => {
+    try {
+      const res = await fetch(endereco, { credentials: "include" });
+      if (!res.ok) {
+        let msg = "Não foi possível gerar o arquivo.";
+        try { msg = (await res.json()).error || msg; } catch { /* sem JSON */ }
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const nome = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || padrao;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: any) {
+      toast({ title: "Erro", description: err?.message ?? "Não foi possível gerar o arquivo.", variant: "destructive" });
+    }
+  };
   const normalizeScore = (value: number, min: number, max: number, campo: string): number => pontosDoIndicador(value, min, max, modoDoIndicador(modoNota, campo));
   // Dez/2026 (carta do conselho, professor em 09/12): −5 pontos na nota da
   // rodada em que a equipe recebeu a carta (só turmas novas têm comunicados).
@@ -2467,8 +2491,16 @@ function GradesRanking({
         };
       });
       const notasValidas = roundGrades.filter(rg => rg.grade !== null).map(rg => rg.grade as number);
+      // Pendência 28 (turmas a partir de 13/12/2026): nota em duas etapas de 50%.
+      const mediaExata = (l: number[]) => (l.length > 0 ? l.reduce((a, b) => a + b, 0) / l.length : null);
+      const notasDaEtapa = (e: 1 | 2) => roundGrades.filter(rg => rg.grade !== null && etapaDaRodada(rg.roundNumber, totalRodadasTurma) === e).map(rg => rg.grade as number);
+      const etapa1Exata = notaEmEtapas ? mediaExata(notasDaEtapa(1)) : null;
+      const etapa2Exata = notaEmEtapas ? mediaExata(notasDaEtapa(2)) : null;
+      const arred1 = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10);
       // Média das notas exatas de cada rodada, arredondada uma única vez.
-      const grade = notasValidas.length > 0
+      const grade = notaEmEtapas
+        ? (arred1(etapa1Exata != null && etapa2Exata != null ? (etapa1Exata + etapa2Exata) / 2 : (etapa1Exata ?? etapa2Exata)) ?? 0)
+        : notasValidas.length > 0
         ? Math.round((notasValidas.reduce((a, b) => a + b, 0) / notasValidas.length) * 10) / 10
         : 0;
       const memberNames = getTeamMemberNames(team);
@@ -2480,14 +2512,16 @@ function GradesRanking({
         memberCount: team.memberIds?.length || 0,
         memberNames,
         finalGrade: grade,
+        etapa1: arred1(etapa1Exata),
+        etapa2: arred1(etapa2Exata),
         roundGrades,
         roundsParticipated: teamResults.length
       };
     }).sort((a, b) => b.finalGrade - a.finalGrade || String(a.companyName || a.teamName).localeCompare(String(b.companyName || b.teamName), "pt-BR"));
-  }, [teams, classGradableResults, gradableRounds, benchmarksPorRodada, userMap, cartasPorEquipeRodada, modoNota]);
+  }, [teams, classGradableResults, gradableRounds, benchmarksPorRodada, userMap, cartasPorEquipeRodada, modoNota, notaEmEtapas, totalRodadasTurma]);
   
   const exportToExcel = () => {
-    const headers = ["Posição", "Equipe", "Empresa", "Alunos", ...gradableRounds.map(r => `Rodada ${r.roundNumber}`), "Nota Final"];
+    const headers = ["Posição", "Equipe", "Empresa", "Alunos", ...gradableRounds.map(r => `Rodada ${r.roundNumber}`), ...(notaEmEtapas ? [`Etapa 1 (R${faixaE1.de}-R${faixaE1.ate})`, `Etapa 2 (R${faixaE2.de}-R${faixaE2.ate})`] : []), "Nota Final"];
     const rows = teamGrades.map((team, index) => {
       const roundColumns = team.roundGrades.map(rg => rg.grade !== null ? formatarNota(rg.grade) : "-");
       const memberNamesStr = team.memberNames.join("; ");
@@ -2497,6 +2531,7 @@ function GradesRanking({
         team.companyName || "-",
         memberNamesStr,
         ...roundColumns,
+        ...(notaEmEtapas ? [team.etapa1 != null ? formatarNota(team.etapa1) : "-", team.etapa2 != null ? formatarNota(team.etapa2) : "-"] : []),
         formatarNota(team.finalGrade)
       ];
     });
@@ -2604,8 +2639,11 @@ function GradesRanking({
                       R{round.roundNumber}
                     </TableHead>
                   ))}
+                  {notaEmEtapas && <TableHead className="text-center w-24" title={`Rodadas ${faixaE1.de} a ${faixaE1.ate}`}>Etapa 1</TableHead>}
+                  {notaEmEtapas && <TableHead className="text-center w-24" title={`Rodadas ${faixaE2.de} a ${faixaE2.ate}`}>Etapa 2</TableHead>}
                   <TableHead className="text-center w-28">Nota Final</TableHead>
                   <TableHead className="text-center w-28">Status</TableHead>
+                  <TableHead className="text-center w-28">Recuperação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -2650,6 +2688,11 @@ function GradesRanking({
                           )}
                         </TableCell>
                       ))}
+                      {notaEmEtapas && [team.etapa1, team.etapa2].map((v, i) => (
+                        <TableCell key={`etapa${i + 1}`} className="text-center" data-testid={`nota-etapa${i + 1}-${team.teamId}`}>
+                          {v != null ? <span className={`font-semibold ${getGradeColor(v)}`}>{formatarNota(v)}</span> : <span className="text-muted-foreground">-</span>}
+                        </TableCell>
+                      ))}
                       <TableCell className="text-center">
                         <span className={`text-xl font-bold ${getGradeColor(team.finalGrade)}`}>
                           {formatarNota(team.finalGrade)}
@@ -2659,6 +2702,27 @@ function GradesRanking({
                         <Badge className={`${badge.color} font-medium`}>
                           {badge.label}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm" data-testid={`button-prova-${team.teamId}`}>Prova</Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {([1, 2] as const).map((e) => {
+                              const f = e === 1 ? faixaE1 : faixaE2;
+                              const base = `/api/professor/prova-recuperacao/${classId}/${team.teamId}/${e}`;
+                              return (
+                                <div key={e}>
+                                  {e === 2 && <DropdownMenuSeparator />}
+                                  <DropdownMenuLabel>Etapa {e} (Rodadas {f.de} a {f.ate})</DropdownMenuLabel>
+                                  <DropdownMenuItem onClick={() => baixarArquivo(`${base}?arquivo=prova`, "Prova_recuperacao.docx")}>Prova (Word)</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => baixarArquivo(`${base}?arquivo=gabarito`, "Gabarito_recuperacao.pdf")}>Gabarito (PDF)</DropdownMenuItem>
+                                </div>
+                              );
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );

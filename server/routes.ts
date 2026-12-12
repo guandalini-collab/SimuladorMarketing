@@ -3910,6 +3910,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pendência 28 (professor, 10/12/2026): prova de recuperação da etapa (DOCX)
+  // e gabarito (PDF), com os dados da equipe. ?arquivo=prova | gabarito
+  app.get("/api/professor/prova-recuperacao/:classId/:teamId/:etapa", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const etapa = req.params.etapa === "2" ? 2 : req.params.etapa === "1" ? 1 : null;
+      if (!etapa) return res.status(400).json({ error: "Etapa inválida (1 ou 2)." });
+      const team = await storage.getTeam(req.params.teamId);
+      if (!team || team.classId !== ok.classData.id) return res.status(404).json({ error: "Equipe não encontrada nesta turma." });
+      const pr = await import("./services/provaRecuperacao");
+      const prova = await pr.montarProva(storage, ok.classData, team, etapa);
+      if ("erro" in prova) return res.status(400).json({ error: prova.erro });
+      const nomeArq = `${prova.empresa}_Etapa_${etapa}`.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_");
+      if (req.query.arquivo === "gabarito") {
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="Gabarito_recuperacao_${nomeArq}.pdf"`);
+        pr.gerarGabaritoPDF(prova).pipe(res);
+      } else {
+        const buf = await pr.gerarProvaDOCX(prova);
+        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        res.setHeader("Content-Disposition", `attachment; filename="Prova_recuperacao_${nomeArq}.docx"`);
+        res.send(buf);
+      }
+    } catch (error) {
+      console.error("Erro ao gerar a prova de recuperação:", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar a prova." });
+    }
+  });
+
   app.get("/api/professor/termo-compromisso/:classId/:userId", async (req, res) => {
     const ok = await professorDaTurma(req, res);
     if (!ok) return;
