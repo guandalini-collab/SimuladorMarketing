@@ -39,7 +39,7 @@ export async function criarTurmaDemonstracao(storage: IStorage, professor: User,
   const codigo = randomUUID().slice(0, 6);
   const nome = `${PREFIXO_DEMO}${carimbo} (${codigo})`;
 
-  const dados: any = insertClassFormSchema.parse({ name: nome, professorId: professor.id, maxRounds: 12, sector: setorId, businessType: "b2c" });
+  const dados: any = insertClassFormSchema.parse({ name: nome, course: "administracao", professorId: professor.id, maxRounds: 12, sector: setorId, businessType: "b2c" });
   if (!dados.marketSize) dados.marketSize = setor.marketSize;
   if (!dados.marketGrowthRate) dados.marketGrowthRate = setor.growthRate;
   if (!dados.targetConsumers && (setor as any).consumidoresPotenciais) dados.targetConsumers = (setor as any).consumidoresPotenciais;

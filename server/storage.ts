@@ -335,6 +335,7 @@ export class MemStorage implements IStorage {
       marketConcentration: null,
       competitorStrength: null,
       targetConsumers: null,
+      course: null,
       createdAt: new Date(),
     };
     
@@ -460,6 +461,7 @@ export class MemStorage implements IStorage {
       marketConcentration: insertClass.marketConcentration ?? null,
       competitorStrength: insertClass.competitorStrength ?? null,
       targetConsumers: insertClass.targetConsumers ?? null,
+      course: insertClass.course ?? null,
       createdAt: new Date(),
     };
     this.classes.set(id, classData);

@@ -1,3 +1,4 @@
+import { CURSOS } from "@shared/cursos";
 import { useState, useEffect, useMemo } from "react";
 import { MIN_ALUNOS_POR_EQUIPE, MAX_ALUNOS_POR_EQUIPE, equipesForaDoTamanho, mensagemEquipesForaDoTamanho } from "@shared/tamanhoEquipe";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -2799,7 +2800,7 @@ export default function Professor() {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewDecisionsTeam, setViewDecisionsTeam] = useState<{teamId: string; teamName: string; classId: string} | null>(null);
   const [newClass, setNewClass] = useState({ 
-    name: "", maxRounds: 10, defaultBudget: 100000, sector: "", businessType: "",
+    name: "", course: "", maxRounds: 10, defaultBudget: 100000, sector: "", businessType: "",
     marketSize: null as number | null, marketGrowthRate: 0, competitionLevel: "", numberOfCompetitors: null as number | null,
     marketConcentration: "", competitorStrength: "", targetConsumers: null as number | null,
   });
@@ -3059,7 +3060,7 @@ export default function Professor() {
       queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       toast({ title: "Turma criada!", description: "A turma foi criada com sucesso." });
       setIsDialogOpen(false);
-      setNewClass({ name: "", maxRounds: 10, defaultBudget: 100000, sector: "", businessType: "",
+      setNewClass({ name: "", course: "", maxRounds: 10, defaultBudget: 100000, sector: "", businessType: "",
         marketSize: null, marketGrowthRate: 0, competitionLevel: "", numberOfCompetitors: null,
         marketConcentration: "", competitorStrength: "", targetConsumers: null });
     },
@@ -3071,6 +3072,7 @@ export default function Professor() {
   const updateMarketConfigMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await apiRequest("PATCH", `/api/classes/${data.classId}/market`, {
+        ...(data.course ? { course: data.course } : {}),
         sector: data.sector, businessType: data.businessType, marketSize: data.marketSize,
         marketGrowthRate: data.marketGrowthRate, defaultBudget: data.defaultBudget,
         competitionLevel: data.competitionLevel, numberOfCompetitors: data.numberOfCompetitors,
@@ -3460,6 +3462,7 @@ export default function Professor() {
       // 0 faz esses dois campos serem omitidos do PATCH quando não têm valor prévio,
       // em vez de enviar um "0" inválido que derruba o salvamento dos demais campos.
       setMarketConfigEdits({
+        course: (currentClass as any).course || "",
         sector: currentClass.sector || "", businessType: currentClass.businessType || "",
         marketSize: currentClass.marketSize || null, marketGrowthRate: currentClass.marketGrowthRate || 0,
         defaultBudget: currentClass.defaultBudget || 100000, competitionLevel: currentClass.competitionLevel || "",
@@ -4844,6 +4847,18 @@ export default function Professor() {
                 <Input id="maxRounds" type="number" min={1} max={52} value={newClass.maxRounds} onChange={(e) => setNewClass({ ...newClass, maxRounds: parseInt(e.target.value) || 10 })} data-testid="input-max-rounds" />
               </div>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="course">Curso da turma *</Label>
+              <Select value={newClass.course} onValueChange={(value) => setNewClass({ ...newClass, course: value })}>
+                <SelectTrigger id="course" data-testid="select-course">
+                  <SelectValue placeholder="Selecione o curso" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURSOS.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Aparece no termo de ciência que o aluno assina no primeiro acesso.</p>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="sector">Setor de Mercado</Label>
@@ -4900,7 +4915,7 @@ export default function Professor() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={() => createClassMutation.mutate(newClass)} disabled={!newClass.name || createClassMutation.isPending} data-testid="button-submit-class">
+            <Button onClick={() => createClassMutation.mutate(newClass)} disabled={!newClass.name || !newClass.course || createClassMutation.isPending} data-testid="button-submit-class">
               {createClassMutation.isPending ? "Criando..." : "Criar Turma"}
             </Button>
           </DialogFooter>
@@ -4916,6 +4931,16 @@ export default function Professor() {
           </DialogHeader>
           {marketConfigEdits && (
             <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Curso da turma</Label>
+                <Select value={marketConfigEdits.course} onValueChange={(value) => setMarketConfigEdits({ ...marketConfigEdits, course: value })}>
+                  <SelectTrigger data-testid="select-edit-course"><SelectValue placeholder="Selecione o curso" /></SelectTrigger>
+                  <SelectContent>
+                    {CURSOS.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Vale para os termos de ciência assinados depois da mudança; os já assinados não mudam.</p>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Setor</Label>

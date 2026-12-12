@@ -1,3 +1,4 @@
+import { fraseDoCurso } from "@shared/cursos";
 import crypto from "crypto";
 import { pool } from "../pg-storage";
 import type { IStorage } from "../storage";
@@ -32,14 +33,14 @@ export function itensDoTermo(): { titulo: string; texto: string }[] {
 
 export const DECLARACAO_FINAL = "Li, compreendi e concordo integralmente com todos os termos e critérios avaliativos acima descritos.";
 
-export function textoDoTermo(nome: string, turma: string, dataHora: string): string {
+export function textoDoTermo(nome: string, turma: string, dataHora: string, curso?: string | null): string {
   const itens = itensDoTermo().map((i, k) => `${k + 1}. ${i.titulo}: ${i.texto}`).join("\n");
   return [
     "TERMO DE CIÊNCIA, COMPROMISSO E AVALIAÇÃO ACADÊMICA",
     `Identificação do Discente: ${nome}`,
     `Disciplina / Turma: ${turma}`,
     `Data e Hora de Acesso: ${dataHora}`,
-    `Pelo presente instrumento, eu, ${nome}, devidamente matriculado(a) na disciplina acima identificada do curso de Administração, declaro para os devidos fins acadêmicos e avaliativos que estou plenamente ciente e de acordo com as seguintes diretrizes de funcionamento do Simulador de Marketing:`,
+    `Pelo presente instrumento, eu, ${nome}, devidamente matriculado(a) na disciplina acima identificada ${fraseDoCurso(curso)}, declaro para os devidos fins acadêmicos e avaliativos que estou plenamente ciente e de acordo com as seguintes diretrizes de funcionamento do Simulador de Marketing:`,
     itens,
     "Por ser expressão da verdade e estar de pleno acordo com as regras estabelecidas pelo docente, firmo o presente termo eletronicamente para liberar meu acesso à plataforma.",
     `[X] ${DECLARACAO_FINAL}`,
@@ -110,14 +111,14 @@ export async function turmaDoAluno(storage: IStorage, userId: string): Promise<s
 }
 
 /** O termo é exigido deste aluno? Devolve a turma quando sim. */
-export async function termoExigido(storage: IStorage, userId: string): Promise<{ classId: string; turma: string } | null> {
+export async function termoExigido(storage: IStorage, userId: string): Promise<{ classId: string; turma: string; curso: string | null } | null> {
   const user = await storage.getUser(userId);
   if (!user || user.role !== "equipe") return null;
   const classId = await turmaDoAluno(storage, userId);
   if (!classId) return null;
   const classData = await storage.getClass(classId);
   if (!classData || !turmaComRegrasDez2026(classData)) return null;
-  return { classId, turma: classData.name };
+  return { classId, turma: classData.name, curso: (classData as any).course ?? null };
 }
 
 function segredo(): string {
@@ -130,10 +131,10 @@ export function hashDoTermo(t: { userId: string; classId: string; nome: string; 
 }
 
 /** Grava o aceite; devolve o termo gravado (o existente, se já havia). */
-export async function gravarAceite(a: { userId: string; classId: string; nome: string; email: string; turma: string; ip: string | null; userAgent: string | null }): Promise<TermoAceito> {
+export async function gravarAceite(a: { userId: string; classId: string; nome: string; email: string; turma: string; curso?: string | null; ip: string | null; userAgent: string | null }): Promise<TermoAceito> {
   const agora = new Date();
   const aceitoEm = agora.toISOString();
-  const texto = textoDoTermo(a.nome, a.turma, dataHoraBR(agora));
+  const texto = textoDoTermo(a.nome, a.turma, dataHoraBR(agora), a.curso);
   const hash = hashDoTermo({ userId: a.userId, classId: a.classId, nome: a.nome, aceitoEm, ip: a.ip, versao: VERSAO_TERMO, texto });
   await pool.query(
     `INSERT INTO termos_compromisso (user_id, class_id, nome_aluno, email, turma, texto, term_version, accepted_at, accepted_iso, ip_address, user_agent, auth_hash)

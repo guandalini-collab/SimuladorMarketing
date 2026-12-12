@@ -46,11 +46,13 @@ Uma observação importante sobre os alunos, que evita um mal-entendido comum: *
    4. **Tipo de Comércio** — B2C, B2B ou Híbrido. Pode ser deixado em branco e definido depois.
    5. **Orçamento Padrão (R$)** — orçamento inicial de cada equipe. Valor padrão: R$ 100.000,00. Vale para a rodada de teste e para turmas que já estavam em andamento no motor anterior; a partir da Rodada 1, o motor de mercado competitivo calcula a verba pelo setor (Seção 10.2).
    6. **Nível de Concorrência** — Baixa, Média ou Alta. Pode ser deixado em branco e definido depois.
-   7. **Criar Turma** — botão que confirma a criação. Fica habilitado assim que o campo 1 (Nome da Turma) está preenchido; os demais campos podem ficar em branco.
+   7. **Criar Turma** — botão que confirma a criação. Fica habilitado quando o Nome da Turma e o Curso da turma estão preenchidos; os demais campos podem ficar em branco.
+
+   **Curso da turma** (obrigatório) — **Administração** ou **Técnico em Administração**. O curso aparece no termo de ciência que o aluno assina no primeiro acesso ("devidamente matriculado(a) na disciplina acima identificada do curso de Administração" ou "do curso Técnico em Administração").
 3. Clique em **Criar Turma** (campo 7 na imagem acima).
 
 :::alerta Ponto de atenção
-Como só o Nome da Turma é obrigatório, é perfeitamente possível criar uma turma preenchendo apenas esse campo e clicando em Criar. O sistema permite — mas ao tentar iniciar a primeira rodada, ele vai avisar (sem bloquear) que a configuração de mercado (setor, nível de concorrência, estrutura de mercado) e o orçamento ainda não foram preenchidos.
+Como só o Nome da Turma e o Curso são obrigatórios, é possível criar uma turma preenchendo apenas esses dois campos e clicando em Criar. O sistema permite — mas ao tentar iniciar a primeira rodada, ele vai avisar (sem bloquear) que a configuração de mercado (setor, nível de concorrência, estrutura de mercado) e o orçamento ainda não foram preenchidos.
 
 O recomendado é, logo depois de criar a turma, preencher a configuração completa de mercado antes de iniciar a Rodada 1 (ver Seção 4).
 :::
@@ -59,6 +61,7 @@ O recomendado é, logo depois de criar a turma, preencher a configuração compl
 
 Depois de criar a turma, selecione-a no seletor de turma (barra logo abaixo do topo da tela) e vá até a aba **Configurar** → seção **Configuração de Mercado** → botão **Abrir Configurações de Mercado**. Esse painel reúne todos os parâmetros de mercado da turma, incluindo alguns que não aparecem na tela de criação:
 
+- **Curso da turma** — pode ser corrigido a qualquer momento; vale para os termos assinados depois da mudança (os já assinados guardam o texto que o aluno aceitou). Turmas criadas antes deste campo usam Administração.
 - **Setor** e **Tipo de Comércio** (os mesmos da criação, editáveis a qualquer momento)
 - **Orçamento Padrão (R$)**
 - **Nível de Concorrência**

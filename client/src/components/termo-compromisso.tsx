@@ -21,6 +21,8 @@ export interface SituacaoTermo {
   exigido: boolean;
   aceito?: boolean;
   turma?: string;
+  /** Ex.: "do curso de Administração" (curso da turma). */
+  cursoFrase?: string;
   nomeCadastro?: string;
   versao?: string;
   itens?: { titulo: string; texto: string }[];
@@ -79,8 +81,7 @@ export function TelaTermoCompromisso({ termo, onLogout }: { termo: SituacaoTermo
               <strong>Disciplina / Turma:</strong> {termo.turma}<br />
               <strong>Data e Hora de Acesso:</strong> {termo.agora}</p>
             <p>
-              Pelo presente instrumento, eu, {nomeExibido}, devidamente matriculado(a) na disciplina acima identificada do curso de
-              Administração, declaro para os devidos fins acadêmicos e avaliativos que estou plenamente ciente e de acordo com as
+              Pelo presente instrumento, eu, {nomeExibido}, devidamente matriculado(a) na disciplina acima identificada {termo.cursoFrase ?? "do curso de Administração"}, declaro para os devidos fins acadêmicos e avaliativos que estou plenamente ciente e de acordo com as
               seguintes diretrizes de funcionamento do Simulador de Marketing:
             </p>
             {(termo.itens ?? []).map((i, k) => (

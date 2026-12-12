@@ -47,6 +47,8 @@ export const classes = pgTable("classes", {
   marketConcentration: text("market_concentration"),
   competitorStrength: text("competitor_strength"),
   targetConsumers: integer("target_consumers"),
+  /** Curso da turma (shared/cursos.ts); usado no termo de ciência. Nulo nas turmas antigas. */
+  course: text("course"),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
 });
 
@@ -325,6 +327,7 @@ export const insertClassSchema = createInsertSchema(classes).omit({
 
 export const insertClassFormSchema = z.object({
   name: z.string().min(1),
+  course: z.enum(["administracao", "tecnico-administracao"], { errorMap: () => ({ message: "Escolha o curso da turma." }) }),
   professorId: z.string(),
   maxRounds: z.preprocess(
     (val) => (val === "" || val === null || val === undefined ? 10 : typeof val === "string" ? parseInt(val, 10) : val),
@@ -425,6 +428,7 @@ export const updateTeamLeaderSchema = z.object({
 });
 
 export const updateClassMarketSchema = z.object({
+  course: z.enum(["administracao", "tecnico-administracao"]).optional(),
   sector: z.string().optional(),
   businessType: z.string().optional(),
   marketSize: z.preprocess(

@@ -426,7 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const aceito = await tc.termoDoAluno(req.session.userId, exig.classId);
       const user = await storage.getUser(req.session.userId);
       res.json({
-        exigido: true, aceito: !!aceito, turma: exig.turma, nomeCadastro: user?.name ?? "", versao: tc.VERSAO_TERMO,
+        exigido: true, aceito: !!aceito, turma: exig.turma, cursoFrase: (await import("@shared/cursos")).fraseDoCurso(exig.curso), nomeCadastro: user?.name ?? "", versao: tc.VERSAO_TERMO,
         itens: tc.itensDoTermo(), declaracao: tc.DECLARACAO_FINAL, agora: tc.dataHoraBR(new Date()),
         aceitoEm: aceito ? tc.dataHoraBR(aceito.aceitoEm) : null,
       });
@@ -449,7 +449,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(req.session.userId);
       if (!user) return res.status(404).json({ error: "Usuário não encontrado" });
       const termo = await tc.gravarAceite({
-        userId: user.id, classId: exig.classId, nome, email: user.email, turma: exig.turma,
+        userId: user.id, classId: exig.classId, nome, email: user.email, turma: exig.turma, curso: exig.curso,
         ip: req.ip ?? null, userAgent: String(req.headers["user-agent"] ?? "") || null,
       });
       tc.marcarLiberado(user.id);
