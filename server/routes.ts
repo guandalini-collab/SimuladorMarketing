@@ -242,7 +242,8 @@ declare module "express-session" {
     // autenticação (a troca deixou de ser exigida só na tela).
     trocaDeSenhaPendente?: boolean;
     // Nov/2026: modo "Ver como equipe" do professor (somente leitura).
-    verComoEquipe?: { teamId: string; classId: string; professorId: string };
+    // membroId: só em turma DEMO, para testar as funções de cada membro (pendências 13/18/25).
+    verComoEquipe?: { teamId: string; classId: string; professorId: string; membroId?: string };
   }
 }
 
@@ -371,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ error: "Modo Ver como equipe: somente leitura. Nada foi salvo." });
         }
       }
-      const membro = team.leaderId || team.memberIds?.[0];
+      const membro = (modo.membroId && team.memberIds.includes(modo.membroId) ? modo.membroId : null) || team.leaderId || team.memberIds?.[0];
       if (!membro) {
         return res.status(409).json({ error: "A equipe escolhida não tem membros." });
       }
@@ -514,7 +515,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team.leaderId && !(team.memberIds?.length)) {
       return res.status(409).json({ error: "A equipe escolhida não tem membros." });
     }
-    req.session.verComoEquipe = { teamId: team.id, classId: team.classId, professorId: user.id };
+    // Só em turma DEMO o professor pode entrar como um membro específico.
+    const membroId = typeof req.body?.membroId === "string" && team.memberIds.includes(req.body.membroId) ? req.body.membroId : undefined;
+    if (membroId) {
+      const { PREFIXO_DEMO } = await import("./services/turmaDemonstracao");
+      if (!turma.name.startsWith(PREFIXO_DEMO)) return res.status(403).json({ error: "A escolha do membro vale só em turma de demonstração." });
+    }
+    req.session.verComoEquipe = { teamId: team.id, classId: team.classId, professorId: user.id, ...(membroId ? { membroId } : {}) };
     req.session.save((err) => {
       if (err) return res.status(500).json({ error: "Não foi possível ativar o modo." });
       res.json({ ok: true });
