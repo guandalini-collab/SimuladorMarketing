@@ -181,8 +181,16 @@ export default function Decisoes() {
   });
   // Mercado por zonas: cobertura gravada fora dos três níveis (ou ausente) vale como estadual.
   const coberturaZonas = !!custosDecisao?.mercadoPorZonas;
-  const normalizarCobertura = (c: string | undefined) =>
-    coberturaZonas ? (c && NIVEL_COBERTURA_ZONAS[c] ? c : "estadual") : (c || "regional");
+  // Também limita ao nível máximo do produto na rodada (o padrão antigo,
+  // "regional", não pode aparecer escolhido quando ainda não é permitido).
+  const coberturaMaximaDe = (productId: string | null | undefined) =>
+    custosDecisao?.coberturaMaximaPorProduto?.[productId ?? ""] ?? custosDecisao?.coberturaMaximaPadrao ?? "estadual";
+  const normalizarCobertura = (c: string | undefined, productId: string | null | undefined = selectedProductId) => {
+    if (!coberturaZonas) return c || "regional";
+    const valida = c && NIVEL_COBERTURA_ZONAS[c] ? c : "estadual";
+    const maxima = coberturaMaximaDe(productId);
+    return (NIVEL_COBERTURA_ZONAS[valida] ?? 1) > (NIVEL_COBERTURA_ZONAS[maxima] ?? 1) ? maxima : valida;
+  };
 
   const { data: midias = [] } = useQuery<any[]>({
     queryKey: ["/api/midias"],
@@ -464,7 +472,7 @@ export default function Decisoes() {
               productId: product.id,
               isDraft: false,
               ...decisionsPayload,
-              distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage),
+              distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage, product.id),
             });
             const data = await res.json();
             return { product, data };
@@ -654,7 +662,7 @@ export default function Decisoes() {
           productId: product.id,
           isDraft: true,
           ...decisionsPayload,
-          distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage),
+          distributionCoverage: normalizarCobertura(decisionsPayload.distributionCoverage, product.id),
         });
       }
 
@@ -694,9 +702,9 @@ export default function Decisoes() {
 
   // Out/2026 (motor competitivo): a verba cobre comunicação + distribuição.
   // Custo de distribuição = receita de referência × (cobertura + canais).
-  const distribuicaoDoProduto = (channels: string[] | undefined, coverage: string | undefined) => {
+  const distribuicaoDoProduto = (channels: string[] | undefined, coverage: string | undefined, productId: string | null | undefined = selectedProductId) => {
     if (!custosDecisao?.ativo) return 0;
-    const cob = normalizarCobertura(coverage);
+    const cob = normalizarCobertura(coverage, productId);
     const cobertura = custosDecisao.custoCobertura[cob] ?? custosDecisao.custoCobertura.regional ?? 0;
     // Grupo D: cada canal tem custo próprio (mesma regra do servidor).
     const porTipo = custosDecisao.custoPorTipoDeCanal ?? {};
@@ -710,8 +718,8 @@ export default function Decisoes() {
   const allProductsDistributionTotal = products.reduce((sum: number, product: any) => {
     const d = product.id === selectedProductId
       ? { distributionChannels, distributionCoverage }
-      : productDecisions[product.id] ?? { distributionChannels: ["varejo"], distributionCoverage: normalizarCobertura(undefined) };
-    return sum + distribuicaoDoProduto(d.distributionChannels, d.distributionCoverage);
+      : productDecisions[product.id] ?? { distributionChannels: ["varejo"], distributionCoverage: normalizarCobertura(undefined, product.id) };
+    return sum + distribuicaoDoProduto(d.distributionChannels, d.distributionCoverage, product.id);
   }, 0);
   const productDistributionTotal = distribuicaoDoProduto(distributionChannels, distributionCoverage);
 
@@ -730,9 +738,7 @@ export default function Decisoes() {
     ? CHANNEL_OPTIONS.map((o) => ({ ...o, description: `${o.description} · ${formatarNumeroBR(custoCanalPraca(o.value), 'moeda')} por rodada` }))
     : CHANNEL_OPTIONS;
   // Mercado por zonas: nível máximo do produto nesta rodada (um nível acima do da rodada anterior).
-  const coberturaMaximaDoProduto = coberturaZonas
-    ? (custosDecisao?.coberturaMaximaPorProduto?.[selectedProductId ?? ""] ?? custosDecisao?.coberturaMaximaPadrao ?? "estadual")
-    : null;
+  const coberturaMaximaDoProduto = coberturaZonas ? coberturaMaximaDe(selectedProductId) : null;
   const opcoesDeCobertura = coberturaZonas ? COVERAGE_OPTIONS_ZONAS : COVERAGE_OPTIONS;
   const coverageOptionsComCusto: ChoiceOption[] = coberturaZonas
     ? COVERAGE_OPTIONS_ZONAS.map((o) => {

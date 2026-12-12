@@ -446,6 +446,27 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
   } else {
     paragrafo("Esta é a primeira rodada da empresa; a comparação começa na próxima rodada.");
   }
+  for (const g of r.regioes ?? []) {
+    if (!g.linhas.length) continue;
+    tabela(
+      `Vendas de ${g.produto} por região, Rodada ${r.rodada} (cobertura ${g.cobertura})`,
+      [
+        { titulo: "Região", largura: 110, alinhar: "left" },
+        { titulo: "Unidades", largura: 52 },
+        { titulo: "Receita bruta (R$)", largura: 70 },
+        { titulo: "Frete (% da receita)", largura: 56 },
+        { titulo: "Frete (R$)", largura: 62 },
+        { titulo: "Lembrança da marca (%)", largura: 58 },
+        { titulo: "Presença nas lojas (%)", largura: 58 },
+      ],
+      [
+        ...g.linhas.map((l) => [l.regiao, num(l.unidades), num(l.receita), num(l.fretePct, 2), num(l.frete), l.lembranca == null ? NV : num(l.lembranca * 100, 1), l.presenca == null ? NV : num(l.presenca * 100, 0)]),
+        { destaque: ["Total", num(g.linhas.reduce((t, l) => t + l.unidades, 0)), num(g.linhas.reduce((t, l) => t + l.receita, 0)), "", num(g.linhas.reduce((t, l) => t + l.frete, 0)), "", ""] },
+      ],
+      `Fonte: Simula+, resultado da Rodada ${r.rodada} (${ano}). Frete = receita bruta da região × percentual de frete da região; o frete entra na linha de distribuição da DRE. Presença nas lojas: a que vale na próxima rodada, se a cobertura for mantida.`,
+      9,
+    );
+  }
 
   // =================== 5 Participação ===================
   secao("5 Participação de mercado");

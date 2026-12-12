@@ -413,8 +413,11 @@ export interface OpcoesCalculoMercado {
   regras?: Partial<import("./regrasMotor").RegrasMotor>;
 }
 
+/** Mercado por zonas: vendas, frete, lembrança e presença por região de um produto (para o relatório). */
+export type ZonasDoProduto = { cobertura: string; frete: number; vendasPorZona: Partial<Record<ZonaId, { unidades: number; receita: number }>>; lembrancaZonas?: Partial<Record<ZonaId, number>>; presencaZonas?: Partial<Record<ZonaId, number>> };
+
 export interface ResultadoFinalEquipe {
-  lista: { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }[];
+  lista: { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[];
   consolidado: ReturnType<typeof consolidateKpis>;
   comPatrimonio: ReturnType<typeof applyEquityCarryover>;
   melhor: ResultadoFinalEquipe["lista"][number];
@@ -626,7 +629,7 @@ export async function calcularMercadoCompetitivo(
   }
 
   // 2) Mercado de cada categoria em que há ofertas de equipes
-  const kpisPorEquipe = new Map<string, { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ItemEquipe["alinhamento"]; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }[]>();
+  const kpisPorEquipe = new Map<string, { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ItemEquipe["alinhamento"]; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[]>();
   for (const [categoriaId, itens] of Array.from(porCategoria.entries())) {
     const categoria = setor.categories.find((c) => c.id === categoriaId)!;
     const ctx: ContextoCategoria = {
@@ -724,7 +727,10 @@ export async function calcularMercadoCompetitivo(
         novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
-        lista.push({ kpis: kpisDaOferta(o, resultado), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao });
+        lista.push({
+          kpis: kpisDaOferta(o, resultado), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
+          ...(o.vendasPorZona ? { zonas: { cobertura: item.mix.distributionCoverage ?? "estadual", frete: o.frete ?? 0, vendasPorZona: o.vendasPorZona, lembrancaZonas: o.lembrancaZonas, presencaZonas: o.presencaZonas } } : {}),
+        });
         kpisPorEquipe.set(o.equipeId, lista);
       }
     }
@@ -842,6 +848,7 @@ async function gravarMercadoCompetitivo(
           productId: l.mix.productId,
           receita: l.kpis.revenue,
           lucro: l.kpis.profit,
+          ...(l.zonas ? { zonas: l.zonas } : {}),
           // E1 (nov/2026): público identificado na segmentação do produto.
           ...(l.segmentacao ? {
             segmentacao: {

@@ -15,6 +15,7 @@ import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
 import { montarRelatorioDaRodada, type ProdutoRelatorio } from "./relatorioProfessor";
 import { receitaReferenciaDaTurma, setorDaTurma } from "./roundCompletionCompetitive";
+import { ZONAS, NOME_COBERTURA_ZONAS, percentualFrete } from "@shared/zonasMercado";
 import { categoriaDoProduto } from "./marketBulletin";
 import { pool } from "../pg-storage";
 import { explicarAlerta, nomesCanais, PESO_PONTO_FERRAMENTA, type ExplicacaoAlerta } from "@shared/alertasAlinhamento";
@@ -63,6 +64,9 @@ export interface ParticipacaoProduto {
   /** true quando o produto não foi vendido na rodada do relatório (só aparece pelo histórico) */
   ausente?: boolean;
 }
+
+export interface LinhaRegiao { regiao: string; unidades: number; receita: number; fretePct: number; frete: number; lembranca: number | null; presenca: number | null }
+export interface RegioesProduto { produto: string; cobertura: string; linhas: LinhaRegiao[] }
 
 export interface DreProduto {
   produto: string;
@@ -132,6 +136,8 @@ export interface RelatorioGerencial {
   serieReceitaLucro: { rodadas: number[]; receita: (number | null)[]; lucro: (number | null)[]; receitaTurma: (number | null)[]; lucroTurma: (number | null)[] };
   fatos: string[];
   vendas: { linhas: LinhaVendas[]; efeitoPreco: number; efeitoVolume: number; variacao: number } | null;
+  /** Mercado por zonas (turmas novas): vendas, frete, lembrança e presença por região, por produto. */
+  regioes: RegioesProduto[];
   participacao: ParticipacaoProduto[];
   despesas: { comunicacao: Record<number, number | null>; distribuicao: Record<number, number | null>; verbaUsada: Record<number, number | null> };
   dre: DreProduto[];
@@ -366,6 +372,28 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
       efeitoVolume: linhas.reduce((s, l) => s + (l.efeitoVolume ?? 0), 0),
       variacao: linhas.reduce((s, l) => s + l.variacao, 0),
     };
+  }
+
+  // ---------- Vendas por região (mercado por zonas) ----------
+  const regioes: RegioesProduto[] = [];
+  for (const bp of (((atual as any)?.simulationBreakdown?.produtos ?? []) as any[])) {
+    const z = bp?.zonas;
+    if (!z?.vendasPorZona) continue;
+    const nome = prodAtual.find((p) => p.produtoId === bp.productId)?.nome ?? "Produto";
+    const linhas: LinhaRegiao[] = ZONAS.filter((zz) => z.vendasPorZona[zz.id]).map((zz) => {
+      const v = z.vendasPorZona[zz.id];
+      const fretePct = setor ? percentualFrete(setor.id, zz.id) : 0;
+      return {
+        regiao: zz.nome,
+        unidades: v.unidades,
+        receita: v.receita,
+        fretePct,
+        frete: v.receita * fretePct / 100,
+        lembranca: z.lembrancaZonas?.[zz.id] ?? null,
+        presenca: z.presencaZonas?.[zz.id] ?? null,
+      };
+    });
+    regioes.push({ produto: nome, cobertura: NOME_COBERTURA_ZONAS[z.cobertura] ?? z.cobertura, linhas });
   }
 
   // ---------- Participação por produto ----------
@@ -671,6 +699,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     serieReceitaLucro,
     fatos,
     vendas,
+    regioes,
     participacao,
     despesas,
     dre,

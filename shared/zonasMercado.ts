@@ -9,7 +9,7 @@
  * 3. Custo logístico por zona, sobre a receita vendida nela (degraus da
  *    tabela de contrato dos Correios de 12/04/2025; nível do ILOS, 2026).
  * 4. Economia de escala pelo volume vendido (10% a cada vez que o volume
- *    dobra; piso 0,80 e teto 1,25; Hooley, cap. 10; Takahashi, 2013; PBL, 2008).
+ *    dobra; piso 0,95 e teto 1,25; Hooley, cap. 10; Takahashi, 2013; PBL, 2008).
  * 5. Tipo de produto (Kotler e Armstrong, 2015, Tabela 8.1) muda quantos
  *    canais são necessários para alcançar o mercado.
  * Os números marcados como PARÂMETRO DO MODELO são hipóteses do simulador.
@@ -114,6 +114,26 @@ const ABRANGENCIA_POR_NOME: Record<string, AbrangenciaMidia> = {
   "Mala Direta": "local",
   "Brindes": "local",
   "Telemarketing": "local",
+  // Mídia exterior vendida por ponto ou veículo: alcança a cidade onde está.
+  "Mobiliário Urbano": "local",
+  "Empena": "local",
+  "Envelopamento de Frota": "local",
+  "Telas em Elevadores, Táxis e Metrô": "local",
+  // Digital e programática: alcançam todas as regiões cobertas.
+  "Bumper Ads": "digital",
+  "Skippable Ads": "digital",
+  "Stories/Reels/TikTok Ads": "digital",
+  "Feed Ads": "digital",
+  "Carrossel Ads": "digital",
+  "Anúncios de Coleção": "digital",
+  "Notificação Push": "digital",
+  "Leaderboard": "digital",
+  "Retângulo Médio (MPU)": "digital",
+  "Half Page": "digital",
+  "Skyscraper": "digital",
+  "Billboard": "digital",
+  "Interstitial": "digital",
+  "Native Ads": "digital",
 };
 
 export const SUFIXO_MIDIA_SUL = " — Região Sul";
