@@ -56,7 +56,7 @@ export function coberturaMaximaPermitida(coberturaAnterior: string | null | unde
 
 export const NOME_COBERTURA_ZONAS: Record<string, string> = {
   estadual: "Estadual (Rio Grande do Sul)",
-  regional: "Regional (Região Sul: RS, SC e PR)",
+  regional: "Região Sul (RS, SC e PR)",
   nacional: "Nacional (Brasil)",
 };
 

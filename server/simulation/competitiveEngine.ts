@@ -642,9 +642,16 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
 
   const receitaTotal = resultados.reduce((s, r) => s + r.receitaBruta, 0);
   const unidadesTotal = resultados.reduce((s, r) => s + r.unidades, 0);
+  // Participação medida no Rio Grande do Sul (FW + restante do RS), a praça
+  // comum a todas as empresas: soma 100% e mantém a participação relativa
+  // comparável. As vendas fora do RS aparecem na receita e nas vendas por região.
+  const noRS = (r: ResultadoOferta, campo: "receita" | "unidades") =>
+    (r.vendasPorZona?.fw?.[campo] ?? 0) + (r.vendasPorZona?.rs?.[campo] ?? 0);
+  const receitaRS = resultados.reduce((s, r) => s + noRS(r, "receita"), 0);
+  const unidadesRS = resultados.reduce((s, r) => s + noRS(r, "unidades"), 0);
   for (const r of resultados) {
-    r.participacaoValor = receitaTotal > 0 ? (r.receitaBruta / receitaTotal) * 100 : 0;
-    r.participacaoUnidades = unidadesTotal > 0 ? (r.unidades / unidadesTotal) * 100 : 0;
+    r.participacaoValor = receitaRS > 0 ? (noRS(r, "receita") / receitaRS) * 100 : 0;
+    r.participacaoUnidades = unidadesRS > 0 ? (noRS(r, "unidades") / unidadesRS) * 100 : 0;
   }
   return {
     categoriaId: ctx.categoriaId,

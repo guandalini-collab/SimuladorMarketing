@@ -470,7 +470,7 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
 
   // =================== 5 Participação ===================
   secao("5 Participação de mercado");
-  paragrafo("A participação é a receita da empresa dividida pela receita de todas as empresas da categoria. A participação relativa compara a empresa com a maior concorrente: abaixo de 1,0, a empresa é menor que a líder (KOTLER; KELLER, 2019, p. 757).");
+  paragrafo("A participação é a receita da empresa dividida pela receita de todas as empresas da categoria" + ((r.regioes ?? []).length ? ", medida no Rio Grande do Sul, mercado em que todas as empresas atuam; as vendas fora do RS estão na seção 4" : "") + ". A participação relativa compara a empresa com a maior concorrente: abaixo de 1,0, a empresa é menor que a líder (KOTLER; KELLER, 2019, p. 757).");
   for (const p of r.participacao) {
     if (!p.empresas.length) continue;
     graficoBarras(

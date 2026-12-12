@@ -333,6 +333,8 @@ Nessas turmas, a Praça deixa de ser só o Rio Grande do Sul. O mercado é o Bra
 - **Canais e estrutura por região:** a cobertura não tem custo fixo próprio. O custo dos canais e a parte fixa da despesa administrativa são cobrados uma vez por região atendida (estadual 1, Região Sul 2, Nacional 3). A aba **Praça** mostra essa regra, e a conferência da verba no envio já considera o custo multiplicado.
 - **Escala:** o custo unitário cai 10% a cada vez que o volume vendido dobra em relação ao volume de referência (participação justa no mercado do RS) e sobe quando o volume é menor, entre 95% e 125% do custo-base.
 - **Tipo de produto e canais:** produtos de conveniência (Vitamina C, Whey Protein, Ômega 3, Probiótico, Ração seca, Petisco, Brinquedo) precisam de mais canais para alcançar o mercado; produtos de compra comparada (Smartphone, Notebook, Tablet, Smartwatch, Caminha) alcançam o mercado com menos canais (Kotler e Armstrong, 2015, Tabela 8.1). O alcance dos canais é 1 − e^(−k × nº de canais), com k = 0,35 na conveniência e 0,9 na compra comparada (parâmetros do modelo).
+- **Participação de mercado:** medida no Rio Grande do Sul (FW e restante do RS), mercado em que todas as empresas atuam; por isso a soma dá 100% e a participação relativa da Matriz BCG continua comparável entre as empresas. As vendas fora do RS entram na receita e no lucro.
+- **Relatório gerencial:** a seção 4 traz, por produto, as vendas de cada região atendida: unidades, receita, frete, lembrança da marca e presença nas lojas.
 - **Telas:** a Análise de concorrentes e as Rodadas anteriores mostram a cobertura com os nomes Estadual, Região Sul e Nacional.
 
 :::alerta Turmas já em andamento
