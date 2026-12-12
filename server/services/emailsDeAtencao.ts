@@ -85,14 +85,16 @@ export async function filaDeAtencao(storage: IStorage, classData: Class): Promis
     }
     integrantes.sort((x, y) => x.localeCompare(y, "pt-BR"));
     const reg: any = registro.get(team.id);
+    // Evita "Equipe Equipe X" quando a própria equipe já se chama "Equipe …".
+    const nomeDaEquipe = /^equipe\b/i.test(team.name.trim()) ? team.name.trim() : `Equipe ${team.name.trim()}`;
     emails.push({
       teamId: team.id,
       equipe: team.name,
       integrantes,
       motivos,
-      assunto: `Resultado da Rodada ${round.roundNumber} — equipe ${team.name}`,
+      assunto: `Resultado da Rodada ${round.roundNumber} — ${nomeDaEquipe}`,
       mensagem: [
-        `Equipe ${team.name}`,
+        nomeDaEquipe,
         `Integrantes: ${integrantes.join(", ")}`,
         "",
         `A Rodada ${round.roundNumber} foi encerrada com os seguintes resultados da empresa:`,
