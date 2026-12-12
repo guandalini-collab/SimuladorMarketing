@@ -457,6 +457,22 @@ Cada métrica é normalizada de 0 a 100 comparando o resultado da equipe com os 
 - A **Nota Final** é a média das notas de cada rodada, arredondada uma única vez para uma casa decimal. Em caso de empate, a ordem da tabela segue o nome da empresa.
 - O número total de rodadas da turma não interfere na nota: você pode aumentar o "Total de Rodadas" a qualquer momento.
 
+**Nota em duas etapas (turmas criadas a partir de 13/12/2026).** A nota é dividida em duas etapas de 50%:
+
+- **Etapa 1:** da Rodada 1 até a metade do total de rodadas da turma, arredondada para cima (6 rodadas: 1 a 3; 7 rodadas: 1 a 4). **Etapa 2:** as rodadas restantes.
+- A nota de cada etapa é a média das notas das rodadas dela, com as mesmas regras acima (rodada sem envio vale 0).
+- A **Nota Final** é a média das duas etapas. Enquanto só a Etapa 1 tem rodadas encerradas, a Nota Final é a da Etapa 1.
+- A tabela mostra as colunas **Etapa 1** e **Etapa 2**, que também saem no CSV. O total de rodadas usado na divisão é o "Total de Rodadas" da turma: se você o alterar durante o jogo, a divisão das etapas muda junto.
+- Nas turmas criadas antes de 13/12/2026, a Nota Final continua sendo a média de todas as rodadas.
+
+**Prova de recuperação.** Na coluna **Recuperação** de cada equipe, o botão **Prova** gera, para a Etapa 1 ou a Etapa 2:
+
+- **Prova (Word):** arquivo DOCX editável, com os dados reais da equipe na etapa, para você colocar o cabeçalho da instituição e ajustar antes de aplicar. Vale de 0 a 10, com a pontuação de cada questão no enunciado. Quatro questões: preço, margem e markup (3,0); leitura do painel de indicadores (2,5); diagnóstico da participação de mercado (2,5); decisão justificada (2,0). A prova tem campo para o nome do aluno e não traz os nomes dos colegas.
+- **Gabarito (PDF):** só para você, com as respostas numéricas calculadas pelo sistema, os critérios de correção das questões abertas e os dados de conferência do relatório gerencial.
+- A prova usa a última rodada da etapa em que a equipe teve resultado (e a primeira, para as comparações). Se a equipe não teve resultado na etapa, o sistema avisa e não gera a prova.
+- O Simula+ não calcula a recuperação nem guarda a nota da prova: você aplica a prova, corrige e lança a nota no sistema acadêmico da instituição, que faz o cálculo pela regra própria.
+- Alunos da mesma equipe recebem a mesma prova. Se mais de um aluno da equipe fizer a recuperação, aplique-a ao mesmo tempo ou altere a prova no Word.
+
 A tabela de notas pode ser exportada em **CSV** pela tela, com ponto e vírgula como separador e vírgula decimal (abre direto no Excel em português), para lançamento em outro sistema de avaliação. Cada campo vai entre aspas, para que um ponto e vírgula no nome de uma equipe não desalinhe as colunas, e um nome que comece com =, +, - ou @ recebe um apóstrofo na frente, para o Excel não tratá-lo como fórmula. O nome do arquivo leva a data de Brasília.
 
 ### 11.4 Relatório de semelhança
