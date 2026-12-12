@@ -716,6 +716,26 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
 }
 
 /**
+ * Pendência 20: nota da equipe (0 a 100) em cada rodada encerrada, com a
+ * mesma conta do relatório (notaDaRodada + desconto da carta do conselho).
+ */
+export async function notasPorRodada(storage: IStorage, classData: Class, team: Team): Promise<{ rodada: number; nota: number | null }[]> {
+  const md = await import("./memorandoDiretoria");
+  const comCarta = await md.rodadasComCarta(storage, team);
+  const modo = modoNotaDaTurma(classData);
+  const rodadas = (await storage.getRoundsByClass(classData.id))
+    .filter((r) => r.status === "completed" && !r.isPractice)
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+  const saida: { rodada: number; nota: number | null }[] = [];
+  for (const r of rodadas) {
+    const todos: any[] = await storage.getResultsByRound(r.id);
+    const meu = todos.find((x) => x.teamId === team.id);
+    saida.push({ rodada: r.roundNumber, nota: meu ? md.notaComDescontoDaCarta(notaDaRodada(meu, todos, undefined, modo).total, comCarta.has(r.id)) : null });
+  }
+  return saida;
+}
+
+/**
  * Relatório que o aluno ainda precisa baixar (decisão do professor, 17/11/2026:
  * cada aluno baixa o seu). Vale só a última rodada encerrada (não prática):
  * se a equipe tem resultado nela e este aluno ainda não baixou o relatório,

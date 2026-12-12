@@ -417,6 +417,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return next();
   });
 
+  // Pendência 21: encerrada a última rodada (turmas novas), o aluno tem 15
+  // dias só de consulta; depois, o acesso é bloqueado, inclusive de quem já
+  // estava com a sessão aberta. O professor no "Ver como equipe" não é afetado.
+  app.use(async (req, res, next) => {
+    if (!req.path.startsWith("/api/") || !req.session?.userId || req.session.verComoEquipe) return next();
+    if (req.path === "/api/auth/logout" || req.path === "/api/auth/login") return next();
+    try {
+      const { situacaoDoAluno, mensagemEncerrado, dataBR, GRAVACOES_NA_CONSULTA } = await import("./services/acessoAluno");
+      const s = await situacaoDoAluno(storage, req.session.userId);
+      if (s.fase === "encerrado") {
+        return res.status(req.path === "/api/auth/me" ? 401 : 403).json({ error: mensagemEncerrado(s), acessoEncerrado: true });
+      }
+      const leitura = req.method === "GET" || req.method === "HEAD";
+      if (s.fase === "consulta" && !leitura && !GRAVACOES_NA_CONSULTA.some((r) => r.test(req.path))) {
+        return res.status(403).json({ error: `A última rodada foi encerrada. Até ${dataBR(s.ate)}, o acesso é só para consulta.` });
+      }
+    } catch (error) {
+      console.error("Erro ao conferir o acesso do aluno:", error);
+    }
+    return next();
+  });
+
+  app.get("/api/acesso-aluno", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const { situacaoDoAluno } = await import("./services/acessoAluno");
+    res.json(await situacaoDoAluno(storage, req.session.userId));
+  });
+
   app.get("/api/termo-compromisso", async (req, res) => {
     if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
     try {
@@ -674,6 +702,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (user.status === "rejected") {
         return res.status(403).json({ error: "Cadastro não aprovado. Fale com o professor." });
+      }
+      // Pendência 21: fim do período de consulta após a última rodada.
+      if (user.role === "equipe") {
+        const { situacaoDoAluno, mensagemEncerrado } = await import("./services/acessoAluno");
+        const s = await situacaoDoAluno(storage, user.id, true);
+        if (s.fase === "encerrado") return res.status(403).json({ error: mensagemEncerrado(s), acessoEncerrado: true });
       }
 
       const trocaPendente = usingTemporaryPassword || !!user.mustChangePassword;
@@ -3930,6 +3964,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Pendência 28 (professor, 10/12/2026): prova de recuperação da etapa (DOCX)
   // e gabarito (PDF), com os dados da equipe. ?arquivo=prova | gabarito
+  // Pendência 22: e-mails de atenção da última rodada encerrada. Só saem com
+  // a aprovação do professor (um clique por equipe).
+  app.get("/api/professor/emails-atencao/:classId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const { filaDeAtencao } = await import("./services/emailsDeAtencao");
+      res.json(await filaDeAtencao(storage, ok.classData));
+    } catch (e) {
+      console.error("[emails-atencao]", e);
+      res.status(500).json({ error: "Não foi possível montar os e-mails de atenção." });
+    }
+  });
+
+  app.post("/api/professor/emails-atencao/:classId/:teamId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    const acao = req.body?.acao;
+    if (acao !== "enviar" && acao !== "descartar") return res.status(400).json({ error: "Ação inválida" });
+    try {
+      const ea = await import("./services/emailsDeAtencao");
+      const fila = await ea.filaDeAtencao(storage, ok.classData);
+      const item = fila.emails.find((e) => e.teamId === req.params.teamId);
+      if (!fila.roundId || !item || fila.roundId !== req.body?.roundId) {
+        return res.status(409).json({ error: "A lista mudou. Atualize a página." });
+      }
+      const assunto = String(req.body?.assunto ?? "").trim();
+      const mensagem = String(req.body?.mensagem ?? "").trim();
+      if (acao === "enviar" && (!assunto || !mensagem)) return res.status(400).json({ error: "Assunto e mensagem são obrigatórios" });
+      const { DOMINIO_DEMO } = await import("./services/turmaDemonstracao");
+      const emails: string[] = [];
+      if (acao === "enviar") {
+        const team = await storage.getTeam(item.teamId);
+        for (const id of team?.memberIds ?? []) {
+          const u = await storage.getUser(id);
+          if (u?.email && !u.email.toLowerCase().endsWith(DOMINIO_DEMO)) emails.push(u.email);
+        }
+        if (emails.length === 0) return res.status(400).json({ error: "Nenhum e-mail válido na equipe (alunos fictícios não recebem e-mail)." });
+      }
+      if (!(await ea.reservar(fila.roundId, item.teamId, acao === "enviar" ? "enviado" : "descartado"))) {
+        return res.status(409).json({ error: "Este e-mail já foi enviado ou descartado." });
+      }
+      if (acao === "enviar") {
+        const semHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        let r: { success: boolean; error?: string };
+        try {
+          r = await sendTeamEmail(emails, ok.user.email, assunto.replace(/[<>\r\n]/g, " "), semHtml(mensagem), semHtml(item.equipe), semHtml(ok.classData.name));
+        } catch (e: any) {
+          r = { success: false, error: e?.message };
+        }
+        if (!r.success) {
+          await ea.liberar(fila.roundId, item.teamId);
+          return res.status(502).json({ error: `O e-mail não foi enviado: ${r.error ?? "falha no serviço de e-mail"}` });
+        }
+      }
+      res.json({ ok: true });
+    } catch (e) {
+      console.error("[emails-atencao]", e);
+      res.status(500).json({ error: "Não foi possível concluir a ação." });
+    }
+  });
+
+  // Pendência 20: nota de cada rodada encerrada, para o painel do aluno. Mesma
+  // conta do relatório gerencial. Só turmas novas.
+  app.get("/api/team/notas-por-rodada", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const team = await storage.getTeamByUser(req.session.userId);
+    const classData = team ? await storage.getClass(team.classId) : undefined;
+    const { turmaComFuncoesNaEquipe } = await import("@shared/regrasTurma");
+    if (!team || !classData || !turmaComFuncoesNaEquipe(classData)) return res.json({ ativo: false, notas: [] });
+    try {
+      const { notasPorRodada } = await import("./services/relatorioGerencial");
+      res.json({ ativo: true, notas: await notasPorRodada(storage, classData, team) });
+    } catch (e) {
+      console.error("[notas-por-rodada]", e);
+      res.status(500).json({ error: "Não foi possível carregar as notas." });
+    }
+  });
+
   // Pendência 12: avaliação da aprendizagem (0 a 10) sugerida por equipe e
   // por aluno; o professor pode fixar outra nota para a equipe.
   app.get("/api/professor/avaliacao/:classId", async (req, res) => {

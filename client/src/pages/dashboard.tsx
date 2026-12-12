@@ -1,10 +1,10 @@
 import { HealthCard, TrendKPI, computeHealth, type RoundPoint } from "@/components/dashboard-widgets";
 import { Link } from "wouter";
 import { RoundChecklistCard } from "@/components/round-checklist-card";
-import { DollarSign, TrendingUp, Users, Target, Plus, UserPlus, PieChart, Percent, FileText, AlertTriangle, ArrowRight } from "lucide-react";
+import { DollarSign, TrendingUp, Users, Plus, UserPlus, PieChart, Percent, FileText, AlertTriangle, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
+import { GraficoDaSerie, dinheiroCurto, umaCasa } from "@/components/graficos-da-empresa";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -71,21 +71,11 @@ export default function Dashboard() {
     ? teamResults.reduce((sum: number, r: any) => sum + (r.roi || 0), 0) / teamResults.length
     : null;
 
-  // Evolução real por rodada concluída (substitui o antigo performanceData
-  // fixo de "Jan" a "Jun", que era igual para qualquer equipe).
-  const evolutionData = teamResults
-    .map((r: any) => {
-      const round = rounds.find((rd: any) => rd.id === r.roundId);
-      return {
-        name: `R${round?.roundNumber ?? "?"}`,
-        roundNumber: round?.roundNumber ?? 0,
-        receita: r.revenue,
-        lucro: r.profit,
-        roi: r.roi,
-        marketShare: r.marketShare,
-      };
-    })
-    .sort((a: any, b: any) => a.roundNumber - b.roundNumber);
+  // Pendência 20: nota de cada rodada encerrada (só turmas novas).
+  const { data: notas } = useQuery<{ ativo: boolean; notas: { rodada: number; nota: number | null }[] }>({
+    queryKey: ["/api/team/notas-por-rodada"],
+    enabled: !!team,
+  });
 
   // Painel de leitura rápida (etapa 4 do redesign): mesmos resultados, em
   // ordem de rodada, para indicadores com variação e minigráficos.
@@ -659,82 +649,22 @@ export default function Dashboard() {
         );
       })()}
 
-      {/* Performance Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-2 border-slate-200 dark:border-slate-800">
-          <CardHeader className="bg-muted/30">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-[#1447e6] flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-white" />
-              </div>
-              <CardTitle className="text-lg">Receita e Lucro por Rodada</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {evolutionData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={evolutionData}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="name" />
-                  <YAxis tickFormatter={(v) => moedaCurta(v)} width={90} />
-                  <Tooltip formatter={(v: number) => moedaCurta(v)} />
-                  <Legend />
-                  <Bar dataKey="receita" name="Receita" fill="#1447e6" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="lucro" name="Lucro" fill="#d99a00" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-[300px] text-sm text-muted-foreground text-center px-6">
-                Os gráficos aparecem aqui assim que a primeira rodada da sua equipe for concluída.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-2 border-slate-200 dark:border-slate-800">
-          <CardHeader className="bg-muted/30">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-[#1aa15c] flex items-center justify-center">
-                <Target className="h-5 w-5 text-white" />
-              </div>
-              <CardTitle className="text-lg">Tendência de ROI e Participação de Mercado</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {evolutionData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={evolutionData}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="name" />
-                  <YAxis tickFormatter={(v) => `${v}%`} />
-                  <Tooltip formatter={(v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`} />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="roi"
-                    name="ROI (%)"
-                    stroke="#1447e6"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="marketShare"
-                    name="Participação de Mercado (%)"
-                    stroke="#1aa15c"
-                    strokeWidth={2}
-                    dot={{ r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-[300px] text-sm text-muted-foreground text-center px-6">
-                Os gráficos aparecem aqui assim que a primeira rodada da sua equipe for concluída.
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {/* Evolução da empresa: um gráfico por indicador (pendência 20) */}
+      <section className="space-y-4" aria-label="Evolução da empresa">
+        <div>
+          <h2 className="text-xl font-semibold">Evolução da empresa</h2>
+          <p className="text-sm text-muted-foreground">Cada gráfico tem a sua própria escala. A última rodada encerrada está em azul.</p>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <GraficoDaSerie titulo="Receita" unidade="R$" tipo="barras" formato={dinheiroCurto} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.revenue }))} testId="grafico-receita" />
+          <GraficoDaSerie titulo="Lucro antes do imposto" unidade="R$" tipo="barras" formato={dinheiroCurto} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.profit }))} nota="Barras abaixo da linha do zero são prejuízo." testId="grafico-lucro" />
+          <GraficoDaSerie titulo="Participação de mercado" unidade="% do mercado" tipo="linha" formato={umaCasa} dominio={[0, "auto"]} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.marketShare }))} testId="grafico-participacao" />
+          <GraficoDaSerie titulo="ROI" unidade="%" tipo="linha" formato={umaCasa} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.roi }))} testId="grafico-roi" />
+          {notas?.ativo && (
+            <GraficoDaSerie titulo="Nota da equipe" unidade="de 0 a 100" tipo="linha" formato={umaCasa} dominio={[0, 100]} pontos={notas.notas.map((n) => ({ rodada: n.rodada, valor: n.nota }))} nota="Nota de cada rodada encerrada. A nota final da disciplina é definida pelo professor e pode ser diferente." testId="grafico-nota" />
+          )}
+        </div>
+      </section>
 
       {/* Team Management Section */}
       <Card className="border-2 border-slate-200 dark:border-slate-800">

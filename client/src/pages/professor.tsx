@@ -90,6 +90,7 @@ import { TeamIdentityEditor } from "@/components/team-identity-editor";
 import { ConjunturaEditor } from "@/components/conjuntura";
 import { AvaliacaoAprendizagem } from "@/components/avaliacao-aprendizagem";
 import { materiaDoEvento } from "@shared/jornal";
+import { EmailsDeAtencao, ContadorEmailsDeAtencao } from "@/components/emails-de-atencao";
 import {
   Accordion,
   AccordionContent,
@@ -4718,6 +4719,23 @@ export default function Professor() {
                     </CollapsibleTrigger>
                     <CollapsibleContent className="px-4 pb-4">
                       <AccessLogsReport classId={selectedClass} rounds={rounds} teams={teams} />
+                    </CollapsibleContent>
+                  </Collapsible>
+
+                  {/* Seção: E-mails de atenção (pendência 22) */}
+                  <Collapsible className="border rounded-lg">
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" className="w-full justify-between p-4 h-auto" data-testid="button-expand-emails-atencao">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="h-5 w-5" />
+                          <span className="font-medium">E-mails de atenção da última rodada</span>
+                          <ContadorEmailsDeAtencao classId={selectedClass} />
+                        </div>
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="px-4 pb-4">
+                      <EmailsDeAtencao classId={selectedClass} />
                     </CollapsibleContent>
                   </Collapsible>
 

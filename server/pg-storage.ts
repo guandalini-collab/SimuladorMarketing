@@ -333,7 +333,7 @@ export class PgStorage implements IStorage {
   async deleteClass(id: string): Promise<boolean> {
     // Out/2026 (Grupo F): tabelas criadas no boot (sem chave estrangeira)
     // também são limpas, para não ficarem dados soltos da turma apagada.
-    await apagarDasTabelasNovas(["analises_turma", "market_states", "market_bulletins"], "class_id", id);
+    await apagarDasTabelasNovas(["analises_turma", "market_states", "market_bulletins", "avaliacao_fixada"], "class_id", id);
 
     const classTeams = await this.getTeamsByClass(id);
     for (const team of classTeams) {
@@ -557,7 +557,7 @@ export class PgStorage implements IStorage {
     await db.delete(productResults).where(eq(productResults.teamId, id));
     await db.delete(strategicRecommendations).where(eq(strategicRecommendations.teamId, id));
     // Out/2026 (Grupo F): etapas do percurso da equipe (tabela criada no boot).
-    await apagarDasTabelasNovas(["team_round_steps"], "team_id", id);
+    await apagarDasTabelasNovas(["team_round_steps", "team_round_roles", "emails_atencao", "avaliacao_fixada"], "team_id", id);
     await db.delete(teams).where(eq(teams.id, id));
     return true;
   }
@@ -612,7 +612,7 @@ export class PgStorage implements IStorage {
   async deleteRound(roundId: string): Promise<boolean> {
     // Out/2026 (Grupo F): uma rodada futura já preparada pela IA tem análises
     // da turma, boletim e estado do mercado; eles saem junto com a rodada.
-    await apagarDasTabelasNovas(["analises_turma", "market_states", "market_bulletins", "team_round_steps"], "round_id", roundId);
+    await apagarDasTabelasNovas(["analises_turma", "market_states", "market_bulletins", "team_round_steps", "team_round_roles", "emails_atencao"], "round_id", roundId);
     await db.delete(rounds).where(eq(rounds.id, roundId));
     return true;
   }

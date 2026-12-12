@@ -25,6 +25,7 @@ import Manual from "@/pages/manual";
 import GuiaMidias from "@/pages/guia-midias";
 import Perfil from "@/pages/perfil";
 import { JourneyGate, JourneyAckBar } from "@/components/round-journey";
+import { AvisoPeriodoDeConsulta } from "@/components/aviso-periodo-consulta";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useAtualizacaoDaRodada } from "@/hooks/use-atualizacao-da-rodada";
 import Login from "@/pages/login";
@@ -203,6 +204,7 @@ function AuthenticatedApp() {
             </div>
           </header>
           <main className="flex-1 overflow-auto p-4 md:p-8">
+            <AvisoPeriodoDeConsulta />
             <ErrorBoundary resetKey={location}>
             <Switch>
               <Route path="/" component={Dashboard} />
