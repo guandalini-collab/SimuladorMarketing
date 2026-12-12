@@ -94,6 +94,7 @@ app.use((req, res, next) => {
   await ensureMarketBulletinTable();
   await ensureTeamRoundStepsTable();
   await (await import("./services/funcoesEquipe")).ensureFuncoesEquipeTable();
+  await (await import("./services/avaliacaoAprendizagem")).ensureAvaliacaoTable();
   await ensureAnnualReflectionsTable();
   await ensureClassContextTable();
   await ensureClassMarketDefaults();

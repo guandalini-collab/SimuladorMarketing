@@ -3930,6 +3930,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Pendência 28 (professor, 10/12/2026): prova de recuperação da etapa (DOCX)
   // e gabarito (PDF), com os dados da equipe. ?arquivo=prova | gabarito
+  // Pendência 12: avaliação da aprendizagem (0 a 10) sugerida por equipe e
+  // por aluno; o professor pode fixar outra nota para a equipe.
+  app.get("/api/professor/avaliacao/:classId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    try {
+      const { avaliarTurma } = await import("./services/avaliacaoAprendizagem");
+      res.json(await avaliarTurma(storage, ok.classData));
+    } catch (e: any) {
+      console.error("[avaliacao]", e);
+      res.status(500).json({ error: "Não foi possível calcular a avaliação." });
+    }
+  });
+
+  app.post("/api/professor/avaliacao/:classId/:teamId", async (req, res) => {
+    const ok = await professorDaTurma(req, res);
+    if (!ok) return;
+    const team = await storage.getTeam(req.params.teamId);
+    if (!team || team.classId !== ok.classData.id) return res.status(404).json({ error: "Equipe não encontrada nesta turma" });
+    const bruto = req.body?.nota;
+    let nota: number | null = null;
+    if (bruto !== null && bruto !== undefined && bruto !== "") {
+      nota = Number(String(bruto).replace(",", "."));
+      if (!Number.isFinite(nota) || nota < 0 || nota > 10) return res.status(400).json({ error: "A nota deve estar entre 0 e 10." });
+      nota = Math.round(nota * 10) / 10;
+    }
+    const { fixarNota } = await import("./services/avaliacaoAprendizagem");
+    await fixarNota(ok.classData.id, team.id, nota, ok.user.id);
+    res.json({ ok: true, nota });
+  });
+
   app.get("/api/professor/prova-recuperacao/:classId/:teamId/:etapa", async (req, res) => {
     const ok = await professorDaTurma(req, res);
     if (!ok) return;

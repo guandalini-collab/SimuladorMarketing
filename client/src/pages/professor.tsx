@@ -88,6 +88,7 @@ import { RelatorioSemelhanca } from "@/components/relatorio-semelhanca";
 import { DeterministicFeedbackCard } from "@/components/deterministic-feedback-card";
 import { TeamIdentityEditor } from "@/components/team-identity-editor";
 import { ConjunturaEditor } from "@/components/conjuntura";
+import { AvaliacaoAprendizagem } from "@/components/avaliacao-aprendizagem";
 import {
   Accordion,
   AccordionContent,
@@ -4882,6 +4883,9 @@ export default function Professor() {
                         rounds={rounds}
                         users={users}
                       />
+                      <div className="mt-6">
+                        <AvaliacaoAprendizagem classId={selectedClass} />
+                      </div>
                     </>
                   )}
                 </TabsContent>
