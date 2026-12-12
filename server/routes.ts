@@ -4742,6 +4742,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const classData = await storage.getClass(team.classId);
       const sector = classData?.sector ? marketSectors.find(s => s.id === classData.sector) : undefined;
 
+      // Pendências 13/18/25: cada parte da rodada entregue pelo membro responsável.
+      {
+        const { partesPendentes } = await import("./services/funcoesEquipe");
+        const pend = await partesPendentes(storage, team, activeRound);
+        if (pend && pend.length > 0) {
+          return res.status(400).json({ error: "Partes da equipe não entregues", details: `Falta entregar nesta rodada: ${pend.join(", ")}.` });
+        }
+      }
+
       // Pendência 27: cobertura em três níveis, avanço de um nível por rodada.
       {
         const { erroDeCoberturaNoEnvio } = await import("./services/coberturaZonas");
@@ -4932,7 +4941,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!activeRound) {
       return res.status(400).json({ error: "Não há rodada ativa para enviar decisões" });
     }
-    
+
+    // Pendências 13/18/25: cada parte da rodada entregue pelo membro responsável.
+    {
+      const { partesPendentes } = await import("./services/funcoesEquipe");
+      const pend = await partesPendentes(storage, team, activeRound);
+      if (pend && pend.length > 0) {
+        return res.status(400).json({ error: "Partes da equipe não entregues", details: `Falta entregar nesta rodada: ${pend.join(", ")}.` });
+      }
+    }
+
     try {
       const data = insertMarketingMixSchema.parse({
         ...req.body,
@@ -6534,7 +6552,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ctx = await contextoPosicionamento(req.session.userId, String(req.body?.roundId ?? ""));
       if ("erro" in ctx && ctx.erro) return res.status(ctx.erro[0]).json({ error: ctx.erro[1] });
       const { team, round, classData } = ctx as Exclude<typeof ctx, { erro: any }>;
-      if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+      // Pendências 13/18/25: nas turmas com funções, só o responsável grava a parte.
+      { const { recusaParte } = await import("./services/funcoesEquipe"); const recusa = await recusaParte(storage, team, round.id, req.session.userId!, "posicionamento"); if (recusa) return res.status(recusa[0]).json({ error: recusa[1] }); }
       const { rodadaAceitaAnalises } = await import("./services/janelaAnalises");
       if (!(await rodadaAceitaAnalises(storage, round))) return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
       const ps = await import("./services/posicionamento");
@@ -6545,12 +6564,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Produto inválido para esta rodada" });
       }
       await ps.gravarDeclaracao(team.id, round.id, req.session.userId, v.d);
+      { const { marcarEntrega } = await import("./services/funcoesEquipe"); await marcarEntrega(team, round.id, req.session.userId!, "posicionamento"); }
       await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", "posicionamento_saved");
       res.json({ ok: true });
     } catch (error) {
       console.error("Erro ao gravar o posicionamento:", error);
       res.status(500).json({ error: "Não foi possível gravar o posicionamento." });
     }
+  });
+
+  // Pendências 13, 18 e 25 (professor, 09/12/2026): funções da rodada.
+  app.get("/api/team/funcoes/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const team = await storage.getTeamByUser(req.session.userId);
+    if (!team) return res.status(404).json({ error: "Equipe não encontrada" });
+    const round = await storage.getRound(req.params.roundId);
+    if (!round || round.classId !== team.classId) return res.status(404).json({ error: "Rodada não encontrada" });
+    const { funcoesDaRodada } = await import("./services/funcoesEquipe");
+    res.json(await funcoesDaRodada(storage, team, round.id, req.session.userId));
+  });
+
+  app.post("/api/team/funcoes/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const team = await storage.getTeamByUser(req.session.userId);
+    if (!team) return res.status(404).json({ error: "Equipe não encontrada" });
+    if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+    const round = await storage.getRound(req.params.roundId);
+    if (!round || round.classId !== team.classId) return res.status(404).json({ error: "Rodada não encontrada" });
+    const { rodadaAceitaAnalises } = await import("./services/janelaAnalises");
+    if (!(await rodadaAceitaAnalises(storage, round))) return res.status(400).json({ error: "Esta rodada não está aberta para edição" });
+    const fe = await import("./services/funcoesEquipe");
+    if (!(await fe.funcoesAtivas(storage, team.classId))) return res.status(400).json({ error: "Esta turma não usa funções por membro." });
+    const mapa = req.body?.funcoes;
+    if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) return res.status(400).json({ error: "Informe o responsável por cada parte." });
+    const erro = await fe.definirFuncoes(team, round.id, req.session.userId, mapa as Record<string, string>);
+    if (erro) return res.status(400).json({ error: erro });
+    await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", "funcoes_definidas");
+    res.json(await fe.funcoesDaRodada(storage, team, round.id, req.session.userId));
   });
 
   // Dez/2026 (itens 10 e 16): janela entre rodadas aberta para a turma da equipe.
@@ -6572,7 +6622,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team) {
       return res.status(404).json({ error: "Equipe não encontrada" });
     }
-    if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+    { const { recusaParte } = await import("./services/funcoesEquipe"); const recusa = await recusaParte(storage, team, String(req.body?.roundId ?? ""), req.session.userId!, "swot"); if (recusa) return res.status(recusa[0]).json({ error: recusa[1] }); }
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
@@ -6607,6 +6657,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         swot = await storage.createSwotAnalysis({ ...data, teamId: team.id });
       }
 
+      { const { marcarEntrega } = await import("./services/funcoesEquipe"); await marcarEntrega(team, data.roundId, req.session.userId!, "swot"); }
       await storage.logRoundAccess(data.roundId, team.classId, req.session.userId, "equipe", "swot_saved");
 
       res.json(swot);
@@ -6725,7 +6776,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team) {
       return res.status(404).json({ error: "Equipe não encontrada" });
     }
-    if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+    { const { recusaParte } = await import("./services/funcoesEquipe"); const recusa = await recusaParte(storage, team, String(req.body?.roundId ?? ""), req.session.userId!, "porter"); if (recusa) return res.status(recusa[0]).json({ error: recusa[1] }); }
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
@@ -6760,6 +6811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         porter = await storage.createPorterAnalysis({ ...data, teamId: team.id });
       }
 
+      { const { marcarEntrega } = await import("./services/funcoesEquipe"); await marcarEntrega(team, data.roundId, req.session.userId!, "porter"); }
       await storage.logRoundAccess(data.roundId, team.classId, req.session.userId, "equipe", "porter_saved");
 
       res.json(porter);
@@ -6933,7 +6985,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team) {
       return res.status(404).json({ error: "Equipe não encontrada" });
     }
-    if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+    { const { recusaParte } = await import("./services/funcoesEquipe"); const recusa = await recusaParte(storage, team, String(req.body?.roundId ?? ""), req.session.userId!, "pestel"); if (recusa) return res.status(recusa[0]).json({ error: recusa[1] }); }
 
     // Out/2026: com análises prontas da rodada, SWOT, Porter, BCG e PESTEL são somente leitura.
     {
@@ -6968,6 +7020,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pestel = await storage.createPestelAnalysis({ ...data, teamId: team.id });
       }
 
+      { const { marcarEntrega } = await import("./services/funcoesEquipe"); await marcarEntrega(team, data.roundId, req.session.userId!, "pestel"); }
       await storage.logRoundAccess(data.roundId, team.classId, req.session.userId, "equipe", "pestel_saved");
 
       res.json(pestel);
@@ -6985,7 +7038,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!team) {
       return res.status(404).json({ error: "Equipe não encontrada" });
     }
-    if (recusaSeNaoLider(team, req.session.userId!, res)) return;
+    { const { recusaParte } = await import("./services/funcoesEquipe"); const recusa = await recusaParte(storage, team, String(req.body?.roundId ?? ""), req.session.userId!, "segmentacao"); if (recusa) return res.status(recusa[0]).json({ error: recusa[1] }); }
 
     try {
       const data = insertMarketSegmentationSchema.parse(req.body);
@@ -7035,6 +7088,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         segmentation = await storage.createMarketSegmentation({ ...data, teamId: team.id });
       }
 
+      { const { marcarEntrega } = await import("./services/funcoesEquipe"); await marcarEntrega(team, data.roundId, req.session.userId!, "segmentacao"); }
       await storage.logRoundAccess(data.roundId, team.classId, req.session.userId, "equipe", `segmentation_${data.segmentType}_saved`);
 
       res.json(segmentation);
@@ -8404,6 +8458,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return res.status(400).json({
               error: "Carta do conselho sem resposta",
               details: `A equipe precisa responder à carta do conselho da Rodada ${carta.roundNumber}, na tela inicial, antes de enviar a decisão.`,
+            });
+          }
+        }
+
+        // Pendências 13/18/25: cada parte da rodada entregue pelo membro responsável.
+        {
+          const { partesPendentes } = await import("./services/funcoesEquipe");
+          const pend = await partesPendentes(storage, team, round);
+          if (pend && pend.length > 0) {
+            return res.status(400).json({
+              error: "Partes da equipe não entregues",
+              details: `Falta entregar nesta rodada: ${pend.join(", ")}. Cada parte é gravada pelo membro que a recebeu do líder, na tela Ferramentas Estratégicas.`,
             });
           }
         }

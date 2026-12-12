@@ -102,6 +102,12 @@ export async function computeJourney(
       !(dasEquipes && classData && (await (await import("./posicionamento")).faltaPosicionamento(storage, classData, team, round)));
   const identidade = !!team.companyName?.trim() && !!team.slogan?.trim();
 
+  // Pendências 13/18/25: nas turmas com funções, cada parte precisa ter sido
+  // entregue nesta rodada pelo membro que a recebeu do líder.
+  const { partesPendentes } = await import("./funcoesEquipe");
+  const pendFuncoes = await partesPendentes(storage, team, round);
+  const notaFuncoes = pendFuncoes && pendFuncoes.length > 0 ? `Falta entregar: ${pendFuncoes.join(", ")}.` : undefined;
+
   // No primeiro mês de um ano novo, a etapa 1 também exige a reflexão do
   // fechamento do ano que terminou (services/annualReview.ts).
   const { pendingReflectionYear } = await import("./annualReview");
@@ -117,7 +123,7 @@ export async function computeJourney(
       ? { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/fechamento-anual", paths: ["/feedback", "/analises"], required: true, done: false, note: `Antes de seguir, a equipe precisa responder e enviar a reflexão do Fechamento do Ano ${anoPendente}.` }
       : { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/feedback", paths: ["/feedback", "/analises"], required: temResultadoAnterior, done: !temResultadoAnterior || acks.has("feedback"), ...(verificacao ? { verificacao: true } : {}) },
     { key: "mercado", label: "Simula+ News e Análise de Mercado", href: "/mercado", paths: ["/news", "/mercado"], required: true, done: acks.has("mercado") },
-    { key: "ferramentas", label: "Ferramentas Estratégicas", href: "/estrategia", paths: ["/estrategia"], required: true, done: ferramentas },
+    { key: "ferramentas", label: "Ferramentas Estratégicas", href: "/estrategia", paths: ["/estrategia"], required: true, done: ferramentas && !notaFuncoes, ...(notaFuncoes ? { note: notaFuncoes } : {}) },
     { key: "identidade", label: "Identidade da Empresa", href: "/empresa", paths: ["/empresa"], required: true, done: identidade },
     { key: "mix", label: "Mix de Marketing", href: "/decisoes", paths: ["/decisoes"], required: true, done: enviado },
   ];

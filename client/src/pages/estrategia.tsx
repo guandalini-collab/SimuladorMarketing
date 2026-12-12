@@ -20,6 +20,8 @@ import { SegmentacaoPorProduto } from "@/components/segmentacao-por-produto";
 import { PorterEquipeTab } from "@/components/porter-equipe";
 import { AnaliseItensEquipe } from "@/components/analise-itens-equipe";
 import { PosicionamentoEquipe } from "@/components/posicionamento-equipe";
+import { FuncoesDaEquipe } from "@/components/funcoes-equipe";
+import { nomeDaParte, type FuncoesDaRodada, type ParteDaRodada } from "@shared/funcoesEquipe";
 
 export default function Estrategia() {
   const { toast } = useToast();
@@ -86,6 +88,31 @@ export default function Estrategia() {
   const emJanela = !!janela?.aberta && !!currentRound && janela.roundId === currentRound.id;
   const rodadaEditavel = currentRound?.status === "active" || emJanela;
   const statusEdicao = naoLider ? "visualizacao" : (emJanela ? "active" : (currentRound?.status ?? ""));
+
+  // Pendências 13/18/25: nas turmas com funções por membro, cada parte é
+  // gravada só pelo membro que a recebeu do líder nesta rodada.
+  const { data: funcoes } = useQuery<FuncoesDaRodada>({
+    queryKey: [`/api/team/funcoes/${currentRound?.id}`],
+    enabled: !!currentRound?.id,
+    // A situação "Entregue" muda quando cada membro grava a sua parte.
+    refetchInterval: 20000,
+  });
+  const funcoesOn = !!funcoes?.ativo;
+  const responsavel = (parte: ParteDaRodada) => funcoes?.funcoes.find((f) => f.parte === parte);
+  const podeParte = (parte: ParteDaRodada): boolean =>
+    funcoesOn
+      ? rodadaEditavel && !!funcoes?.definidas && !!currentUser?.id && responsavel(parte)?.userId === currentUser.id
+      : statusEdicao !== "visualizacao";
+  const statusParte = (parte: ParteDaRodada) => (funcoesOn ? (podeParte(parte) ? (emJanela ? "active" : (currentRound?.status ?? "")) : "visualizacao") : statusEdicao);
+  const avisoParte = (parte: ParteDaRodada): string | null => {
+    if (!funcoesOn || !rodadaEditavel || podeParte(parte)) return null;
+    if (!funcoes?.definidas) return "O líder ainda não definiu as funções desta rodada.";
+    return `${nomeDaParte(parte)} é função de ${responsavel(parte)?.nome ?? "outro membro"} nesta rodada.`;
+  };
+  const AvisoParte = ({ parte }: { parte: ParteDaRodada }) => {
+    const a = avisoParte(parte);
+    return a ? <p className="mb-3 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid={`text-funcao-aviso-${parte}`}>{a}</p> : null;
+  };
 
   // Pedido do professor (2026-09): a Segmentação de Mercado usa critérios
   // diferentes conforme o tipo de negócio da turma (B2C = consumidor
@@ -202,7 +229,13 @@ export default function Estrategia() {
           </div>
         )}
 
-        {naoLider && rodadaEditavel && (
+        {funcoes?.ativo && (
+          <div className="mt-4">
+            <FuncoesDaEquipe roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={funcoes} rodadaEditavel={rodadaEditavel} />
+          </div>
+        )}
+
+        {!funcoesOn && naoLider && rodadaEditavel && (
           <div className="mt-4 rounded-lg border border-[#1447e6]/40 bg-[#eef2ff] p-4 text-sm text-[#1447e6] dark:bg-blue-950/20 dark:text-blue-200" data-testid="alert-strategy-view-only">
             <p className="font-semibold">Modo visualização</p>
             <p>{semLider
@@ -215,7 +248,7 @@ export default function Estrategia() {
             BCG e PESTEL são somente leitura; a Segmentação segue com a equipe. */}
         <TabsContent value="swot" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <AnaliseItensEquipe tipo="swot" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.swot} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={rodadaEditavel} />
+            ? <><AvisoParte parte="swot" /><AnaliseItensEquipe tipo="swot" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.swot} podeGravar={podeParte("swot")} rodadaAtiva={rodadaEditavel} /></>
             : strategy?.analisesDaIA
             ? <SwotSomenteLeitura data={strategy?.swot} />
             : <SwotTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.swot} />}
@@ -223,7 +256,7 @@ export default function Estrategia() {
 
         <TabsContent value="porter" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <PorterEquipeTab roundId={currentRound.id} roundStatus={rodadaEditavel ? "active" : (currentRound.status ?? "")} data={strategy?.porter} podeGravar={statusEdicao !== "visualizacao"} />
+            ? <><AvisoParte parte="porter" /><PorterEquipeTab roundId={currentRound.id} roundStatus={rodadaEditavel ? "active" : (currentRound.status ?? "")} data={strategy?.porter} podeGravar={podeParte("porter")} /></>
             : strategy?.analisesDaIA
             ? <PorterSomenteLeitura data={strategy?.porter} />
             : <PorterTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.porter} />}
@@ -237,17 +270,18 @@ export default function Estrategia() {
 
         <TabsContent value="pestel" forceMount className="data-[state=inactive]:hidden">
           {strategy?.analisesDasEquipes
-            ? <AnaliseItensEquipe tipo="pestel" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.pestel} podeGravar={statusEdicao !== "visualizacao"} rodadaAtiva={rodadaEditavel} />
+            ? <><AvisoParte parte="pestel" /><AnaliseItensEquipe tipo="pestel" roundId={currentRound.id} roundNumber={currentRound.roundNumber} data={strategy?.pestel} podeGravar={podeParte("pestel")} rodadaAtiva={rodadaEditavel} /></>
             : strategy?.analisesDaIA
             ? <PestelSomenteLeitura data={strategy?.pestel} />
             : <PestelTab roundId={currentRound.id} roundNumber={currentRound.roundNumber} roundStatus={statusEdicao} data={strategy?.pestel} />}
         </TabsContent>
 
         <TabsContent value="segmentacao" forceMount className="data-[state=inactive]:hidden">
+          <AvisoParte parte="segmentacao" />
           <SegmentacaoTab
             roundId={currentRound.id}
             roundNumber={currentRound.roundNumber}
-            roundStatus={statusEdicao}
+            roundStatus={statusParte("segmentacao")}
             businessType={businessType}
             b2cData={strategy?.segmentation?.b2c}
             b2bData={strategy?.segmentation?.b2b}
@@ -260,7 +294,7 @@ export default function Estrategia() {
 
         {strategy?.analisesDasEquipes && (
           <TabsContent value="posicionamento" className="mt-4">
-            <PosicionamentoEquipe roundId={currentRound.id} roundNumber={currentRound.roundNumber} />
+            <PosicionamentoEquipe roundId={currentRound.id} roundNumber={currentRound.roundNumber} podeGravar={funcoesOn ? podeParte("posicionamento") : undefined} avisoFuncao={avisoParte("posicionamento") ?? undefined} />
           </TabsContent>
         )}
       </Tabs>

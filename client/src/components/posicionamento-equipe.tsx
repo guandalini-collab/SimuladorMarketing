@@ -48,12 +48,15 @@ function nomeDaProposta(b: Nivel, p: Nivel): string {
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 
-export function PosicionamentoEquipe({ roundId, roundNumber }: { roundId: string; roundNumber: number }) {
+// podeGravar: nas turmas com funções por membro (pendências 13/18/25), quem
+// decide é a função da rodada, não a liderança.
+export function PosicionamentoEquipe({ roundId, roundNumber, podeGravar, avisoFuncao }: { roundId: string; roundNumber: number; podeGravar?: boolean; avisoFuncao?: string }) {
   const chave = [`/api/team/posicionamento/${roundId}`];
   const { data, isLoading } = useQuery<Resposta>({ queryKey: chave });
 
   if (isLoading || !data) return <p className="py-6 text-center text-sm text-muted-foreground">Carregando…</p>;
-  const editavel = data.rodadaAberta && data.souLider;
+  const pode = podeGravar ?? data.souLider;
+  const editavel = data.rodadaAberta && pode;
 
   return (
     <div className="space-y-4">
@@ -72,9 +75,9 @@ export function PosicionamentoEquipe({ roundId, roundNumber }: { roundId: string
           {data.herdadoDaRodada && (
             <Alert><AlertDescription>Declarações trazidas da Rodada {data.herdadoDaRodada}. Ao salvar, passam a valer para a Rodada {roundNumber}.</AlertDescription></Alert>
           )}
-          {!data.souLider && data.rodadaAberta && (
+          {!pode && data.rodadaAberta && (
             <p className="rounded-md border bg-muted/40 p-3 text-muted-foreground" data-testid="text-posicionamento-view-only">
-              {data.temLider ? "Apenas o líder grava o posicionamento. Discuta com a equipe e proponha as mudanças ao líder." : "A equipe ainda não escolheu o líder: só o líder grava o posicionamento."}
+              {avisoFuncao ? avisoFuncao : data.temLider ? "Apenas o líder grava o posicionamento. Discuta com a equipe e proponha as mudanças ao líder." : "A equipe ainda não escolheu o líder: só o líder grava o posicionamento."}
             </p>
           )}
         </CardContent>

@@ -38,3 +38,18 @@ export function turmaComConcorrentesPorSetor(classData: { createdAt?: Date | str
 export function modoNotaDaTurma(classData: { createdAt?: Date | string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" {
   return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";
 }
+
+/**
+ * Pendências 13, 18 e 25 (professor, 09/12/2026): cada membro da equipe com
+ * uma função e uma entrega próprias em cada rodada. Só para turmas criadas a
+ * partir de 00h de 13/12/2026 (Brasília); nas turmas de demonstração
+ * ("DEMO — ") vale já, para o teste.
+ */
+export const INICIO_FUNCOES_EQUIPE = new Date("2026-12-13T03:00:00Z");
+
+export function turmaComFuncoesNaEquipe(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  if (!classData || !turmaComRegrasDez2026(classData)) return false;
+  if (typeof classData.name === "string" && classData.name.startsWith("DEMO — ")) return true;
+  const criada = classData.createdAt ? new Date(classData.createdAt) : null;
+  return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_FUNCOES_EQUIPE.getTime();
+}
