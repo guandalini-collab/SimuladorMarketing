@@ -310,6 +310,8 @@ No card de cada rodada há o botão **Marcar como última rodada**. Só uma roda
 
 Quando a rodada marcada é encerrada, o **ano letivo da turma termina**: nenhuma rodada nova é aberta, nem manualmente nem por agendamento, e o painel mostra **Ano letivo encerrado**. Se precisar continuar, clique em **Desmarcar última rodada**.
 
+**Acesso dos alunos depois da última rodada (turmas criadas a partir de 13/12/2026).** Encerrada a última rodada, os alunos têm **15 dias só para consulta**: entram no simulador, baixam os relatórios gerenciais, veem resultados, rodadas anteriores e respondem ao Fechamento anual, mas não alteram análises nem decisões. Um aviso no topo das telas mostra a data e a hora do fim do prazo. Depois disso, o login do aluno é recusado, com a mensagem de que o acesso foi encerrado. O seu acesso e os dados da turma não mudam. Se desmarcar a última rodada, os alunos voltam a entrar.
+
 ### 10.1 Fechamento anual
 
 A cada 12 rodadas (um ano de jogo) e ao fim do jogo, o sistema monta o **Fechamento anual** de cada equipe: receita e lucro acumulados, margem média, participação no fim do ano, comparação com a média da turma e com o ano anterior, gráficos e a tabela mês a mês. Em seguida vêm **perguntas reflexivas** montadas a partir dos números da própria equipe. Elas não dizem o que a equipe deveria ter feito; pedem que ela explique, com as próprias palavras, o que aconteceu e o que aprendeu.
@@ -462,7 +464,7 @@ Cada métrica é normalizada de 0 a 100 comparando o resultado da equipe com os 
 - **Etapa 1:** da Rodada 1 até a metade do total de rodadas da turma, arredondada para cima (6 rodadas: 1 a 3; 7 rodadas: 1 a 4). **Etapa 2:** as rodadas restantes.
 - A nota de cada etapa é a média das notas das rodadas dela, com as mesmas regras acima (rodada sem envio vale 0).
 - A **Nota Final** é a média das duas etapas. Enquanto só a Etapa 1 tem rodadas encerradas, a Nota Final é a da Etapa 1.
-- A tabela mostra as colunas **Etapa 1** e **Etapa 2**, que também saem no CSV. O total de rodadas usado na divisão é o "Total de Rodadas" da turma: se você o alterar durante o jogo, a divisão das etapas muda junto.
+- A tabela mostra as colunas **Etapa 1** e **Etapa 2**, que também saem no CSV. O total usado na divisão é a rodada marcada como última; enquanto nenhuma estiver marcada, é o "Total de Rodadas" da turma. Se você alterar um ou outro durante o jogo, a divisão das etapas muda junto.
 - Nas turmas criadas antes de 13/12/2026, a Nota Final continua sendo a média de todas as rodadas.
 
 **Prova de recuperação.** Na coluna **Recuperação** de cada equipe, o botão **Prova** gera, para a Etapa 1 ou a Etapa 2:
@@ -556,6 +558,12 @@ Desde 17/11/2026, o relatório gerencial substitui o Feedback Inteligente para o
 
 **O que mudou para os alunos.** O feedback da IA deixou de ser gerado no encerramento (você ainda pode gerá-lo pelo botão do Ranking, Seção 11.1). Na tela Análises, saíram os cartões "Feedback da Rodada" e "Feedback da IA". A IA continua nas análises estratégicas da rodada, nos indicadores econômicos, nos eventos e no jornal.
 
+### 11.9 O painel da equipe (Dashboard do aluno)
+
+Na seção **Evolução da empresa**, o aluno vê um gráfico para cada indicador, por rodada encerrada: **Receita**, **Lucro antes do imposto**, **Participação de mercado** e **ROI**. Cada gráfico tem a sua unidade no título e a sua própria escala, o valor escrito em cada rodada e a rodada encerrada mais recente em azul. No gráfico do lucro, as barras abaixo da linha do zero são prejuízo.
+
+Nas turmas criadas a partir de 13/12/2026, há também o gráfico **Nota da equipe**, com a nota de 0 a 100 de cada rodada (a mesma do Sistema de Notas, Seção 11.3) e o aviso de que a nota final da disciplina é definida por você e pode ser diferente. Os gráficos mostram só os dados; a interpretação é tarefa da equipe.
+
 ## 12. A Aba Configurar
 
 ![Aba Configurar, com as quatro seções de configuração pouco frequente.](09-configurar-tab.jpg)
@@ -567,6 +575,7 @@ A aba **Configurar** reúne o que você mexe com pouca frequência, depois da co
 1. **Abrir Configurações de Mercado** — já descrita na Seção 3.1.
 - **Conjuntura Brasil (economia e política)** — mostra os indicadores oficiais (IBGE e Banco Central do Brasil) e o texto de conjuntura que a IA usa na PESTEL, nos eventos e no boletim. O texto padrão é atualizado pelo sistema (com data e fontes); se quiser, edite-o para a sua turma e clique em **Salvar para esta turma**, ou use **Voltar ao texto padrão**. Mantenha o texto factual, datado e neutro em temas políticos.
 - **Relatório de Acessos** — um painel expansível que mostra o histórico de acessos dos alunos à turma (quem acessou, quando), com exportação em CSV.
+- **E-mails de atenção da rodada encerrada** — depois do encerramento de cada rodada, o sistema prepara um e-mail para cada equipe que teve **prejuízo na rodada** ou **queda da participação média de mercado** em relação à rodada anterior. O número de e-mails à espera aparece ao lado do título. Leia o texto, altere o assunto ou a mensagem se quiser e clique em **Enviar para a equipe** ou em **Descartar**. Nada é enviado sem o seu clique. O e-mail vai para todos os integrantes, com cópia para você, e traz só os números da rodada e a indicação do relatório gerencial. A lista é sempre a da rodada encerrada mais recente: resolva os e-mails antes de encerrar a seguinte.
 - **Enviar Email para Equipes** — permite mandar uma mensagem por email para uma ou mais equipes da turma diretamente pelo sistema. Pelo botão **Anexar PDF** é possível incluir arquivos em PDF (até 5 arquivos, no máximo 10 MB no total); outros formatos não são aceitos. Cada membro das equipes selecionadas recebe o email com os anexos, e você recebe uma cópia.
 2. **Excluir Turma** (dentro da **Zona de Perigo**) — exclusão definitiva da turma. Apaga permanentemente equipes, alunos matriculados nela, rodadas e todas as decisões. Não há como desfazer; use apenas quando tiver certeza absoluta.
 

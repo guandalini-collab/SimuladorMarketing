@@ -18,7 +18,7 @@ import {
 } from "docx";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
-import { rodadasDaEtapa } from "@shared/notaEtapas";
+import { rodadasDaEtapa, totalDeRodadasDaNota } from "@shared/notaEtapas";
 
 const br = (v: number, c = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });
 const reais = (v: number) => "R$ " + br(v, 2);
@@ -45,8 +45,9 @@ export interface ProvaMontada {
 }
 
 export async function montarProva(storage: IStorage, classData: Class, team: Team, etapa: 1 | 2): Promise<ProvaMontada | { erro: string }> {
-  const faixa = rodadasDaEtapa(etapa, classData.maxRounds);
-  const rounds = (await storage.getRoundsByClass(classData.id))
+  const todas = await storage.getRoundsByClass(classData.id);
+  const faixa = rodadasDaEtapa(etapa, totalDeRodadasDaNota(classData.maxRounds, todas));
+  const rounds = todas
     .filter((r) => r.status === "completed" && !(r as any).isPractice && r.roundNumber >= faixa.de && r.roundNumber <= faixa.ate)
     .sort((a, b) => a.roundNumber - b.roundNumber);
   const comResultado: Round[] = [];

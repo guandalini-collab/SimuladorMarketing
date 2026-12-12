@@ -45,7 +45,7 @@ import { Link, useLocation } from "wouter";
 import type { Class, Round } from "@shared/schema";
 import { getProductCountBudgetPreview } from "@shared/budgetUtils";
 import { turmaComRegrasDez2026, modoNotaDaTurma, turmaComNotaEmEtapas } from "@shared/regrasTurma";
-import { etapaDaRodada, rodadasDaEtapa } from "@shared/notaEtapas";
+import { etapaDaRodada, rodadasDaEtapa, totalDeRodadasDaNota } from "@shared/notaEtapas";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { pontosDoIndicador, modoDoIndicador } from "@shared/notaRodada";
 import { Switch } from "@/components/ui/switch";
@@ -2369,7 +2369,7 @@ function GradesRanking({
   const { data: turmaDoRanking } = useQuery<Class>({ queryKey: [`/api/classes/${classId}`], enabled: !!classId });
   const modoNota = modoNotaDaTurma(turmaDoRanking);
   const notaEmEtapas = turmaComNotaEmEtapas(turmaDoRanking);
-  const totalRodadasTurma = Number(turmaDoRanking?.maxRounds) || 10;
+  const totalRodadasTurma = totalDeRodadasDaNota(turmaDoRanking?.maxRounds, rounds);
   const faixaE1 = rodadasDaEtapa(1, totalRodadasTurma);
   const faixaE2 = rodadasDaEtapa(2, totalRodadasTurma);
   const baixarArquivo = async (endereco: string, padrao: string) => {
@@ -4728,7 +4728,7 @@ export default function Professor() {
                       <Button variant="ghost" className="w-full justify-between p-4 h-auto" data-testid="button-expand-emails-atencao">
                         <div className="flex items-center gap-2">
                           <AlertTriangle className="h-5 w-5" />
-                          <span className="font-medium">E-mails de atenção da última rodada</span>
+                          <span className="font-medium">E-mails de atenção da rodada encerrada</span>
                           <ContadorEmailsDeAtencao classId={selectedClass} />
                         </div>
                         <ChevronDown className="h-4 w-4" />

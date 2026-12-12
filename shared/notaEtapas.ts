@@ -9,6 +9,15 @@
  * instrumentos de avaliação para o professor (IFFar: mínimo de 2 por semestre
  * no superior; 3 no integrado, o terceiro do professor).
  */
+/**
+ * Total de rodadas usado na divisão: a rodada marcada como última, quando há
+ * uma; senão, o "Total de Rodadas" da turma. Sem isso, uma turma prevista para
+ * 10 rodadas e encerrada na 6ª teria etapas de 5 e de 1 rodada, com o mesmo peso.
+ */
+export function totalDeRodadasDaNota(maxRounds: number | null | undefined, rodadas: { roundNumber: number; isLastRound?: boolean | null }[]): number {
+  return rodadas.find((r) => r.isLastRound)?.roundNumber ?? (Number(maxRounds) || 10);
+}
+
 export function ultimaRodadaDaEtapa1(totalRodadas: number): number {
   return Math.max(1, Math.ceil((Number(totalRodadas) || 1) / 2));
 }
