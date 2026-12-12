@@ -553,7 +553,7 @@ export default function Dashboard() {
                 <div>
                   <p className="text-lg font-bold">Comunicado da diretoria: o departamento de marketing está demitido</p>
                   <p className="text-sm">
-                    Ao fim da última rodada, a empresa {team.companyName || team.name} terminou com patrimônio líquido negativo de {moedaCurta(Math.abs(Number(latestResult.patrimonioLiquido)))}: as dívidas superam tudo o que a empresa tem. A empresa está falida e a diretoria encerrou o contrato da equipe {team.name}.
+                    Ao fim da última rodada, a empresa {team.companyName || team.name} terminou com patrimônio líquido negativo de {moedaCurta(Math.abs(Number(latestResult.patrimonioLiquido)))}: as dívidas superam tudo o que a empresa tem. A empresa está falida e a diretoria encerrou o contrato da {/^equipe\b/i.test(team.name.trim()) ? team.name : `equipe ${team.name}`}.
                   </p>
                 </div>
               </div>
@@ -661,7 +661,7 @@ export default function Dashboard() {
           <GraficoDaSerie titulo="Participação de mercado" unidade="% do mercado" tipo="linha" formato={umaCasa} dominio={[0, "auto"]} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.marketShare }))} testId="grafico-participacao" />
           <GraficoDaSerie titulo="ROI" unidade="%" tipo="linha" formato={umaCasa} pontos={points.map((p) => ({ rodada: p.roundNumber, valor: p.roi }))} testId="grafico-roi" />
           {notas?.ativo && (
-            <GraficoDaSerie titulo="Nota da equipe" unidade="de 0 a 100" tipo="linha" formato={umaCasa} dominio={[0, 100]} pontos={notas.notas.map((n) => ({ rodada: n.rodada, valor: n.nota }))} nota="Nota de cada rodada encerrada. A nota final da disciplina é definida pelo professor e pode ser diferente." testId="grafico-nota" />
+            <GraficoDaSerie titulo="Nota da equipe" unidade="de 0 a 100" tipo="linha" formato={umaCasa} dominio={[0, 100]} marcas={[0, 25, 50, 75, 100]} pontos={notas.notas.map((n) => ({ rodada: n.rodada, valor: n.nota }))} nota="Nota de cada rodada encerrada. A nota final da disciplina é definida pelo professor e pode ser diferente." testId="grafico-nota" />
           )}
         </div>
       </section>

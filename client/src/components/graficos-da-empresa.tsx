@@ -11,15 +11,17 @@ const CINZA = "#7a7a7a";
 const DESTAQUE = "#1447e6";
 const eixo = { fontSize: 12, fill: "currentColor" };
 
+// Espaço que não quebra (\u00a0): sem ele, o Recharts parte "−219 mil" em duas linhas.
 export const dinheiroCurto = (v: number) => {
   const a = Math.abs(v), sinal = v < 0 ? "−" : "";
-  if (a >= 1e6) return `${sinal}${(a / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
-  if (a >= 1e3) return `${sinal}${Math.round(a / 1e3).toLocaleString("pt-BR")} mil`;
+  if (a >= 1e6) return `${sinal}${(a / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0mi`;
+  if (a >= 1e3) return `${sinal}${Math.round(a / 1e3).toLocaleString("pt-BR")}\u00a0mil`;
   return `${sinal}${Math.round(a).toLocaleString("pt-BR")}`;
 };
 export const umaCasa = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−");
+const noEixo = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }).replace("-", "−");
 
-export function GraficoDaSerie({ titulo, unidade, nota, pontos, tipo, formato, dominio, testId }: {
+export function GraficoDaSerie({ titulo, unidade, nota, pontos, tipo, formato, dominio, marcas, testId }: {
   titulo: string;
   unidade: string;
   nota?: string;
@@ -27,6 +29,7 @@ export function GraficoDaSerie({ titulo, unidade, nota, pontos, tipo, formato, d
   tipo: "barras" | "linha";
   formato: (v: number) => string;
   dominio?: [number | "auto", number | "auto"];
+  marcas?: number[];
   testId?: string;
 }) {
   const dados = pontos.map((p) => ({ nome: `R${p.rodada}`, valor: p.valor }));
@@ -53,8 +56,8 @@ export function GraficoDaSerie({ titulo, unidade, nota, pontos, tipo, formato, d
           <ResponsiveContainer width="100%" height={220}>
             {tipo === "barras" ? (
               <BarChart data={dados} margin={margem}>
-                <XAxis dataKey="nome" tick={eixo} tickLine={false} axisLine={false} />
-                <YAxis tick={eixo} tickLine={false} axisLine={false} width={64} tickCount={4} tickFormatter={formato} domain={dominio} />
+                <XAxis dataKey="nome" tick={eixo} tickLine={false} axisLine={false} tickMargin={temNegativo ? 22 : 6} height={temNegativo ? 46 : 30} />
+                <YAxis tick={eixo} tickLine={false} axisLine={false} width={64} tickCount={4} ticks={marcas} tickFormatter={formato === umaCasa ? noEixo : formato} domain={dominio} />
                 <ReferenceLine y={0} stroke="currentColor" strokeWidth={1} />
                 <Tooltip content={dica} cursor={{ fill: "currentColor", fillOpacity: 0.06 }} />
                 <Bar dataKey="valor" maxBarSize={56} isAnimationActive={false}>
@@ -65,7 +68,7 @@ export function GraficoDaSerie({ titulo, unidade, nota, pontos, tipo, formato, d
             ) : (
               <LineChart data={dados} margin={margem}>
                 <XAxis dataKey="nome" tick={eixo} tickLine={false} axisLine={false} padding={{ left: 20, right: 20 }} />
-                <YAxis tick={eixo} tickLine={false} axisLine={false} width={64} tickCount={4} tickFormatter={formato} domain={dominio} />
+                <YAxis tick={eixo} tickLine={false} axisLine={false} width={64} tickCount={4} ticks={marcas} tickFormatter={formato === umaCasa ? noEixo : formato} domain={dominio} />
                 {(temNegativo || dominio?.[0] === 0) && <ReferenceLine y={0} stroke="currentColor" strokeWidth={1} />}
                 <Tooltip content={dica} cursor={{ stroke: "currentColor", strokeOpacity: 0.3 }} />
                 <Line
