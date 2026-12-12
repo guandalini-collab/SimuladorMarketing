@@ -568,7 +568,7 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
-            <ComunicadosDiretoria />
+            <ComunicadosDiretoria jogoEncerrado={!!lastCompletedRound?.isLastRound} />
             {(team.memberIds?.length ?? 0) < MIN_ALUNOS_POR_EQUIPE && (
               <div className="flex items-start gap-3 rounded-xl border-2 border-[#b42318]/40 bg-[#fde8e6] p-4 text-[#7a1a12] dark:bg-red-950/30 dark:text-red-200" role="alert" data-testid="alert-team-too-small">
                 <Users className="mt-0.5 h-5 w-5 shrink-0" />

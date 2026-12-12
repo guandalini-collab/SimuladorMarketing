@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-function Comunicado({ c, souLider, respostaMin }: { c: any; souLider: boolean; respostaMin: number }) {
+function Comunicado({ c, souLider, respostaMin, jogoEncerrado }: { c: any; souLider: boolean; respostaMin: number; jogoEncerrado?: boolean }) {
   const { toast } = useToast();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -43,7 +43,7 @@ function Comunicado({ c, souLider, respostaMin }: { c: any; souLider: boolean; r
               </Button>
             )}
           </div>
-          {pendente && !aberto && <p className="text-sm">A equipe precisa responder a esta carta antes de enviar a decisão da rodada.</p>}
+          {pendente && !aberto && <p className="text-sm">{jogoEncerrado ? "O conselho aguarda a resposta da equipe a esta carta." : "A equipe precisa responder a esta carta antes de enviar a decisão da rodada."}</p>}
           {aberto && (
             <div className="space-y-3 text-sm">
               <ul className="list-disc space-y-1 pl-5">
@@ -80,12 +80,12 @@ function Comunicado({ c, souLider, respostaMin }: { c: any; souLider: boolean; r
   );
 }
 
-export function ComunicadosDiretoria() {
+export function ComunicadosDiretoria({ jogoEncerrado = false }: { jogoEncerrado?: boolean } = {}) {
   const { data } = useQuery<any>({ queryKey: ["/api/team/comunicados"] });
   if (!data?.ativo) return null;
   return (
     <div className="space-y-3" data-testid="comunicados-diretoria">
-      {data.comunicados.map((c: any) => <Comunicado key={c.id} c={c} souLider={!!data.souLider} respostaMin={data.respostaMin} />)}
+      {data.comunicados.map((c: any) => <Comunicado key={c.id} c={c} souLider={!!data.souLider} respostaMin={data.respostaMin} jogoEncerrado={jogoEncerrado} />)}
     </div>
   );
 }
