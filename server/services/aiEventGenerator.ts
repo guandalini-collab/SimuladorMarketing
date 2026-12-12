@@ -190,15 +190,11 @@ ${sector.opportunities.map((o, i) => `${i + 1}. ${o}`).join('\n')}
    - **Ambiental**: Sustentabilidade, mudanças climáticas, ESG
    - **Legal**: Novas leis, regulamentações setoriais
 
-3. FORMATO EDITORIAL OBRIGATÓRIO — cada evento é a página principal do jornal fixo "Simula+ News". Preencha os campos assim, com os rótulos entre colchetes exatamente como abaixo (eles fazem parte do texto gerado):
+3. FORMATO EDITORIAL OBRIGATÓRIO — cada evento é uma matéria do jornal fixo "Simula+ News", escrita como em um jornal impresso de economia. NÃO use rótulos no texto (nada de "[Lead]", "Lead:", "Coluna", "Análise de Tendência", "Jornal:" ou "Simula+ News"). Preencha os campos assim:
    - type: uma das categorias ("economic", "technological", "social", "competitive", "regulatory", "environmental")
-   - title (Manchete Principal): manchete de jornal econômico — forte, direta e factual sobre o acontecimento de mercado, sem "Simula+ News" no texto (máx. 90 caracteres)
-   - description: três elementos nesta ordem, na mesma string:
-     1. "Jornal: Simula+ News"
-     2. "[Lead]: " seguido de UMA ÚNICA FRASE objetiva contendo o quê, quem, quando e o impacto geral do evento
-     3. "[Coluna Macroeconômica]: " seguido de um bloco analítico e frio sobre o cenário macroeconômico; use números SOMENTE se eles constarem da conjuntura informada (com o mesmo valor); caso contrário, descreva a tendência sem números
-     Total: 300-500 caracteres.
-   - impact: "[Análise de Tendência]: " seguido de um parágrafo fundamentado — de forma implícita ou explícita — em teorias reais de mercado (ex: movimentos nas Forças de Porter ou na categoria PESTEL correspondente ao evento), descrevendo os efeitos prováveis sobre o mercado, a demanda e a concorrência. É proibido dizer o que a empresa deve fazer ou recomendar decisões de preço, produto, praça ou promoção: a interpretação e a decisão são do aluno. 150-300 caracteres.
+   - title (manchete): manchete de jornal econômico — forte, direta e factual sobre o acontecimento de mercado (máx. 90 caracteres)
+   - description: o corpo da matéria, em dois parágrafos separados por uma linha em branco ("\n\n"): o primeiro parágrafo começa com UMA frase objetiva com o quê, quem, quando e o efeito geral do acontecimento (ela é usada como linha fina) e segue com os fatos; o segundo descreve, de forma analítica e fria, o cenário macroeconômico ligado ao fato. Use números SOMENTE se eles constarem da conjuntura informada (com o mesmo valor); caso contrário, descreva a tendência sem números. Total: 300-550 caracteres.
+   - impact: um parágrafo final da matéria, fundamentado — de forma implícita ou explícita — em teorias reais de mercado (ex: movimentos nas Forças de Porter ou na categoria PESTEL correspondente ao evento), descrevendo os efeitos prováveis sobre o mercado, a demanda e a concorrência. É proibido dizer o que a empresa deve fazer ou recomendar decisões de preço, produto, praça ou promoção: a interpretação e a decisão são do aluno. 150-300 caracteres.
    - Tom estritamente jornalístico, profissional, informativo e frio em todos os campos — livre de bajulações, cortesias ou linguagem motivacional.
    - severity: "baixo", "medio" ou "alto"
    - sentiment: "positivo", "negativo" ou "neutro" — decida pelo CONTEÚDO real do evento, não pela categoria. Um evento "regulatory" pode ser positivo (ex.: redução de impostos) ou negativo (ex.: aumento de impostos); um evento "competitive" pode ser positivo para a equipe (ex.: concorrente fecha as portas) ou negativo (ex.: novo concorrente forte entra no mercado). Use "neutro" só quando o evento tiver efeito genuinamente misto ou desprezível.

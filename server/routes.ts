@@ -3674,6 +3674,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Botão "Li e entendi" das etapas de leitura do percurso da rodada
   // (services/teamJourney.ts). Qualquer membro da equipe pode confirmar;
   // a confirmação vale para a equipe toda. Respeita a ordem das etapas.
+  // Pendência 15: a página do Simula+ News registra que todas as matérias da
+  // edição da rodada ativa foram abertas por um membro da equipe.
+  app.post("/api/team/news-lido", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const team = await storage.getTeamByUser(req.session.userId);
+    if (!team) return res.status(404).json({ error: "Você não está em uma equipe" });
+    const round = await storage.getCurrentRound(team.classId);
+    if (!round || round.id !== String(req.body?.roundId ?? "")) return res.status(400).json({ error: "Rodada não está ativa" });
+    const { saveAck } = await import("./services/teamJourney");
+    await saveAck(team.id, round.id, "news", req.session.userId);
+    await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", "news_lido");
+    res.json({ ok: true });
+  });
+
   app.post("/api/team/journey/ack", async (req, res) => {
     if (!req.session.userId) {
       return res.status(401).json({ error: "Não autenticado" });
@@ -3705,6 +3719,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     if (target?.verificacao) {
       return res.status(400).json({ error: "Nesta turma, a etapa é concluída respondendo às perguntas sobre o relatório gerencial." });
+    }
+    // Pendência 15: leitura obrigatória de todas as matérias do Simula+ News.
+    if (target?.noticiasPendentes) {
+      return res.status(400).json({ error: "Abra todas as matérias da edição do Simula+ News antes de confirmar esta etapa." });
     }
     await saveAck(team.id, round.id, step, user.id);
     const journey = await computeJourney(storage, team, round, isSegmentationComplete);

@@ -1,4 +1,8 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { materiaDoEvento, PESO_SEVERIDADE } from "@shared/jornal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,14 +19,10 @@ import {
 } from "lucide-react";
 import type { MarketEvent } from "@shared/schema";
 
-// Página somente leitura para a equipe: compila os eventos de mercado ATIVOS
-// da rodada corrente em uma única "edição" no formato jornalístico Simula+
-// News (ver server/services/aiEventGenerator.ts). Não toca em nenhuma rota,
-// componente ou lógica de cálculo existente — consome os mesmos endpoints já
-// usados em mercado.tsx (/api/rounds/active/current) e no card de eventos
-// (/api/market-events/:roundId), e não altera o formato salvo no banco: só
-// decompõe visualmente o texto que a IA já gera com os rótulos "[Lead]:",
-// "[Coluna Macroeconômica]:" e "[Análise de Tendência]:" em seções de jornal.
+// Página somente leitura para a equipe: a edição do Simula+ News da rodada
+// ativa, montada com os eventos de mercado ATIVOS. O texto gravado (em
+// qualquer formato já usado) é convertido em matéria de jornal por
+// shared/jornal.ts.
 
 interface ActiveRoundResponse {
   round: { id: string; roundNumber: number; classId: string } | null;
@@ -93,38 +93,6 @@ const sentimentConfig: Record<string, { icon: typeof Minus; label: string; badge
   },
 };
 
-// Eventos foram gerados em formatos diferentes ao longo do tempo (texto
-// simples antes de setembro/2026, "Simula+ News — ..." numa primeira versão,
-// e os rótulos entre colchetes "[Lead]:" / "[Coluna Macroeconômica]:" /
-// "[Análise de Tendência]:" na versão atual). Este parser tenta reconhecer
-// todas as variantes e, se não encontrar nenhuma, simplesmente mostra o
-// texto original inteiro como "Lead" — nenhum evento fica sem conteúdo.
-function parseEdition(description: string, impact: string) {
-  let body = (description || "").trim();
-  body = body.replace(/^Jornal:\s*Simula\+\s*News\s*/i, "").trim();
-  body = body.replace(/^Simula\+\s*News\s*(—|-)\s*/i, "").trim();
-
-  // Encontra a Coluna Macroeconômica primeiro (com ou sem colchetes, como nas
-  // duas versões já publicadas do prompt) e usa a posição dela para recortar
-  // tudo que vem ANTES como lead — em vez de duas buscas independentes, que
-  // duplicavam o texto quando o evento era de uma versão mais antiga do
-  // prompt (sem o rótulo "[Lead]:" explícito, só "Coluna Macroeconômica:").
-  const macroMatch = body.match(/\[?Coluna Macroeconômica\]?\s*:\s*([\s\S]*)$/i);
-  const macro = macroMatch?.[1]?.trim() || null;
-
-  const leadSegment = macroMatch ? body.slice(0, macroMatch.index).trim() : body;
-  const lead = leadSegment.replace(/^\[?Lead\]?\s*:\s*/i, "").trim() || null;
-
-  const trendMatch = (impact || "").match(/\[?Análise de Tendência\]?\s*:\s*([\s\S]*)$/i);
-  const trend = trendMatch?.[1]?.trim() || (impact || "").trim();
-
-  return {
-    lead: lead || body,
-    macro,
-    trend,
-  };
-}
-
 function EditionSkeleton() {
   return (
     <div className="space-y-6">
@@ -138,6 +106,12 @@ function EditionSkeleton() {
   );
 }
 
+// Pendência 15 (professor, 07/12/2026): formato de jornal de verdade.
+// Capa com a manchete principal aberta; as demais matérias com manchete e
+// linha fina, abertas num clique ("Ler a matéria"). Texto sem rótulos
+// (shared/jornal.ts). Leitura obrigatória: a etapa "Simula+ News e Análise
+// de Mercado" só pode ser confirmada depois que todas as matérias da edição
+// foram abertas por algum membro da equipe (POST /api/team/news-lido).
 export default function News() {
   const { data: activeRound, isLoading: loadingRound } = useQuery<ActiveRoundResponse>({
     queryKey: ["/api/rounds/active/current"],
@@ -145,18 +119,61 @@ export default function News() {
 
   const roundId = activeRound?.round?.id;
 
-  const { data: events = [], isLoading: loadingEvents } = useQuery<MarketEvent[]>({
+  const { data: eventosBrutos = [], isLoading: loadingEvents } = useQuery<MarketEvent[]>({
     queryKey: ["/api/market-events", roundId],
     enabled: !!roundId,
     select: (data) => data.filter((event) => event.active),
   });
+  const events = useMemo(
+    () => [...eventosBrutos].sort((a, b) => (PESO_SEVERIDADE[b.severity] ?? 0) - (PESO_SEVERIDADE[a.severity] ?? 0)),
+    [eventosBrutos],
+  );
+
+  const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  const chave = (e: MarketEvent, i: number) => e.id || String(i);
+  useEffect(() => {
+    // A manchete principal já vem aberta.
+    if (events.length > 0) setAbertas((s) => (s.has(chave(events[0], 0)) ? s : new Set(s).add(chave(events[0], 0))));
+  }, [events]);
+  const todasLidas = events.length > 0 && events.every((e, i) => abertas.has(chave(e, i)));
+  const registrado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!todasLidas || !roundId || registrado.current === roundId) return;
+    registrado.current = roundId;
+    apiRequest("POST", "/api/team/news-lido", { roundId })
+      .then(() => queryClient.invalidateQueries({ queryKey: ["/api/team/current-round-status"] }))
+      .catch(() => { registrado.current = null; });
+  }, [todasLidas, roundId]);
 
   const isLoading = loadingRound || (!!roundId && loadingEvents);
   const today = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
     day: "2-digit",
     month: "long",
     year: "numeric",
   });
+
+  const selos = (event: MarketEvent) => {
+    const sev = severityConfig[event.severity] || severityConfig.medio;
+    const SevIcon = sev.icon;
+    const sent = event.sentiment ? sentimentConfig[event.sentiment] : undefined;
+    const SentIcon = sent?.icon;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#a3241c]">{pestelLabels[event.type] || event.type}</span>
+        <Badge className={`${sev.badgeClass} flex items-center gap-1`}>
+          <SevIcon className="h-3 w-3" />
+          {sev.label}
+        </Badge>
+        {sent && SentIcon && (
+          <Badge className={`${sent.badgeClass} flex items-center gap-1`}>
+            <SentIcon className="h-3 w-3" />
+            {sent.label}
+          </Badge>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -166,7 +183,7 @@ export default function News() {
           Simula+ News
         </h1>
         <p className="text-muted-foreground">
-          O jornal de economia e negócios do simulador — cobertura completa da rodada em uma edição única
+          O jornal de economia e negócios do simulador. Abra todas as matérias da edição para concluir a etapa.
         </p>
       </div>
 
@@ -190,81 +207,70 @@ export default function News() {
       )}
 
       {!isLoading && activeRound?.round && events.length > 0 && (
-        <Card className="overflow-hidden border-2">
-          {/* Capa / masthead do jornal */}
-          <div className="border-b-4 border-double border-foreground/70 bg-muted/30 px-6 py-6 text-center">
-            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              Edição da Rodada {activeRound.round.roundNumber} · {today}
-            </p>
-            <h2 className="font-serif text-4xl md:text-5xl font-black tracking-tight mt-1">
-              Simula+ News
-            </h2>
-            <p className="font-serif italic text-sm text-muted-foreground mt-1">
-              Economia, mercado e negócios para quem decide
-            </p>
+        <Card className="overflow-hidden border-2 bg-[#fffdf8] dark:bg-background" data-testid="jornal-edicao">
+          {/* Cabeçalho do jornal */}
+          <div className="border-b-4 border-double border-foreground/70 px-6 pt-6 pb-3 text-center">
+            <h2 className="font-serif text-5xl md:text-6xl font-black tracking-tight">Simula+ News</h2>
+            <div className="mt-3 flex flex-col items-center justify-between gap-1 border-t border-foreground/40 pt-2 text-xs uppercase tracking-[0.15em] text-muted-foreground sm:flex-row">
+              <span>Edição da Rodada {activeRound.round.roundNumber}</span>
+              <span>{today}</span>
+              <span>{events.length} {events.length === 1 ? "matéria" : "matérias"}</span>
+            </div>
           </div>
 
-          <CardContent className="p-6">
-            <div className="grid gap-8 lg:grid-cols-2">
-              {events.map((event, index) => {
-                const { lead, macro, trend } = parseEdition(event.description, event.impact);
-                const sev = severityConfig[event.severity] || severityConfig.medio;
-                const SevIcon = sev.icon;
-                const sent = event.sentiment ? sentimentConfig[event.sentiment] : undefined;
-                const SentIcon = sent?.icon;
+          <CardContent className="p-6 space-y-8">
+            {/* Manchete principal */}
+            {(() => {
+              const e = events[0];
+              const m = materiaDoEvento(e.description, e.impact);
+              return (
+                <article className="border-b-2 border-foreground/20 pb-8" data-testid="jornal-manchete">
+                  {selos(e)}
+                  <h3 className="mt-3 font-serif text-3xl md:text-4xl font-black leading-tight">{e.title}</h3>
+                  <div className="mt-4 font-serif text-base leading-relaxed space-y-3 md:columns-2 md:gap-8">
+                    {m.paragrafos.map((p, i) => (
+                      <p key={i} className={i === 0 ? "first-letter:float-left first-letter:mr-1 first-letter:text-5xl first-letter:font-black" : ""}>{p}</p>
+                    ))}
+                  </div>
+                </article>
+              );
+            })()}
 
-                return (
-                  <article
-                    key={event.id || index}
-                    className="space-y-3 pb-8 border-b lg:border-b-0 lg:border-r lg:pr-8 last:border-0 lg:last:pr-0 lg:even:border-r-0 lg:even:pl-0"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="font-serif">
-                        {pestelLabels[event.type] || event.type}
-                      </Badge>
-                      <Badge className={`${sev.badgeClass} flex items-center gap-1`}>
-                        <SevIcon className="h-3 w-3" />
-                        {sev.label}
-                      </Badge>
-                      {sent && SentIcon && (
-                        <Badge className={`${sent.badgeClass} flex items-center gap-1`}>
-                          <SentIcon className="h-3 w-3" />
-                          {sent.label}
-                        </Badge>
+            {/* Demais matérias */}
+            {events.length > 1 && (
+              <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+                {events.slice(1).map((e, idx) => {
+                  const i = idx + 1;
+                  const k = chave(e, i);
+                  const aberta = abertas.has(k);
+                  const m = materiaDoEvento(e.description, e.impact);
+                  return (
+                    <article key={k} className="border-b border-foreground/15 pb-6" data-testid={`jornal-materia-${i}`}>
+                      {selos(e)}
+                      <h3 className="mt-2 font-serif text-2xl font-bold leading-tight">{e.title}</h3>
+                      {!aberta ? (
+                        <>
+                          <p className="mt-2 font-serif text-base italic text-muted-foreground">{m.linhaFina}</p>
+                          <Button variant="outline" size="sm" className="mt-1" onClick={() => setAbertas((s) => new Set(s).add(k))} data-testid={`button-ler-materia-${i}`}>
+                            Ler a matéria
+                          </Button>
+                        </>
+                      ) : (
+                        <div className="mt-3 font-serif text-base leading-relaxed space-y-3">
+                          {m.paragrafos.map((p, j) => <p key={j}>{p}</p>)}
+                        </div>
                       )}
-                    </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
 
-                    <h3 className="font-serif text-2xl font-bold leading-tight">
-                      {event.title}
-                    </h3>
-
-                    {lead && (
-                      <p className="font-serif text-base leading-relaxed first-letter:text-4xl first-letter:font-bold first-letter:mr-1 first-letter:float-left">
-                        {lead}
-                      </p>
-                    )}
-
-                    {macro && (
-                      <div className="bg-muted/40 border-l-2 border-foreground/30 pl-4 py-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-                          Coluna Macroeconômica
-                        </p>
-                        <p className="text-sm leading-relaxed">{macro}</p>
-                      </div>
-                    )}
-
-                    {trend && (
-                      <div className="pt-2 border-t">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-                          Análise de Tendência
-                        </p>
-                        <p className="text-sm leading-relaxed text-muted-foreground">{trend}</p>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
+            <p className="text-sm text-muted-foreground" data-testid="jornal-progresso">
+              {todasLidas
+                ? "Você abriu todas as matérias desta edição."
+                : `Matérias abertas: ${events.filter((e, i) => abertas.has(chave(e, i))).length} de ${events.length}. Abra todas para concluir a etapa.`}
+            </p>
           </CardContent>
         </Card>
       )}

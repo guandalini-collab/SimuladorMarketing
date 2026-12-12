@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { materiaDoEvento } from "@shared/jornal";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, TrendingUp, TrendingDown, Info, Zap, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 
@@ -127,10 +128,11 @@ export function MarketEventCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
-        <p className="text-sm">{description}</p>
+        {/* Pendência 15: texto sem os rótulos antigos ("[Lead]" etc.). */}
+        {materiaDoEvento(description, "").paragrafos.map((p, i) => <p key={i} className="text-sm">{p}</p>)}
         <div className="pt-2 border-t">
           <p className="text-xs text-muted-foreground">
-            <strong>Impacto:</strong> {impact}
+            <strong>Impacto:</strong> {materiaDoEvento(impact, "").paragrafos.join(" ")}
           </p>
         </div>
       </CardContent>

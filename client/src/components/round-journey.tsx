@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { CheckCircle2, Lock, ArrowRight, BookOpenCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ export interface JourneyStep {
   locked: boolean;
   note?: string;
   verificacao?: boolean;
+  /** Pendência 15: todas as matérias do Simula+ News precisam ser abertas antes do "Li e entendi". */
+  noticiasPendentes?: boolean;
 }
 
 export interface Journey {
@@ -100,6 +102,7 @@ export function JourneyGate({ path, children }: { path: string; children: React.
 // Barra "Li e entendi" no fim das páginas de leitura (etapas 1 e 2).
 export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
   const { journey } = useJourney();
+  const [local] = useLocation();
   const { toast } = useToast();
   const ack = useMutation({
     mutationFn: async () => {
@@ -131,6 +134,8 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
             <p className="text-muted-foreground">
               {s.done
                 ? "Concluída pela equipe."
+                : s.noticiasPendentes
+                ? "Abra todas as matérias da edição do Simula+ News para confirmar esta etapa."
                 : s.note ?? (s.verificacao ? "Depois de ler o relatório, responda às perguntas abaixo para liberar a próxima etapa." : "Depois de ler com a equipe, confirme para liberar a próxima etapa.")}
             </p>
           </div>
@@ -140,6 +145,15 @@ export function JourneyAckBar({ step }: { step: "feedback" | "mercado" }) {
             <Link href={proxima.href}>
               <Button variant="outline" className="shrink-0" data-testid={`button-journey-next-${step}`}>
                 Seguir para {proxima.label}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          )
+        ) : s.noticiasPendentes ? (
+          local === "/news" ? null : (
+            <Link href="/news">
+              <Button className="shrink-0" data-testid={`button-journey-news-${step}`}>
+                Ler o Simula+ News
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>

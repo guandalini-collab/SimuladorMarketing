@@ -16,7 +16,7 @@ import { isSwotComplete, isPorterComplete, isBcgComplete, isPestelComplete } fro
 // team_round_steps (ensureTeamRoundStepsTable.ts), uma por equipe/rodada/etapa.
 
 export type JourneyStepKey = "feedback" | "mercado" | "ferramentas" | "identidade" | "mix";
-export type AckStep = "feedback" | "mercado";
+export type AckStep = "feedback" | "mercado" | "news";
 
 export interface JourneyStep {
   key: JourneyStepKey;
@@ -30,6 +30,8 @@ export interface JourneyStep {
   note?: string;
   /** Dez/2026 (item 11.4): turmas novas concluem a etapa 1 pela verificação de leitura, sem "Li e entendi". */
   verificacao?: boolean;
+  /** Pendência 15: a edição do Simula+ News ainda não foi lida por inteiro (etapa "mercado"). */
+  noticiasPendentes?: boolean;
 }
 
 export interface Journey {
@@ -101,6 +103,12 @@ export async function computeJourney(
       // Dez/2026 (professor em 09/12): turmas novas exigem o posicionamento de cada produto.
       !(dasEquipes && classData && (await (await import("./posicionamento")).faltaPosicionamento(storage, classData, team, round)));
   const identidade = !!team.companyName?.trim() && !!team.slogan?.trim();
+  // Pendência 15: com edição publicada, a etapa 2 exige todas as matérias abertas.
+  // Regra nova (não retroativa): só turmas criadas a partir de 13/12/2026 e DEMO.
+  const { turmaComFuncoesNaEquipe } = await import("@shared/regrasTurma");
+  const noticiasPendentes =
+    !!classData && turmaComFuncoesNaEquipe(classData) && !acks.has("news") &&
+    (await storage.getMarketEventsByRound(round.id)).some((e) => e.active);
 
   // Pendências 13/18/25: nas turmas com funções, cada parte precisa ter sido
   // entregue nesta rodada pelo membro que a recebeu do líder.
@@ -122,7 +130,7 @@ export async function computeJourney(
     anoPendente
       ? { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/fechamento-anual", paths: ["/feedback", "/analises"], required: true, done: false, note: `Antes de seguir, a equipe precisa responder e enviar a reflexão do Fechamento do Ano ${anoPendente}.` }
       : { key: "feedback", label: "Relatório gerencial e resultados da rodada anterior", href: "/feedback", paths: ["/feedback", "/analises"], required: temResultadoAnterior, done: !temResultadoAnterior || acks.has("feedback"), ...(verificacao ? { verificacao: true } : {}) },
-    { key: "mercado", label: "Simula+ News e Análise de Mercado", href: "/mercado", paths: ["/news", "/mercado"], required: true, done: acks.has("mercado") },
+    { key: "mercado", label: "Simula+ News e Análise de Mercado", href: "/mercado", paths: ["/news", "/mercado"], required: true, done: acks.has("mercado"), ...(noticiasPendentes && !acks.has("mercado") ? { noticiasPendentes: true } : {}) },
     { key: "ferramentas", label: "Ferramentas Estratégicas", href: "/estrategia", paths: ["/estrategia"], required: true, done: ferramentas && !notaFuncoes, ...(notaFuncoes ? { note: notaFuncoes } : {}) },
     { key: "identidade", label: "Identidade da Empresa", href: "/empresa", paths: ["/empresa"], required: true, done: identidade },
     { key: "mix", label: "Mix de Marketing", href: "/decisoes", paths: ["/decisoes"], required: true, done: enviado },
