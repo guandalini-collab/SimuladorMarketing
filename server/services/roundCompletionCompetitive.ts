@@ -24,7 +24,7 @@ import { calculateStrategicAlignment } from "./strategicAlignment";
 import { categoriaDoProduto, type MarketBulletin } from "./marketBulletin";
 import { MARKETPLACES, marketplacesValidos } from "@shared/marketplaces";
 import type { RegrasMotor } from "./regrasMotor";
-import { identificarSegmento, midiasPorSegmento, segmentosDaCategoria, SEGMENTOS_ELETRONICOS, type IdentificacaoSegmento } from "@shared/segmentacao";
+import { identificarSegmento, midiasPorSegmento, segmentosDaCategoria, segmentosDoSetor, setorComSegmentacaoPorProduto, type IdentificacaoSegmento } from "@shared/segmentacao";
 import {
   ALIQUOTA_IR_CSLL,
   PARTICIPACAO_RS,
@@ -250,6 +250,21 @@ const ALVO_DOS_CONCORRENTES: Record<string, { id: string; aderencia: number }> =
   beta: { id: "economico", aderencia: 0.8 },
   gama: { id: "jovem_conectado", aderencia: 0.7 },
   delta: { id: "familia_pratica", aderencia: 0.7 },
+};
+/** Dez/2026 (PARÂMETRO DO MODELO): o mesmo para os perfis próprios de Saúde e Pet Care (PERFIS_POR_SETOR). */
+const ALVO_DOS_CONCORRENTES_POR_SETOR: Record<string, typeof ALVO_DOS_CONCORRENTES> = {
+  saude: {
+    alfa: { id: "familia_cuidadosa", aderencia: 0.7 },
+    beta: { id: "bem_estar_exigente", aderencia: 0.8 },
+    gama: { id: "treino", aderencia: 0.8 },
+    delta: { id: "economico", aderencia: 0.8 },
+  },
+  pets: {
+    alfa: { id: "familia_com_pet", aderencia: 0.7 },
+    beta: { id: "tutor_exigente", aderencia: 0.8 },
+    gama: { id: "economico", aderencia: 0.8 },
+    delta: { id: "familia_com_pet", aderencia: 0.7 },
+  },
 };
 
 /** Custo da decisão no motor competitivo: comunicação (mídias) + distribuição. */
@@ -545,8 +560,8 @@ export async function calcularMercadoCompetitivo(
   // 1) Decisões enviadas de cada equipe, agrupadas por categoria
   interface ItemEquipe { team: Team; mix: MarketingMix; categoriaId: string; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }
   // E1 (nov/2026): segmentação por produto só nas turmas com consumidor (B2C/híbrida)
-  // de setores que têm segmentos definidos (por enquanto, Eletrônicos).
-  const usaSegmentos = classData.businessType !== "b2b" && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
+  // de setores que têm segmentos definidos (Saúde e Pet Care: só turmas novas).
+  const usaSegmentos = classData.businessType !== "b2b" && setorComSegmentacaoPorProduto(setor.id, classData) && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
   const todasAsMidias = usaSegmentos || zonas ? await storage.getAllMidias() : [];
   const nomesDasMidias: Record<string, string> = Object.fromEntries(todasAsMidias.map((m: any) => [m.id, m.nome]));
   const midiasComFormato: Record<string, { nome: string; formato?: string | null }> = Object.fromEntries(todasAsMidias.map((m: any) => [m.id, { nome: m.nome, formato: m.formato }]));
@@ -610,7 +625,7 @@ export async function calcularMercadoCompetitivo(
       const linhaDoProduto = usaSegmentos && mix.productId
         ? segmentation.find((s) => s.segmentType === "b2c" && s.productId === mix.productId)
         : undefined;
-      const segmentacao = usaSegmentos ? identificarSegmento(linhaDoProduto ?? null) : null;
+      const segmentacao = usaSegmentos ? identificarSegmento(linhaDoProduto ?? null, segmentosDoSetor(setor.id)) : null;
       lista.push({ team, mix, categoriaId: categoria.id, alinhamento, alinhamentoNeutro, segmentacao });
       porCategoria.set(categoria.id, lista);
     }
@@ -685,7 +700,7 @@ export async function calcularMercadoCompetitivo(
           : undefined,
         // Sem investimento em mídias, nenhuma parcela chega às mídias dos segmentos.
         midiasPorSegmento: ctx.segmentos
-          ? midiasPorSegmento(orcamentosAtivos(i.mix), nomesDasMidias) ?? Object.fromEntries(SEGMENTOS_ELETRONICOS.map((s) => [s.id, 0]))
+          ? midiasPorSegmento(orcamentosAtivos(i.mix), nomesDasMidias, segmentosDoSetor(setor.id)) ?? Object.fromEntries(segmentosDoSetor(setor.id).map((s) => [s.id, 0]))
           : undefined,
         ...(zonas ? {
           investimentoPorAbrangencia: investimentoPorAbrangencia(orcamentosAtivos(i.mix), midiasComFormato),
@@ -711,7 +726,7 @@ export async function calcularMercadoCompetitivo(
         decisao: d,
         lembrancaAnterior: estadoConc[p.id]?.lembranca ?? p.lembrancaInicial,
         fidelidadeAnterior: estadoConc[p.id]?.fidelidade ?? p.fidelidadeInicial,
-        segmentoAlvo: ctx.segmentos ? ALVO_DOS_CONCORRENTES[p.id] : undefined,
+        segmentoAlvo: ctx.segmentos ? (ALVO_DOS_CONCORRENTES_POR_SETOR[setor.id] ?? ALVO_DOS_CONCORRENTES)[p.id] : undefined,
         ...(zonas ? { lembrancaZonas: estadoConc[p.id]?.lembrancaZonas } : {}),
       });
     }
@@ -867,7 +882,7 @@ async function gravarMercadoCompetitivo(
           ...(l.segmentacao ? {
             segmentacao: {
               segmentoId: l.segmentacao.segmentoId,
-              segmento: SEGMENTOS_ELETRONICOS.find((s) => s.id === l.segmentacao!.segmentoId)?.nome ?? null,
+              segmento: segmentosDoSetor(setor.id).find((s) => s.id === l.segmentacao!.segmentoId)?.nome ?? null,
               aderencia: l.segmentacao.aderencia,
               contradicoes: l.segmentacao.contradicoes,
               topicosPorCriterio: l.segmentacao.topicosPorCriterio,

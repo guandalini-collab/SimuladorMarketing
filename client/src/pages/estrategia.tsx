@@ -17,6 +17,7 @@ import { CORES_BCG } from "@/components/bcg-matriz";
 import { classificarBcg, participacaoRelativa } from "@shared/bcg";
 import { SwotSomenteLeitura, PorterSomenteLeitura, BcgSomenteLeitura, PestelSomenteLeitura } from "@/components/analises-prontas";
 import { SegmentacaoPorProduto } from "@/components/segmentacao-por-produto";
+import { setorComSegmentacaoPorProduto } from "@shared/segmentacao";
 import { PorterEquipeTab } from "@/components/porter-equipe";
 import { AnaliseItensEquipe } from "@/components/analise-itens-equipe";
 import { PosicionamentoEquipe } from "@/components/posicionamento-equipe";
@@ -288,6 +289,7 @@ export default function Estrategia() {
             analisesProntas={!!strategy?.analisesDaIA}
             classId={currentClass?.id}
             sector={currentClass?.sector}
+            porProdutoNoSetor={setorComSegmentacaoPorProduto(currentClass?.sector, currentClass)}
             porProduto={strategy?.segmentation?.porProduto ?? []}
           />
         </TabsContent>
@@ -992,6 +994,7 @@ function SegmentacaoTab({
   analisesProntas = false,
   classId,
   sector,
+  porProdutoNoSetor = false,
   porProduto = [],
 }: {
   roundId: string;
@@ -1003,11 +1006,12 @@ function SegmentacaoTab({
   analisesProntas?: boolean;
   classId?: string;
   sector?: string;
+  porProdutoNoSetor?: boolean;
   porProduto?: any[];
 }) {
   const requiredTypes: Array<"b2c" | "b2b"> = businessType === "hibrido" ? ["b2c", "b2b"] : businessType === "b2b" ? ["b2b"] : ["b2c"];
-  // E1 (nov/2026): público-alvo por produto, com tópicos (por enquanto, Eletrônicos).
-  const porProdutoAtivo = requiredTypes.includes("b2c") && sector === "eletronicos" && !!classId;
+  // E1 (nov/2026): público-alvo por produto, com tópicos (setorComSegmentacaoPorProduto).
+  const porProdutoAtivo = requiredTypes.includes("b2c") && porProdutoNoSetor && !!classId;
   // Nov/2026 (a partir da R3): com segmentação por produto, a "Visão geral
   // da equipe" não é mais pedida nem entra no cálculo; só aparece, para
   // consulta, quando a equipe tem uma (preenchida até a R2, copiada de
@@ -1017,7 +1021,7 @@ function SegmentacaoTab({
   return (
     <div className="space-y-6">
       {porProdutoAtivo && (
-        <SegmentacaoPorProduto roundId={roundId} roundStatus={roundStatus} classId={classId!} linhas={porProduto} />
+        <SegmentacaoPorProduto roundId={roundId} roundStatus={roundStatus} classId={classId!} linhas={porProduto} setorId={sector} />
       )}
       {mostrarVisaoGeralB2c && (
         <SegmentationSection

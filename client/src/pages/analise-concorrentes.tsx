@@ -165,7 +165,7 @@ function AnaliseDoProduto({ p, rodadaBase }: { p: Produto; rodadaBase?: number }
               <tr className="border-b text-left text-muted-foreground">
                 <th className="py-1.5 font-medium">Marca</th>
                 <th className="py-1.5 text-right font-medium">Vendas no Brasil</th>
-                <th className="py-1.5 text-right font-medium">Uso no Brasil (acessos à internet)</th>
+                <th className="py-1.5 text-right font-medium">Uso no Brasil (critério abaixo da tabela)</th>
                 <th className="py-1.5 text-right font-medium">Mercado mundial</th>
                 <th className="py-1.5 pl-3 font-medium">Observação</th>
               </tr>

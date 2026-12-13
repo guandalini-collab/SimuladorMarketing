@@ -13,7 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import {
   CRITERIOS_B2C,
-  TOPICOS_B2C,
+  topicosDoSetor,
   MAX_OPCOES_POR_TOPICO,
   MIN_TOPICOS_POR_CRITERIO,
   codigoOpcao,
@@ -40,13 +40,16 @@ export function SegmentacaoPorProduto({
   roundStatus,
   classId,
   linhas,
+  setorId,
 }: {
   roundId: string;
   roundStatus: string;
   classId: string;
   linhas: any[];
+  setorId?: string;
 }) {
   const { toast } = useToast();
+  const topicos = topicosDoSetor(setorId);
   const editavel = roundStatus === "active";
   const { data: produtos = [] } = useQuery<any[]>({
     queryKey: ["/api/products/class", `${classId}?roundId=${roundId}`],
@@ -147,10 +150,10 @@ export function SegmentacaoPorProduto({
                     <p className="text-sm text-muted-foreground">{crit.pergunta}</p>
                   </div>
                   <span className={cn("shrink-0 text-xs tabular-nums", ok ? "text-muted-foreground" : "font-medium text-[#8a4a00] dark:text-orange-300")}>
-                    {n} de {TOPICOS_B2C[crit.key].length} tópicos
+                    {n} de {topicos[crit.key].length} tópicos
                   </span>
                 </div>
-                {TOPICOS_B2C[crit.key].map((t) => {
+                {topicos[crit.key].map((t) => {
                   const marcadas = selecoes[crit.key].filter((c) => c.startsWith(`${t.id}:`)).length;
                   return (
                     <div key={t.id} className="space-y-2">

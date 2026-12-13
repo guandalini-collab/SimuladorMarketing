@@ -20,7 +20,7 @@ import { ZONAS, NOME_COBERTURA_ZONAS, percentualFrete } from "@shared/zonasMerca
 import { categoriaDoProduto } from "./marketBulletin";
 import { pool } from "../pg-storage";
 import { explicarAlerta, nomesCanais, PESO_PONTO_FERRAMENTA, type ExplicacaoAlerta } from "@shared/alertasAlinhamento";
-import { TOPICOS_B2C, sanearCodigos, type CriterioSegmentacao } from "@shared/segmentacao";
+import { sanearCodigos, topicosDoSetor, type CriterioSegmentacao } from "@shared/segmentacao";
 
 const TRIBUTOS = 0.12;
 const PESOS_NOTA = { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15 } as const;
@@ -530,6 +530,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     { campo: "threatOfSubstitutes", nome: "Produtos substitutos", mede: "o quanto outros tipos de produto atendem à mesma necessidade" },
     { campo: "threatOfNewEntry", nome: "Novas empresas", mede: "o quanto é fácil uma nova empresa entrar neste mercado" },
   ];
+  const TOPICOS_SETOR = topicosDoSetor(classData.sector);
   const TOPICOS_PUBLICO = ["classe", "beneficio", "valores", "estilo", "interesses", "fidelidade"];
   const decisoes: DecisaoProduto[] = [];
   for (const p of prodAtual) {
@@ -541,9 +542,9 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     const seg: any = (segmentacoes as any[]).find((x: any) => x.segmentType === "b2c" && x.productId === p.produtoId) ?? null;
     const publico: { topico: string; opcoes: string[] }[] = [];
     if (seg) {
-      for (const c of Object.keys(TOPICOS_B2C) as CriterioSegmentacao[]) {
+      for (const c of Object.keys(TOPICOS_SETOR) as CriterioSegmentacao[]) {
         const cods = sanearCodigos(c, seg[c]);
-        for (const t of TOPICOS_B2C[c]) {
+        for (const t of TOPICOS_SETOR[c]) {
           if (!TOPICOS_PUBLICO.includes(t.id)) continue;
           const ops = t.opcoes.filter((op) => cods.includes(`${t.id}:${op.id}`)).map((op) => op.label);
           if (ops.length) publico.push({ topico: t.label, opcoes: ops });
