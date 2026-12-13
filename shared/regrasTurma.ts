@@ -85,3 +85,11 @@ export function turmaComQuatroPsDetalhados(classData: { createdAt?: Date | strin
 export function turmaComClv(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
   return turmaComFuncoesNaEquipe(classData);
 }
+
+/**
+ * NPS a partir da média real do setor (shared/nps.ts), aprovado em 13/12/2026.
+ * Mesmo corte das demais regras de 13/12 e turmas DEMO.
+ */
+export function turmaComNpsDoMercado(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}

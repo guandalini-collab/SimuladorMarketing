@@ -1,4 +1,5 @@
-import { turmaComClv } from "@shared/regrasTurma";
+import { turmaComClv, turmaComNpsDoMercado } from "@shared/regrasTurma";
+import { NPS_MEDIO_SETOR } from "@shared/nps";
 import { descreverQuatroPs } from "@shared/quatroPs";
 import OpenAI from "openai";
 import type { MarketingMix, Result, MarketEvent, Class, Team } from "@shared/schema";
@@ -200,7 +201,7 @@ ${Object.entries(promotionBudgets).map(([tool, value]) => `  - ${tool}: R$ ${val
 - Percepção de Marca: ${result.brandPerception.toFixed(0)}/100
 - Satisfação do Cliente: ${result.customerSatisfaction.toFixed(0)}/100
 - Lealdade do Cliente: ${result.customerLoyalty.toFixed(0)}/100
-- NPS: ${result.nps.toFixed(0)} (-100 a +100)
+- NPS: ${result.nps.toFixed(0)} (-100 a +100)${turmaComNpsDoMercado(classData) && NPS_MEDIO_SETOR[classData.sector ?? ''] ? `; média do setor no Brasil: ${NPS_MEDIO_SETOR[classData.sector ?? '']}` : ''}
 - CAC (Custo de Aquisição): R$ ${result.cac.toFixed(2)}
 ${turmaComClv(classData) ? `- CLV (valor do cliente ao longo do tempo): ${result.ltv === 0 ? 'não calculado' : `R$ ${result.ltv.toFixed(2)}`}` : `- LTV (Lifetime Value): R$ ${result.ltv.toFixed(2)}`}
 - Taxa de Conversão: ${result.taxaConversao.toFixed(2)}%

@@ -608,6 +608,24 @@ O CLV aparece na tela de Resultados e **não entra na nota**. Ele estima quanto 
 
 **Limite da fórmula:** ela supõe retenção constante e não trata o cliente que troca de marca e depois volta (FARRIS et al., 2016, p. 174).
 
+#### NPS: ponto de partida de cada setor (turmas criadas a partir de 13/12/2026)
+
+**NPS = média do setor + (satisfação − 50) × 1,6**, entre −100 e +100. A satisfação 50 é a de uma oferta que entrega valor equivalente ao preço; essa empresa fica com o NPS médio do setor no Brasil. Com vários produtos, vale a média ponderada pela receita. O NPS entra na nota com peso de 15% (Seção 11.3).
+
+| Setor do Simula+ | NPS médio | Segmento da pesquisa |
+|---|---|---|
+| Eletrônicos e Tecnologia | 68 | Informática e Eletrônicos |
+| Pet Care | 61 | Produtos para Pet |
+| Saúde e Bem-estar | 61 | Farmácias (aproximação: suplementos não têm segmento próprio) |
+
+**Exemplo:** em Eletrônicos, satisfação 45 dá NPS 68 + (45 − 50) × 1,6 = 60.
+
+**Fonte:** NPS Benchmarking 2026, com 590 mil avaliações de 642 marcas em 50 segmentos, cujas médias vão de 30 a 75 (MEIO & MENSAGEM, 2026). A pesquisa mede marcas conhecidas; uma empresa nova pode ter NPS menor. A variação de 1,6 ponto a cada ponto de satisfação é parâmetro do Simula+, não número tirado da literatura.
+
+**Selo "Engajamento" da Análise de Mercado:** "excelente" a partir de 75 (maior média entre os segmentos), "bom" a partir da média do setor, "regular" a partir de 30 (menor média) e "baixo" abaixo disso.
+
+**Turmas criadas até 12/12/2026:** NPS = (satisfação − 50) × 1,6, sem a média do setor.
+
 ### 11.8 Relatório gerencial da rodada (PDF dos alunos)
 
 Desde 17/11/2026, o relatório gerencial substitui o Feedback Inteligente para os alunos. O simulador monta o PDF de cada empresa só com os números gravados no fechamento da rodada, sem texto de IA e sem dizer o que a equipe deve fazer. O layout segue as normas da ABNT no que se aplica (A4; margens de 3 cm à esquerda e em cima e de 2 cm à direita e embaixo; fonte equivalente à Arial, corpo 12 e espaçamento 1,5 no texto; título de tabela e de gráfico acima e fonte abaixo; logomarca só na primeira folha, que conta mas não mostra número; numeração a partir da segunda folha).
@@ -929,6 +947,8 @@ KUMAR, V.; REINARTZ, Werner. **Customer Relationship Management: Concept, Strate
 KRUGMAN, Herbert E. Why three exposures may be enough. **Journal of Advertising Research**, v. 12, n. 6, p. 11-14, 1972.
 
 MAESEN, Stijn; ANG, Dionysius. Buy now, pay later: impact of installment payments on customer purchases. **Journal of Marketing**, v. 89, n. 3, p. 13-35, 2025.
+
+MEIO & MENSAGEM. As marcas mais recomendadas do Brasil, segundo o NPS Benchmarking 2026. **Meio & Mensagem**, São Paulo, 18 maio 2026. Disponível em: https://www.meioemensagem.com.br/marketing/as-marcas-mais-recomendadas-do-brasil-segundo-o-nps-benchmarking-2026. Acesso em: 13 dez. 2026.
 
 MINTZBERG, Henry; AHLSTRAND, Bruce; LAMPEL, Joseph. **Safári de Estratégia: Um Roteiro pela Selva do Planejamento Estratégico**. 2. ed. Porto Alegre: Bookman, 2010.
 

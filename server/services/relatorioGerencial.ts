@@ -201,7 +201,8 @@ function somaDre(lista: Dre[]): Dre {
 }
 
 import { pontosDoIndicador, modoDoIndicador, fatorPorPrejuizo, type ModoNotaRelativa } from "@shared/notaRodada";
-import { turmaComRegrasDez2026, modoNotaDaTurma } from "@shared/regrasTurma";
+import { turmaComRegrasDez2026, modoNotaDaTurma, turmaComNpsDoMercado } from "@shared/regrasTurma";
+import { NPS_MEDIO_SETOR } from "@shared/nps";
 
 /** Nota da rodada: mesma conta do painel do professor (professor.tsx, calculateGrade). */
 export function notaDaRodada(
@@ -657,6 +658,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
 
   // ---------- Fórmulas com os números do primeiro produto ----------
   const fp = dre[0]?.atual;
+  const npsSetor = turmaComNpsDoMercado(classData) ? NPS_MEDIO_SETOR[classData.sector ?? ""] ?? null : null;
   const formulas: RelatorioGerencial["formulas"] = [];
   if (fp) {
     const nome = dre[0].produto;
@@ -675,7 +677,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     const cb = despesas.comunicacao[round.roundNumber];
     if (cb != null) formulas.push({ indicador: "Comunicação ÷ receita (empresa)", conta: `Comunicação ÷ receita bruta × 100 = ${n0(dreEmpresa.comunicacao)} ÷ ${n0(dreEmpresa.receitaBruta)} × 100 = ${dec(cb, 2)}%`, fonte: "Kotler e Keller (2019, p. 758)" });
     formulas.push(
-      { indicador: "NPS estimado", conta: "(Satisfação − 50) × 1,6", fonte: "Manual, A.6; Reichheld (2006)" },
+      { indicador: "NPS estimado", conta: npsSetor != null ? `${n0(npsSetor)} (média do setor no Brasil) + (satisfação − 50) × 1,6` : "(Satisfação − 50) × 1,6", fonte: npsSetor != null ? "Manual, A.6; Opinion Box (2026); Reichheld (2006)" : "Manual, A.6; Reichheld (2006)" },
       { indicador: "CAC", conta: "Comunicação ÷ novos clientes estimados", fonte: "Manual, A.7; Farris et al. (2016, p. 179-180)" },
     );
   }

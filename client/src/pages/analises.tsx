@@ -27,7 +27,7 @@ import { KPICard } from "@/components/kpi-card";
 import { AlignmentScoreCard } from "@/components/alignment-score-card";
 import { BcgMatrixChart } from "@/components/bcg-matrix-chart";
 import { useQuery } from "@tanstack/react-query";
-import { turmaComClv } from "@shared/regrasTurma";
+import { turmaComClv, turmaComNpsDoMercado } from "@shared/regrasTurma";
 import { MarketFitCard } from "@/components/market-bulletin";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -1175,7 +1175,7 @@ export default function Analises() {
                 value={num(currentResult.nps).toFixed(0)}
                 icon={Star}
                 description="Net Promoter Score (-100 a +100)"
-                trend={{
+                trend={turmaComNpsDoMercado(turmaAtual) ? undefined : {
                   value: currentResult.nps,
                   isPositive: currentResult.nps >= 0,
                 }}

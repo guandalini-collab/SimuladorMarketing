@@ -19,6 +19,8 @@ import { getAlignmentScoreLevel } from "@shared/alignmentUtils";
 import { semelhancaTextual, semelhancaDeOpcoes, SEMELHANCA_POR_PRODUTO_DESDE } from "@shared/semelhanca";
 import { TAMANHOS_AUTORIZAVEIS, equipesForaDoTamanho, maximoDaEquipe, mensagemEquipesForaDoTamanho, turmaComEquipesDeTres } from "@shared/tamanhoEquipe";
 import { getProductCountBudgetMultiplier } from "@shared/budgetUtils";
+import { turmaComNpsDoMercado } from "@shared/regrasTurma";
+import { faixaDoNps } from "@shared/nps";
 import { aberturaDaRodada, fechamentoDaRodada, fechamentoPadrao, formatarSemanaDaRodada, anoLetivoEncerrado, rodadaDeAdaptacao } from "@shared/rodadaSemanal";
 import { custoEstimadoDaDecisao, parametrosDeCustoDaEquipe } from "./services/roundCompletionCompetitive";
 import multer from "multer";
@@ -5981,6 +5983,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       latestResult.roi >= 20 ? "regular" : "baixo";
 
     const customerEngagementLevel =
+      turmaComNpsDoMercado(classData) ? faixaDoNps(latestResult.nps, sector.id) :
       latestResult.nps >= 50 ? "excelente" :
       latestResult.nps >= 20 ? "bom" :
       latestResult.nps >= 0 ? "regular" : "baixo";

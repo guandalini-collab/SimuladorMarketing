@@ -17,7 +17,7 @@ const MES = 1 / 12;
 
 /**
  * Prazo de recompra em anos, por categoria. Fontes, datas e limites em
- * docs-claude/projeto/claude/proposta-clv.md e no Manual do Professor (11.6).
+ * docs-claude/projeto/claude/proposta-clv.md e no Manual do Professor (antes da 11.8).
  * Caminha não tem fonte: fica fora da tabela e o CLV não é calculado.
  * Ômega 3 e probiótico: parâmetro do modelo, sem fonte.
  */

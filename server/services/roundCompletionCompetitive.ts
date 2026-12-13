@@ -13,6 +13,7 @@
  * soma de 100% das fatias e a coerência entre unidades, preço e receita).
  */
 import { calcularClv } from "@shared/clv";
+import { calcularNps } from "@shared/nps";
 import type { IStorage } from "../storage";
 import type { Class, MarketEvent, MarketingMix, Round, Team } from "@shared/schema";
 import { pool } from "../pg-storage";
@@ -300,7 +301,7 @@ function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["mark
 
 // ---------------------------------------------------------------- KPIs
 
-function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria, comClv = false): ResultCoreMetrics {
+function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria, comClv = false, setorDoNps: string | null = null): ResultCoreMetrics {
   const receitaBruta = o.receitaBruta;
   const impostos = o.tributos;
   const receitaLiquida = receitaBruta - impostos;
@@ -345,7 +346,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria, comClv 
     taxaConversao: Math.min(100, (o.unidades / alcance) * 100),
     ticketMedio: o.preco,
     razaoLtvCac: cac > 0 ? ltv / cac : 0,
-    nps: Math.max(-100, Math.min(100, (o.satisfacao - 50) * 1.6)),
+    nps: calcularNps(o.satisfacao, setorDoNps),
     tempoMedioConversao: Math.max(1, 30 - 0.25 * o.satisfacao),
     margemContribuicao,
     receitaBruta,
@@ -737,7 +738,7 @@ export async function calcularMercadoCompetitivo(
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({
-          kpis: kpisDaOferta(o, resultado, regras.clv), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
+          kpis: kpisDaOferta(o, resultado, regras.clv, regras.npsDoMercado ? setor.id : null), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
           ...(o.vendasPorZona ? { zonas: { cobertura: item.mix.distributionCoverage ?? "estadual", frete: o.frete ?? 0, vendasPorZona: o.vendasPorZona, lembrancaZonas: o.lembrancaZonas, presencaZonas: o.presencaZonas } } : {}),
         });
         kpisPorEquipe.set(o.equipeId, lista);

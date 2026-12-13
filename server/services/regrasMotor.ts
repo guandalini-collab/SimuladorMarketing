@@ -57,6 +57,8 @@ export interface RegrasMotor {
   quatroPs: boolean;
   /** Pendência 6A: CLV com taxa de desconto e prazo de recompra (shared/clv.ts). Fora da nota. */
   clv: boolean;
+  /** NPS a partir da média real do setor (shared/nps.ts), em vez de zero. */
+  npsDoMercado: boolean;
   /** Parte do alinhamento que vem do preenchimento das análises (strategicAlignment.ts, calculateOverallScore). */
   pesoPreenchimentoAlinhamento: number;
   /** Pesos da nota da rodada (relatorioGerencial.ts, notaDaRodada). */
@@ -83,6 +85,7 @@ export const REGRAS_ATUAIS: RegrasMotor = {
   marketplaces: "canal-unico",
   quatroPs: false,
   clv: false,
+  npsDoMercado: false,
   pesoPreenchimentoAlinhamento: 0.3,
   pesosNota: { profit: 0.25, roi: 0.2, marketShare: 0.15, nps: 0.15, margin: 0.15, alignment: 0.1 },
   mercadoPorZonas: false,
@@ -164,6 +167,14 @@ export const VARIANTES: VarianteRegra[] = [
     regras: { notaRelativa: "zero-a-zero-proporcional" },
   },
   {
+    id: "nps-do-mercado",
+    nome: "NPS a partir da média real do setor",
+    descricao:
+      "A empresa com satisfação 50 fica com o NPS médio do setor no Brasil (Eletrônicos 68; Saúde 61; Pet Care 61), e não com zero; acima e abaixo dela, o NPS varia 1,6 ponto a cada ponto de satisfação. Regra em produção para turmas criadas a partir de 13/12/2026.",
+    base: "Decisão do professor (13/12/2026). NPS Benchmarking 2026, Opinion Box e Meio & Mensagem (18/05/2026) [Prática de mercado]; suplementos aproximados por Farmácias. A inclinação de 1,6 é parâmetro do simulador [Sem literatura].",
+    regras: { npsDoMercado: true },
+  },
+  {
     id: "coerencia-segmento-mix",
     nome: "Duas regras novas de coerência entre segmento e mix",
     descricao:
@@ -195,7 +206,7 @@ export const VARIANTES: VarianteRegra[] = [
   },
 ];
 
-import { INICIO_REGRAS_DEZ2026, modoNotaDaTurma, turmaComClv, turmaComQuatroPsDetalhados, turmaComRegrasDez2026, turmaComMercadoPorZonas, turmaComConcorrentesPorSetor } from "@shared/regrasTurma";
+import { INICIO_REGRAS_DEZ2026, modoNotaDaTurma, turmaComClv, turmaComNpsDoMercado, turmaComQuatroPsDetalhados, turmaComRegrasDez2026, turmaComMercadoPorZonas, turmaComConcorrentesPorSetor } from "@shared/regrasTurma";
 export { INICIO_REGRAS_DEZ2026 };
 
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
@@ -216,7 +227,7 @@ function turmaDeDemonstracao(classData: { name?: string | null }): boolean {
 
 export function regrasDaTurma(classData: { createdAt?: Date | string | null; name?: string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: modoNotaDaTurma(classData), coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: (MERCADO_POR_ZONAS_LIBERADO || turmaDeDemonstracao(classData)) && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData), quatroPs: turmaComQuatroPsDetalhados(classData), clv: turmaComClv(classData) }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: modoNotaDaTurma(classData), coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: (MERCADO_POR_ZONAS_LIBERADO || turmaDeDemonstracao(classData)) && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData), quatroPs: turmaComQuatroPsDetalhados(classData), clv: turmaComClv(classData), npsDoMercado: turmaComNpsDoMercado(classData) }
     : { ...REGRAS_ATUAIS };
 }
 
