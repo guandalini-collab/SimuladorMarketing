@@ -830,6 +830,8 @@ async function gravarMercadoCompetitivo(
         roundId: round.id,
         productId: item.mix.productId ?? "default",
         ...arred(item.kpis),
+        // CLV não calculado (null) é gravado como 0: a coluna não aceita vazio.
+        ltv: arred(item.kpis).ltv ?? 0,
         budgetBefore: team.budget,
         profitImpact: item.kpis.profit,
         budgetAfter: team.budget,
