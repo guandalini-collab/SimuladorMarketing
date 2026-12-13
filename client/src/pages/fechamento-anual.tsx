@@ -57,7 +57,7 @@ export default function FechamentoAnual() {
           Fechamento anual
         </h1>
         <p className="text-muted-foreground">
-          A cada 12 meses (12 rodadas), a equipe olha para o ano inteiro e analisa o que deu certo e o que deu errado.
+          A cada 12 rodadas, a equipe olha para o ano inteiro e analisa o que deu certo e o que deu errado.
         </p>
       </div>
 

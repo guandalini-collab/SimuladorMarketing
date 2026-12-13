@@ -96,12 +96,12 @@ function montarPerguntas(year: number, rows: MonthRow[], summary: YearSummary, c
     const pior = [...com].sort((a, b) => (a.profit ?? 0) - (b.profit ?? 0))[0];
     qs.push({
       id: "melhor-mes",
-      text: `O melhor resultado do ano foi no mês ${melhor.month} (lucro de ${moeda(melhor.profit ?? 0)}). Que decisões da equipe e que condições do mercado naquele mês explicam esse resultado?`,
+      text: `O melhor resultado do ano foi na Rodada ${melhor.roundNumber} (lucro de ${moeda(melhor.profit ?? 0)}). Que decisões da equipe e que condições do mercado naquela rodada explicam esse resultado?`,
     });
     if (pior.roundNumber !== melhor.roundNumber) {
       qs.push({
         id: "pior-mes",
-        text: `O pior resultado do ano foi no mês ${pior.month} (${(pior.profit ?? 0) < 0 ? "prejuízo" : "lucro"} de ${moeda(Math.abs(pior.profit ?? 0))}). O que a equipe decidiu naquele mês e por que, olhando agora, o resultado foi esse?`,
+        text: `O pior resultado do ano foi na Rodada ${pior.roundNumber} (${(pior.profit ?? 0) < 0 ? "prejuízo" : "lucro"} de ${moeda(Math.abs(pior.profit ?? 0))}). O que a equipe decidiu naquela rodada e por que, olhando agora, o resultado foi esse?`,
       });
     }
 
@@ -114,7 +114,7 @@ function montarPerguntas(year: number, rows: MonthRow[], summary: YearSummary, c
     if (queda && queda.delta <= -0.5) {
       qs.push({
         id: "queda-participacao",
-        text: `A participação de mercado caiu de ${pct(queda.de.marketShare ?? 0)} no mês ${queda.de.month} para ${pct(queda.para.marketShare ?? 0)} no mês ${queda.para.month}. O que mudou nas decisões da equipe ou no mercado entre esses dois meses?`,
+        text: `A participação de mercado caiu de ${pct(queda.de.marketShare ?? 0)} na Rodada ${queda.de.roundNumber} para ${pct(queda.para.marketShare ?? 0)} na Rodada ${queda.para.roundNumber}. O que mudou nas decisões da equipe ou no mercado entre essas duas rodadas?`,
       });
     }
   }

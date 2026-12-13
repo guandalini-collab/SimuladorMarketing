@@ -101,7 +101,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { FormattedMoneyInput, FormattedNumberInput } from "@/components/formatted-input";
 import { AutorizacaoDeTamanho } from "@/components/autorizacao-tamanho";
-import { RegistroDeAtividades } from "@/components/registro-atividades";
+import { AvisoAlunosAusentes, RegistroDeAtividades } from "@/components/registro-atividades";
 import { RoundCountdown } from "@/components/round-countdown";
 import { AvisoProximaRodada, DialogoDatasRodada, DialogoIniciarRodada, SemanaDaRodada, SeloRodadaTeste, SeloUltimaRodada } from "@/components/rodada-datas";
 import { anoLetivoEncerrado } from "@shared/rodadaSemanal";
@@ -4069,6 +4069,7 @@ export default function Professor() {
                     <h2 className="text-lg font-semibold">Controle da Aula</h2>
                     <p className="text-sm text-muted-foreground">Aqui você controla o andamento da aula e gerencia as rodadas.</p>
                   </div>
+                  {selectedClass && <AvisoAlunosAusentes classId={selectedClass} onVer={() => setActiveTab("equipes")} />}
                   {/* Resumo rápido com tooltips */}
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Tooltip>

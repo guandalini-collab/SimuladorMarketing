@@ -76,7 +76,7 @@ export function YearIndicators({ review }: { review: YearReview }) {
     { label: "Participação no fim do ano", value: pct(s.finalShare), v: s.finalShare, turma: c.avgFinalShare, anterior: p?.finalShare ?? null, formato: "pp" as const },
   ];
   const dados = review.months.map((m) => ({
-    mes: `Mês ${m.month}`,
+    mes: `Rodada ${m.roundNumber}`,
     "Lucro da equipe": m.profit,
     "Lucro médio da turma": m.classAvgProfit !== null ? Math.round(m.classAvgProfit) : null,
     "Participação da equipe": m.marketShare,
@@ -98,14 +98,14 @@ export function YearIndicators({ review }: { review: YearReview }) {
         ))}
       </div>
       <p className="text-sm text-muted-foreground">
-        {s.monthsWithResult} {s.monthsWithResult === 1 ? "mês" : "meses"} com resultado · {s.profitableMonths} com lucro · {s.lossMonths} com prejuízo
+        {s.monthsWithResult} {s.monthsWithResult === 1 ? "rodada" : "rodadas"} com resultado · {s.profitableMonths} com lucro · {s.lossMonths} com prejuízo
         {s.budgetStart !== null && s.budgetEnd !== null && <> · caixa de {moeda(s.budgetStart)} para {moeda(s.budgetEnd)}</>}
       </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Lucro mês a mês</CardTitle>
+            <CardTitle className="text-base">Lucro rodada a rodada</CardTitle>
             <CardDescription>Equipe comparada à média da turma</CardDescription>
           </CardHeader>
           <CardContent className="h-64">
@@ -145,13 +145,13 @@ export function YearIndicators({ review }: { review: YearReview }) {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">Mês a mês</CardTitle>
+          <CardTitle className="text-base">Rodada a rodada</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-2 pr-3">Mês</th>
+                <th className="py-2 pr-3">Rodada</th>
                 <th className="py-2 pr-3 text-right">Receita</th>
                 <th className="py-2 pr-3 text-right">Lucro</th>
                 <th className="py-2 pr-3 text-right">Margem</th>
@@ -163,7 +163,7 @@ export function YearIndicators({ review }: { review: YearReview }) {
             <tbody>
               {review.months.map((m) => (
                 <tr key={m.roundNumber} className="border-b last:border-0">
-                  <td className="py-2 pr-3">Mês {m.month} <span className="text-xs text-muted-foreground">(rodada {m.roundNumber})</span></td>
+                  <td className="py-2 pr-3">Rodada {m.roundNumber}</td>
                   {m.revenue === null ? (
                     <td colSpan={6} className="py-2 text-right text-muted-foreground">Sem decisão enviada</td>
                   ) : (

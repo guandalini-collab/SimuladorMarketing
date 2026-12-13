@@ -12,6 +12,38 @@ interface Rodada { rodada: number; equipes: { equipe: string; alunos: string[]; 
 const quando = (d: string) =>
   new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 
+/**
+ * Alunos sem nenhuma atividade na rodada e alunos que só entraram no painel.
+ * É o registro do sistema, não prova de que o aluno não ajudou a equipe.
+ */
+export function ausentesDaRodada(r: Rodada): { nada: string[]; soPainel: string[] } {
+  const nada: string[] = [], soPainel: string[] = [];
+  for (const e of r.equipes) {
+    e.alunos.forEach((a, i) => {
+      const feitas = e.linhas.filter((l) => l.marcas[i]);
+      if (feitas.length === 0) nada.push(`${a} (${e.equipe})`);
+      else if (feitas.every((l) => l.atividade === "Acesso ao painel")) soPainel.push(`${a} (${e.equipe})`);
+    });
+  }
+  return { nada, soPainel };
+}
+
+/** Aviso ao professor na aba Aula: quem ainda não participou da rodada mais recente. */
+export function AvisoAlunosAusentes({ classId, onVer }: { classId: string; onVer: () => void }) {
+  const { data: rodadas = [] } = useQuery<Rodada[]>({ queryKey: [`/api/professor/registro-atividades/${classId}`] });
+  if (!rodadas.length) return null;
+  const { nada, soPainel } = ausentesDaRodada(rodadas[0]);
+  if (!nada.length && !soPainel.length) return null;
+  return (
+    <div className="space-y-1 rounded-lg border border-[#f0c36d] bg-[#fff6e0] px-4 py-3 text-sm text-[#5c3d00]" role="status" data-testid="aviso-alunos-ausentes">
+      <p className="font-medium">Participação na Rodada {rodadas[0].rodada}</p>
+      {nada.length > 0 && <p>Sem nenhuma atividade registrada: {nada.join(", ")}.</p>}
+      {soPainel.length > 0 && <p>Só acessaram o painel: {soPainel.join(", ")}.</p>}
+      <button type="button" className="underline" onClick={onVer}>Ver o registro de atividades</button>
+    </div>
+  );
+}
+
 /** Pedido do professor (13/12/2026): o que cada aluno fez em cada rodada. */
 export function RegistroDeAtividades({ classId, baixarPdf }: { classId: string; baixarPdf: (endereco: string) => Promise<void> }) {
   const { toast } = useToast();

@@ -177,6 +177,10 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
   const COBERTURAS = porZonas ? COBERTURAS_ZONAS : COBERTURAS_ANTIGAS;
   const NOME_COBERTURA = porZonas ? NOME_COBERTURA_ZONAS : NOME_COBERTURA_ANTIGA;
 
+  const cpvBase: any[] = porZonas
+    ? ((await storage.getResultsByRound(base.id)).find((r: any) => r.teamId === team.id) as any)?.simulationBreakdown?.produtos ?? []
+    : [];
+
   const analises: AnaliseDoProduto[] = [];
   for (const produto of produtos) {
     const cat: any = categoriaDoProduto(classData.sector, produto) ?? setor?.categories?.[0];
@@ -222,7 +226,10 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       compara(minha.canais?.length ?? 0, outras.reduce((s, o) => s + (o.canais?.length ?? 0), 0) / outras.length, "Número de canais de venda", (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }), "Comparação do número de canais da equipe com a média das demais empresas; mais canais = distribuição mais ampla.");
       const mix: any = mixesBase.find((m: any) => m.productId === produto.id);
       if (mix && cat.averagePrice && setor?.margemBruta != null) {
-        const custo = custoUnitarioEstimado(cat.averagePrice, setor.margemBruta, mix.productQuality, mix.productFeatures) * multiplicador;
+        // Turmas por regiões: CPV gravado no fechamento, com a economia de escala.
+        const gravado = porZonas ? cpvBase.find((p: any) => p?.productId === produto.id) : undefined;
+        const unidades = Number(minha.unidades) || 0;
+        const custo = Number(gravado?.cpv) > 0 && unidades > 0 ? Number(gravado.cpv) / unidades : custoUnitarioEstimado(cat.averagePrice, setor.margemBruta, mix.productQuality, mix.productFeatures) * multiplicador;
         const recebe = (precoPago(Number(mix.priceValue) || 0, mix) || minha.preco) * 0.88;
         if (recebe < custo) {
           fraquezas.push({ texto: `Preço abaixo do custo de produção: a empresa recebeu ${brl(recebe)} por unidade (preço menos 12% de tributos) e o custo de produção foi de ${brl(custo)}.`, criterio: "Receita líquida por unidade comparada com o custo de produção por unidade (Manual do Aluno, A.7 e C.5)." });

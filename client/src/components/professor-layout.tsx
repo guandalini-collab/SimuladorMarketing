@@ -74,16 +74,14 @@ interface HelpMapItem {
 }
 
 const helpMap: HelpMapItem[] = [
-  { section: "Iniciar/Encerrar Rodada", description: "Controle o fluxo das rodadas para os alunos", path: "Painel → Selecione turma → Aba 'Rodadas'", icon: Play },
-  { section: "Ver Submissões", description: "Acompanhe quais equipes já enviaram decisões", path: "Painel → Selecione turma → Aba 'Equipes'", icon: UserCheck },
-  { section: "Processar Resultados", description: "Calcule KPIs e resultados após encerrar rodada", path: "Painel → Aba 'Rodadas' → Botão 'Processar'", icon: BarChart3 },
-  { section: "Ver Ranking", description: "Visualize a classificação das equipes", path: "Painel → Selecione turma → Aba 'Resultados'", icon: Trophy },
-  { section: "Aprovar Alunos", description: "Aprove cadastros de emails não-institucionais", path: "Menu superior → 'Aprovações'", icon: UserCheck },
-  { section: "Analytics Detalhado", description: "Análise aprofundada de KPIs e engajamento", path: "Painel → Selecione turma → Ícone de gráfico", icon: BarChart3 },
-  { section: "Gerenciar Equipes", description: "Adicione, edite ou remova equipes", path: "Painel → Selecione turma → Aba 'Equipes'", icon: Users },
-  { section: "Configurar Turma", description: "Ajuste parâmetros do jogo e orçamento", path: "Painel → Selecione turma → Aba 'Visão Geral'", icon: Settings },
-  { section: "Notas e Avaliação", description: "Avalie o desempenho das equipes", path: "Painel → Selecione turma → Aba 'Notas'", icon: Trophy },
-  { section: "Relatório de Acessos", description: "Monitore atividade dos alunos", path: "Painel → Selecione turma → Aba 'Acessos'", icon: Calendar },
+  { section: "Iniciar, agendar e encerrar rodada", description: "Controle o andamento das rodadas", path: "Painel → Selecione a turma → Aba 'Aula'", icon: Play },
+  { section: "Decisões enviadas", description: "Veja quais equipes já enviaram a decisão da rodada", path: "Painel → Selecione a turma → Aba 'Aula'", icon: UserCheck },
+  { section: "Equipes e orçamentos", description: "Crie, edite e acompanhe as equipes", path: "Painel → Selecione a turma → Aba 'Equipes'", icon: Users },
+  { section: "Registro de atividades dos alunos", description: "O que cada aluno fez em cada rodada e quem não participou", path: "Painel → Selecione a turma → Aba 'Equipes'", icon: Calendar },
+  { section: "Alunos matriculados", description: "Lista dos alunos da turma e quem está sem equipe", path: "Painel → Selecione a turma → Aba 'Alunos'", icon: GraduationCap },
+  { section: "Ranking, notas e relatórios", description: "Resultados e notas das rodadas encerradas", path: "Painel → Selecione a turma → Aba 'Analisar'", icon: Trophy },
+  { section: "Mercado da turma, e-mails e acessos", description: "Configurações de mercado, e-mails às equipes e Relatório de Acessos", path: "Painel → Selecione a turma → Aba 'Configurar'", icon: Settings },
+  { section: "Aprovar alunos", description: "Aprove cadastros feitos com e-mail não institucional", path: "Menu superior → 'Aprovações'", icon: UserCheck },
 ];
 
 function HelpModal() {
