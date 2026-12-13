@@ -93,7 +93,7 @@ export default function RodadasAnteriores() {
               const mix = mixPorProduto.get(p.id);
               const res = resultadoPorProduto.get(p.id);
               const cat = categoriaDe(p);
-              const custo = custoUnitarioDaRodada(mix, cat?.averagePrice, setor?.margemBruta, multiplicadorCusto);
+              const custo = custoUnitarioDaRodada(mix, cat?.averagePrice, setor?.margemBruta, multiplicadorCusto, res);
               const unidades = unidadesVendidas(res, mix);
               const verbas: Record<string, number> = mix?.promotionBudgets ?? {};
               const midiasEscolhidas: string[] = mix?.promotionMix ?? [];

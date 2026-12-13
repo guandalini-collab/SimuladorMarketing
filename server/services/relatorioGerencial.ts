@@ -317,7 +317,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     const r = minha(n);
     const ps = detalhe.get(n) ?? [];
     const antes = Number(r?.budgetBefore) || 0;
-    return antes > 0 ? (ps.reduce((s, p) => s + p.comunicacao + p.distribuicao, 0) / antes) * 100 : null;
+    return antes > 0 ? (ps.reduce((s, p) => s + p.verbaGasta, 0) / antes) * 100 : null;
   };
 
   const painel: LinhaPainel[] = [
@@ -647,7 +647,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     const ca = anteriorN != null ? despesas.comunicacao[anteriorN] : null, cb = despesas.comunicacao[round.roundNumber];
     if (ca != null && cb != null) fatos.push(`O investimento em comunicação passou de ${dec(ca, 2)}% para ${dec(cb, 2)}% da receita.`);
     const vu = despesas.verbaUsada[round.roundNumber];
-    if (vu != null) fatos.push(`A empresa usou ${dec(vu)}% da verba de marketing disponível (${reais(prodAtual.reduce((s, p) => s + p.comunicacao + p.distribuicao, 0))} de ${reais(Number(atual.budgetBefore) || 0)}).`);
+    if (vu != null) fatos.push(`A empresa usou ${dec(vu)}% da verba de marketing disponível (${reais(prodAtual.reduce((s, p) => s + p.verbaGasta, 0))} de ${reais(Number(atual.budgetBefore) || 0)}).`);
     const sa = Number(ra.customerSatisfaction), sb = Number(atual.customerSatisfaction), na = Number(ra.nps), nb = Number(atual.nps);
     if (Number.isFinite(sa) && Number.isFinite(sb)) fatos.push(`A satisfação ${sb >= sa ? "subiu" : "caiu"} de ${dec(sa)} para ${dec(sb)}, e o NPS estimado ${nb >= na ? "subiu" : "caiu"} de ${dec(na)} para ${dec(nb)}.`);
   }

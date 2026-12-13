@@ -12,7 +12,8 @@ import { custoCondicoes, precoPago } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round } from "@shared/schema";
 import { categoriaDoProduto } from "./marketBulletin";
-import { setorDaTurma, investimentoEmMidias } from "./roundCompletionCompetitive";
+import { turmaComMercadoPorZonas } from "@shared/regrasTurma";
+import { setorDaTurma, investimentoEmMidias, custoDecisaoCompetitiva, receitaReferenciaDaTurma } from "./roundCompletionCompetitive";
 import { pool } from "../pg-storage";
 import { custoUnitarioEstimado } from "@shared/fichaProduto";
 
@@ -54,6 +55,8 @@ export interface ProdutoRelatorio {
   lucroBruto: number;
   comunicacao: number;
   distribuicao: number;
+  /** Parte paga com a verba de marketing (mídias e canais; nas turmas por regiões, frete e comissões saem das vendas). */
+  verbaGasta: number;
   /** Pendência 1: garantia extra e juros do parcelamento (zero nas turmas sem essas decisões). */
   condicoes: number;
   administrativas: number;
@@ -109,6 +112,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
     estadoDaRodada = null;
   }
   const teams = await storage.getTeamsByClass(classData.id);
+  const porZonas = turmaComMercadoPorZonas(classData);
   const equipes: EquipeRelatorio[] = [];
 
   for (const team of teams) {
@@ -140,7 +144,12 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
       const receitaBruta = Number(pr.receitaBruta ?? pr.revenue) || 0;
       const unidades = preco > 0 ? Math.round(receitaBruta / preco) : 0;
       const receitaLiquida = Number(pr.receitaLiquida) || receitaBruta * (1 - TRIBUTOS);
-      const custoProducaoUnidade = custoUnitarioEstimado(ref, margemBruta, mix.productQuality, mix.productFeatures) * mult;
+      // Mercado por regiões: o custo unitário cobrado inclui o fator de escala,
+      // então vem do CPV gravado (senão a diferença aparecia em "Distribuição").
+      const cpvGravado = porZonas ? Number(pr.cpv) || 0 : 0;
+      const custoProducaoUnidade = cpvGravado > 0 && unidades > 0
+        ? cpvGravado / unidades
+        : custoUnitarioEstimado(ref, margemBruta, mix.productQuality, mix.productFeatures) * mult;
       const cpv = unidades * custoProducaoUnidade;
       const comunicacao = investimentoEmMidias(mix);
       // margem de contribuição = receita líquida − CPV − distribuição (motor).
@@ -174,7 +183,9 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
         diferencaReferenciaPct: ref > 0 ? (preco / ref - 1) * 100 : 0,
         unidades, receitaBruta, receitaLiquidaUnidade, custoProducaoUnidade, sobraUnidade,
         sobraPct: receitaLiquidaUnidade > 0 ? (sobraUnidade / receitaLiquidaUnidade) * 100 : 0,
-        lucroBruto, comunicacao, distribuicao, condicoes, administrativas, despesasUnidade, custoTotalUnidade, precoMinimo, resultado,
+        lucroBruto, comunicacao, distribuicao, condicoes,
+        verbaGasta: porZonas ? custoDecisaoCompetitiva(mix, receitaReferenciaDaTurma(classData, teams.length), true) : comunicacao + distribuicao,
+        administrativas, despesasUnidade, custoTotalUnidade, precoMinimo, resultado,
         participacao: Number(pr.marketShare) || 0,
         mediaCategoria,
         lider: liderOferta ? { empresa: liderOferta.empresa, participacao: liderOferta.participacaoValor } : null,
@@ -190,7 +201,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
     const receitaBrutaTotal = Number(res.receitaBruta ?? res.revenue) || 0;
     const resultadoTotal = Number(res.lair ?? res.profit) || 0;
     const verbaInicial = Number(res.budgetBefore) || 0;
-    const verbaUsada = produtos.reduce((s, p) => s + p.comunicacao + p.distribuicao, 0);
+    const verbaUsada = produtos.reduce((s, p) => s + p.verbaGasta, 0);
     const composicao = receitaBrutaTotal > 0 ? [
       { item: "Tributos sobre vendas", valor: receitaBrutaTotal * TRIBUTOS },
       { item: "Custo de produção", valor: produtos.reduce((s, p) => s + p.unidades * p.custoProducaoUnidade, 0) },

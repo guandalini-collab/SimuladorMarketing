@@ -812,7 +812,7 @@ export default function Decisoes() {
   const dadosAnteriores = useDadosDaRodada(team?.id, rodadaAnterior?.id);
   const mixAnterior = selectedProductId ? dadosAnteriores.mixPorProduto.get(selectedProductId) : undefined;
   const resultadoAnterior = selectedProductId ? dadosAnteriores.resultadoPorProduto.get(selectedProductId) : undefined;
-  const custoAnterior = custoUnitarioDaRodada(mixAnterior, productCategory?.averagePrice, marketSector?.margemBruta, dadosAnteriores.multiplicadorCusto);
+  const custoAnterior = custoUnitarioDaRodada(mixAnterior, productCategory?.averagePrice, marketSector?.margemBruta, dadosAnteriores.multiplicadorCusto, resultadoAnterior);
   const unidadesAnteriores = unidadesVendidas(resultadoAnterior, mixAnterior);
 
   // Out/2026 (Grupo B): conferência de digitação do preço. Antes de enviar,

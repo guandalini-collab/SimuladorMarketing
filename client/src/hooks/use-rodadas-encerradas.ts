@@ -66,7 +66,11 @@ export function custoUnitarioDaRodada(
   precoReferencia: number | undefined,
   margemBrutaPct: number | undefined,
   multiplicadorCusto: number | null,
+  resultado?: any,
 ): number | null {
+  // Mercado por regiões: o custo cobrado inclui o fator de escala; vem do CPV gravado.
+  const unidades = unidadesVendidas(resultado, mix);
+  if (resultado?.cpv > 0 && unidades) return Number(resultado.cpv) / unidades;
   if (!mix || !precoReferencia || margemBrutaPct == null) return null;
   const base = custoUnitarioEstimado(precoReferencia, margemBrutaPct, mix.productQuality, mix.productFeatures);
   return base * (multiplicadorCusto ?? 1);
