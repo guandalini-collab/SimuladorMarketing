@@ -450,10 +450,28 @@ Assim que a primeira rodada é encerrada, aparece a seção **Sistema de Notas**
 | Margem | 15% |
 | Alinhamento Estratégico | 10% |
 
-Cada métrica é normalizada de 0 a 100 comparando o resultado da equipe com os das **demais equipes da turma na mesma rodada**: a equipe com o maior valor da rodada recebe 100 naquela métrica, a de menor valor recebe 0, e as demais ficam proporcionalmente entre elas. Depois os pesos são aplicados. É uma nota relativa à turma em cada rodada, não uma escala absoluta.
+Cada métrica é convertida em uma pontuação de 0 a 100, comparando o resultado da equipe com os das **demais equipes da turma na mesma rodada**; o alinhamento entra pelo próprio valor. Depois os pesos são aplicados. É uma nota relativa à turma em cada rodada, não uma escala absoluta. A conta depende da data de criação da turma:
+
+**Turmas criadas a partir de 13/12/2026**
+
+- **Participação de mercado e NPS:** a melhor equipe recebe 100, e as demais, a fração do valor da melhor (valor ÷ melhor × 100). Valor zero ou negativo vale 0.
+- **Lucro, ROI e margem, quando nenhuma equipe tem valor negativo:** a mesma fração do melhor.
+- **Lucro, ROI e margem, quando alguma equipe tem valor negativo:** o zero a zero vale 50 pontos.
+
+| Situação da equipe | Pontos |
+|---|---|
+| Valor positivo | de 50 a 100: 50 + 50 × (valor ÷ melhor valor) |
+| Zero a zero | 50 |
+| Valor negativo | de 0 a 50: 50 × (1 − valor ÷ pior valor); a maior perda vale 0 |
+
+Exemplo em que todas perdem dinheiro: prejuízos de R$ 200 mil, R$ 1 milhão e R$ 2 milhões valem 45, 25 e 0 pontos no lucro. Quem perde menos fica à frente, e quem teve prejuízo não passa de 50 nesse item. A posição do zero em 50 pontos é um parâmetro do Simula+, não um número tirado da literatura.
+
+**Turmas criadas de 09 a 12/12/2026:** iguais às anteriores, exceto quando há valor negativo em lucro, ROI ou margem: a melhor equipe recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas.
+
+**Turmas criadas até 08/12/2026:** em todas as métricas comparadas, a equipe com o maior valor recebe 100, a de menor valor recebe 0 e as demais ficam proporcionalmente entre elas.
 
 - **A nota de uma rodada não muda depois de publicada** (out/2026): como cada rodada é comparada só com ela mesma, encerrar as rodadas seguintes não altera as notas anteriores. Antes, todas as rodadas eram comparadas juntas, e as notas antigas mudavam a cada semana.
-- **Quando só uma equipe enviou** a decisão numa rodada (ou todas tiveram o mesmo valor numa métrica), aquela métrica vale 50 para todas, porque não há com quem comparar.
+- **Quando só uma equipe enviou** a decisão numa rodada (ou todas tiveram o mesmo valor numa métrica), aquela métrica vale 50 para todas, porque não há com quem comparar. Nas turmas criadas a partir de 09/12/2026, isso vale só para lucro, ROI e margem negativos; com valor positivo, a métrica vale 100.
 - **Alinhamento indisponível:** quando a equipe enviou a decisão mas ficou sem nota de alinhamento (análises da rodada indisponíveis por falha da IA), os 10% do alinhamento são divididos igualmente entre as outras cinco métricas (2% para cada uma). No Relatório de Alinhamento, essa equipe aparece como "Neutro", e não como "sem envio".
 
 - **Todas as rodadas encerradas contam**, inclusive a Rodada 1. A rodada de teste não conta.

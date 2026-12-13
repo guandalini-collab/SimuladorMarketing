@@ -34,8 +34,13 @@ export function turmaComConcorrentesPorSetor(classData: { createdAt?: Date | str
   return !!criada && !Number.isNaN(criada.getTime()) && criada.getTime() >= INICIO_CONCORRENTES_SETOR.getTime();
 }
 
-/** Modo da nota relativa da turma (shared/notaRodada.ts). */
-export function modoNotaDaTurma(classData: { createdAt?: Date | string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" {
+/**
+ * Modo da nota relativa da turma (shared/notaRodada.ts): mínimo–máximo até
+ * 08/12/2026; tamanho do prejuízo a partir de 09/12; zero a zero valendo 50
+ * pontos em lucro, ROI e margem a partir de 13/12 e nas turmas DEMO.
+ */
+export function modoNotaDaTurma(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" | "zero-a-zero" {
+  if (turmaComFuncoesNaEquipe(classData)) return "zero-a-zero";
   return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";
 }
 

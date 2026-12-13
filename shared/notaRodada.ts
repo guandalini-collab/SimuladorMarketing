@@ -11,7 +11,7 @@
  *   transformavam diferenças pequenas em 0 × 100 (item 14.4); a disparidade
  *   desmotiva as equipes mais fracas (FEKULA; RITCHIE, 2006, p. 176).
  */
-export type ModoNotaRelativa = "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo";
+export type ModoNotaRelativa = "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo" | "zero-a-zero";
 
 /**
  * "fracao-com-prejuizo" (turmas criadas a partir de 09/12/2026; professor,
@@ -24,15 +24,33 @@ export type ModoNotaRelativa = "minmax" | "fracao-do-melhor" | "fracao-com-preju
  * participação comprada com prejuízo não deve ser premiada; o lucro é o
  * resultado que o mercado cobra.
  */
+/**
+ * "zero-a-zero" (turmas criadas a partir de 13/12/2026; aprovado pelo
+ * professor em 13/12/2026): lucro, ROI e margem. Quando alguma equipe tem
+ * valor negativo, o zero vale 50 pontos: valor positivo vai de 50 a 100
+ * (proporcional ao da melhor) e valor negativo vai de 50 a 0 (proporcional à
+ * maior perda, que vale 0). Assim, quem perdeu dinheiro nunca passa de 50, e
+ * quem perde menos continua acima de quem perde mais. Quando nenhuma equipe
+ * tem valor negativo, nada muda: fração do melhor. A escala em 50 é parâmetro
+ * do Simula+ [Sem literatura].
+ */
 const CAMPOS_COM_PREJUIZO = new Set(["profit", "roi", "margin"]);
 
 /** Modo efetivo de um indicador da nota. */
 export function modoDoIndicador(modo: ModoNotaRelativa, campo: string): ModoNotaRelativa {
-  if (modo !== "fracao-com-prejuizo") return modo;
-  return CAMPOS_COM_PREJUIZO.has(campo) ? "fracao-com-prejuizo" : "fracao-do-melhor";
+  if (modo !== "fracao-com-prejuizo" && modo !== "zero-a-zero") return modo;
+  return CAMPOS_COM_PREJUIZO.has(campo) ? modo : "fracao-do-melhor";
 }
 
 export function pontosDoIndicador(valor: number, min: number, max: number, modo: ModoNotaRelativa = "minmax"): number {
+  if (modo === "zero-a-zero") {
+    if (min < 0) {
+      if (max === min) return 50; // uma só equipe, ou todas com a mesma perda: sem comparação
+      if (valor >= 0) return max > 0 ? Math.min(100, 50 + (valor / max) * 50) : 50;
+      return Math.max(0, 50 * (1 - valor / min));
+    }
+    modo = "fracao-do-melhor";
+  }
   if (modo === "fracao-com-prejuizo") modo = min < 0 ? "minmax" : "fracao-do-melhor";
   if (modo === "fracao-do-melhor") {
     if (!(max > 0) || !(valor > 0)) return 0;
