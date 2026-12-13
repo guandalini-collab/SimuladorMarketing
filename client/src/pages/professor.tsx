@@ -1,6 +1,6 @@
 import { CURSOS } from "@shared/cursos";
 import { useState, useEffect, useMemo } from "react";
-import { MIN_ALUNOS_POR_EQUIPE, MAX_ALUNOS_POR_EQUIPE, equipesForaDoTamanho, mensagemEquipesForaDoTamanho } from "@shared/tamanhoEquipe";
+import { equipeNoTamanho, equipesForaDoTamanho, textoDoTamanho, mensagemEquipesForaDoTamanho } from "@shared/tamanhoEquipe";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -99,6 +99,8 @@ import {
 } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
 import { FormattedMoneyInput, FormattedNumberInput } from "@/components/formatted-input";
+import { AutorizacaoDeTamanho } from "@/components/autorizacao-tamanho";
+import { RegistroDeAtividades } from "@/components/registro-atividades";
 import { RoundCountdown } from "@/components/round-countdown";
 import { AvisoProximaRodada, DialogoDatasRodada, DialogoIniciarRodada, SemanaDaRodada, SeloRodadaTeste, SeloUltimaRodada } from "@/components/rodada-datas";
 import { anoLetivoEncerrado } from "@shared/rodadaSemanal";
@@ -3057,9 +3059,9 @@ export default function Professor() {
 
     // Tamanho das equipes (out/2026): este item BLOQUEIA a abertura (o
     // servidor recusa); os demais são só avisos.
-    const foraDoTamanho = equipesForaDoTamanho(teams);
+    const foraDoTamanho = equipesForaDoTamanho(teams, currentClass);
     if (foraDoTamanho.length > 0) {
-      warnings.push(mensagemEquipesForaDoTamanho(foraDoTamanho) + " Este item impede a abertura.");
+      warnings.push(mensagemEquipesForaDoTamanho(foraDoTamanho, currentClass) + " Este item impede a abertura.");
     }
 
     const emptyTeams = teams.filter((t: any) => !t.memberIds || t.memberIds.length === 0);
@@ -4453,6 +4455,8 @@ export default function Professor() {
                   {selectedClass && <AportesDaTurma classId={selectedClass} />}
                   {selectedClass && <ComunicadosDaTurma classId={selectedClass} />}
                   {selectedClass && <TermosCompromissoDaTurma classId={selectedClass} />}
+                  {currentClass && <AutorizacaoDeTamanho turma={currentClass} teams={teams} />}
+                  {selectedClass && <RegistroDeAtividades classId={selectedClass} baixarPdf={baixarPdfDoProfessor} />}
 
                   {/* Reset de Decisões — Item 2 (2026-09): veio de dentro de
                       "Configurar", onde ficava sem relação com o resto do
@@ -4515,7 +4519,7 @@ export default function Professor() {
                   <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                       <h2 className="text-lg font-semibold">Alunos</h2>
-                      <p className="text-sm text-muted-foreground">Alunos da turma, agrupados por equipe. Cada equipe precisa ter de 3 a 5 alunos para as rodadas abrirem.</p>
+                      <p className="text-sm text-muted-foreground">Alunos da turma, agrupados por equipe. Cada equipe precisa ter {textoDoTamanho(null, currentClass)} para as rodadas abrirem.</p>
                     </div>
                     <Button onClick={() => { setNewStudentData({ ...newStudentData, classId: selectedClass }); setIsCreateStudentDialogOpen(true); }} data-testid="button-create-student-alunos">
                       <UserPlus className="h-4 w-4 mr-2" />
@@ -4597,8 +4601,8 @@ export default function Professor() {
                             </Tooltip>
                           </div>
                         );
-                        const celulaEquipe = (nome: string, n: number, rowSpan: number, semTime: boolean) => {
-                          const fora = !semTime && (n < MIN_ALUNOS_POR_EQUIPE || n > MAX_ALUNOS_POR_EQUIPE);
+                        const celulaEquipe = (nome: string, n: number, rowSpan: number, semTime: boolean, equipe?: any) => {
+                          const fora = !semTime && !!equipe && !equipeNoTamanho(equipe, currentClass);
                           return (
                             <TableCell rowSpan={rowSpan} className="align-top font-medium border-r">
                               <div className="flex flex-col gap-1">
@@ -4615,7 +4619,7 @@ export default function Professor() {
                                     data-testid={`badge-team-size-${nome}`}
                                   >
                                     {fora ? <AlertTriangle className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                                    {n} {n === 1 ? "aluno" : "alunos"}{fora ? ` · precisa de ${MIN_ALUNOS_POR_EQUIPE} a ${MAX_ALUNOS_POR_EQUIPE}` : ""}
+                                    {n} {n === 1 ? "aluno" : "alunos"}{fora ? ` · precisa de ${textoDoTamanho(equipe, currentClass)}` : ""}
                                   </Badge>
                                 )}
                               </div>
@@ -4637,13 +4641,13 @@ export default function Professor() {
                                 {grupos.map(({ team: t, alunos }) =>
                                   alunos.length === 0 ? (
                                     <TableRow key={t.id}>
-                                      {celulaEquipe(t.name, 0, 1, false)}
+                                      {celulaEquipe(t.name, 0, 1, false, t)}
                                       <TableCell colSpan={3} className="text-muted-foreground text-sm">Equipe sem alunos</TableCell>
                                     </TableRow>
                                   ) : (
                                     alunos.map((student: any, i: number) => (
                                       <TableRow key={student.id}>
-                                        {i === 0 && celulaEquipe(t.name, alunos.length, alunos.length, false)}
+                                        {i === 0 && celulaEquipe(t.name, alunos.length, alunos.length, false, t)}
                                         <TableCell>
                                           {student.name}
                                           {t.leaderId === student.id && <span className="ml-1 text-[10px] font-semibold text-[#0f7a44]">(líder)</span>}
@@ -5595,12 +5599,6 @@ function ComunicadosDaTurma({ classId }: { classId: string }) {
   );
 }
 
-// Dez/2026 (item 11.4): verificação de leitura do relatório gerencial e
-// termos de ciência dos alunos que acertaram as perguntas (turmas novas).
-async function baixarTermoCiencia(classId: string, roundId: string, userId: string) {
-  return baixarPdfDoProfessor(`/api/professor/termo-ciencia/${classId}/${roundId}/${userId}`);
-}
-
 async function baixarPdfDoProfessor(endereco: string) {
   const res = await fetch(endereco, { credentials: "include" });
   if (!res.ok) {
@@ -5609,7 +5607,7 @@ async function baixarPdfDoProfessor(endereco: string) {
     throw new Error(msg);
   }
   const blob = await res.blob();
-  const nome = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "Termo_ciencia.pdf";
+  const nome = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "Simula.pdf";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -5649,50 +5647,6 @@ function TermosCompromissoDaTurma({ classId }: { classId: string }) {
             )}
           </div>
         ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-function VerificacaoLeituraDaTurma({ classId }: { classId: string }) {
-  const { toast } = useToast();
-  const { data: equipes = [] } = useQuery<any[]>({ queryKey: [`/api/professor/verificacao-leitura/${classId}`] });
-  const { data: termos = [] } = useQuery<any[]>({ queryKey: [`/api/professor/termos-ciencia/${classId}`] });
-  if (equipes.length === 0 && termos.length === 0) return null;
-  const quando = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  return (
-    <Card data-testid="card-verificacao-leitura-turma">
-      <CardHeader>
-        <CardTitle className="text-base">Leitura do relatório gerencial e termos de ciência</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        {equipes.map((e) => (
-          <div key={e.equipe} className="rounded-md border p-3 space-y-1">
-            <p className="font-medium">{e.equipe} · relatório da Rodada {e.rodadaRelatorio}</p>
-            {e.alunos.map((a: any) => (
-              <p key={a.nome} className={a.aprovado ? "" : "text-muted-foreground"}>
-                {a.nome}: {a.baixou ? "baixou o relatório" : "não baixou o relatório"}
-                {" · "}
-                {a.aprovado ? `acertou as perguntas (${a.tentativas} ${a.tentativas === 1 ? "tentativa" : "tentativas"})` : a.tentativas ? `ainda não acertou (${a.tentativas} ${a.tentativas === 1 ? "tentativa" : "tentativas"}; última: ${a.ultima.acertos} de ${a.ultima.total})` : "não respondeu"}
-              </p>
-            ))}
-          </div>
-        ))}
-        {termos.length > 0 && (
-          <div className="rounded-md border p-3 space-y-2">
-            <p className="font-medium">Termos de ciência (PDF para imprimir)</p>
-            {termos.map((t) => (
-              <div key={`${t.relatorioRoundId}-${t.userId}`} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-                <span>Rodada {t.rodadaRelatorio} · {t.equipe} · {t.aluno} · {quando(t.aprovadoEm)}</span>
-                <Button size="sm" variant="outline" data-testid={`button-termo-${t.userId}`}
-                  onClick={() => baixarTermoCiencia(classId, t.relatorioRoundId, t.userId).catch((err) => toast({ title: "Erro", description: err.message, variant: "destructive" }))}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  Baixar PDF
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
       </CardContent>
     </Card>
   );

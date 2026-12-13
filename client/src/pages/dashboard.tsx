@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import { MIN_ALUNOS_POR_EQUIPE, MAX_ALUNOS_POR_EQUIPE } from "@shared/tamanhoEquipe";
+import { equipeNoTamanho, maximoDaEquipe, textoDoTamanho, turmaComEquipesDeTres } from "@shared/tamanhoEquipe";
 import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { ComunicadosDiretoria } from "@/components/comunicados-diretoria";
 import heroBanner from "@assets/generated_images/Marketing_dashboard_hero_banner_7c645c89.png";
@@ -320,7 +320,7 @@ export default function Dashboard() {
                     <div className="mt-2 text-sm text-blue-700 dark:text-blue-300 space-y-2">
                       <p>1. Escolha a turma que o professor indicou.</p>
                       <p>2. Entre em uma equipe da turma ou crie a sua; os colegas entram nela.</p>
-                      <p>3. Cada equipe tem de {MIN_ALUNOS_POR_EQUIPE} a {MAX_ALUNOS_POR_EQUIPE} alunos da mesma turma. Depois de entrar numa equipe, você não pode sair.</p>
+                      <p>3. A equipe só reúne alunos da mesma turma; o número de alunos aparece na tela seguinte. Depois de entrar numa equipe, você não pode sair.</p>
                       <p>4. A equipe escolhe o líder em consenso. Só o líder envia as decisões.</p>
                       <p>Escolheu a turma errada? Enquanto não estiver em uma equipe, você pode trocar.</p>
                     </div>
@@ -356,7 +356,7 @@ export default function Dashboard() {
             <div className="rounded-xl border-2 border-[#b42318]/40 bg-[#fde8e6] p-4 text-[#7a1a12] dark:bg-red-950/30 dark:text-red-200" role="note" data-testid="alert-team-permanent">
               <p className="font-bold">Escolha com cuidado</p>
               <p className="text-sm mt-1">
-                Procure a equipe em que você quer entrar. <strong>Depois de entrar, você não pode sair nem trocar de equipe até o fim do jogo.</strong> Cada equipe tem de {MIN_ALUNOS_POR_EQUIPE} a {MAX_ALUNOS_POR_EQUIPE} alunos, e as rodadas só abrem quando todas as equipes da turma tiverem esse tamanho.
+                Procure a equipe em que você quer entrar. <strong>Depois de entrar, você não pode sair nem trocar de equipe até o fim do jogo.</strong> Cada equipe precisa ter {textoDoTamanho(null, studentClass)}{turmaComEquipesDeTres(studentClass) ? " (outro tamanho, só com a autorização do professor)" : ""}, e as rodadas só abrem quando todas as equipes da turma tiverem esse tamanho.
               </p>
             </div>
             {teamsLoading ? (
@@ -384,7 +384,7 @@ export default function Dashboard() {
                               <CardTitle className="text-lg">{t.name}</CardTitle>
                             </div>
                             <CardDescription className="text-base">
-                              {(t.memberIds ?? []).length} de {MAX_ALUNOS_POR_EQUIPE} alunos
+                              {(t.memberIds ?? []).length} de {maximoDaEquipe(t, studentClass)} alunos
                             </CardDescription>
                           </CardHeader>
                           <CardContent className="pt-4">
@@ -392,11 +392,11 @@ export default function Dashboard() {
                               className="w-full" 
                               size="lg"
                               onClick={() => joinTeamMutation.mutate(t.id)}
-                              disabled={joinTeamMutation.isPending || (t.memberIds ?? []).length >= MAX_ALUNOS_POR_EQUIPE}
+                              disabled={joinTeamMutation.isPending || (t.memberIds ?? []).length >= maximoDaEquipe(t, studentClass)}
                               data-testid={`button-join-team-${t.id}`}
                             >
                               <UserPlus className="h-4 w-4 mr-2" />
-                              {(t.memberIds ?? []).length >= MAX_ALUNOS_POR_EQUIPE ? "Equipe completa" : joinTeamMutation.isPending ? "Entrando..." : "Entrar na Equipe"}
+                              {(t.memberIds ?? []).length >= maximoDaEquipe(t, studentClass) ? "Equipe completa" : joinTeamMutation.isPending ? "Entrando..." : "Entrar na Equipe"}
                             </Button>
                           </CardContent>
                         </Card>
@@ -559,12 +559,12 @@ export default function Dashboard() {
               </div>
             )}
             <ComunicadosDiretoria jogoEncerrado={!!lastCompletedRound?.isLastRound} />
-            {(team.memberIds?.length ?? 0) < MIN_ALUNOS_POR_EQUIPE && (
+            {currentClass && !equipeNoTamanho(team, currentClass) && (
               <div className="flex items-start gap-3 rounded-xl border-2 border-[#b42318]/40 bg-[#fde8e6] p-4 text-[#7a1a12] dark:bg-red-950/30 dark:text-red-200" role="alert" data-testid="alert-team-too-small">
                 <Users className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
-                  <p className="font-semibold">Equipe incompleta: {team.memberIds?.length ?? 0} de no mínimo {MIN_ALUNOS_POR_EQUIPE} alunos</p>
-                  <p className="text-sm">Enquanto alguma equipe da turma tiver menos de {MIN_ALUNOS_POR_EQUIPE} alunos, nenhuma rodada abre, para nenhuma equipe. Chamem colegas que ainda estão sem equipe.</p>
+                  <p className="font-semibold">Equipe fora do tamanho: {team.memberIds?.length ?? 0} {team.memberIds?.length === 1 ? "aluno" : "alunos"}; precisa de {textoDoTamanho(team, currentClass)}</p>
+                  <p className="text-sm">Enquanto alguma equipe da turma estiver fora do tamanho, nenhuma rodada abre, para nenhuma equipe.</p>
                 </div>
               </div>
             )}

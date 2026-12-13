@@ -24,6 +24,9 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     // Dez/2026 (12/12): curso da turma, para o termo de ciência (nulo nas turmas antigas).
     await pool.query(`ALTER TABLE classes ADD COLUMN IF NOT EXISTS course text`);
     console.log(`[BOOT] Coluna "course" em "classes" ok.`);
+    // Dez/2026 (pendências 18 e 26): tamanho autorizado pelo professor (nulo = padrão).
+    await pool.query(`ALTER TABLE teams ADD COLUMN IF NOT EXISTS tamanho_autorizado integer`);
+    console.log(`[BOOT] Coluna "tamanho_autorizado" em "teams" ok.`);
     // Dez/2026 (pendência 14b): marketplaces escolhidos (nulo nas decisões antigas).
     await pool.query(`ALTER TABLE marketing_mix ADD COLUMN IF NOT EXISTS marketplaces text[]`);
     console.log(`[BOOT] Coluna "marketplaces" em "marketing_mix" ok.`);

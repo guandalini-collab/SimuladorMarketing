@@ -378,6 +378,7 @@ export class MemStorage implements IStorage {
       targetAudienceClass: null,
       targetAudienceAge: null,
       targetAudienceProfile: null,
+      tamanhoAutorizado: null,
       createdAt: new Date(),
     };
 

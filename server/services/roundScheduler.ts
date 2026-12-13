@@ -138,14 +138,14 @@ export class RoundScheduler {
             continue;
           }
 
-          // Tamanho das equipes (out/2026): com alguma equipe fora de 3 a 5
-          // alunos, a rodada espera. O agendador tenta de novo a cada minuto
+          // Tamanho das equipes (shared/tamanhoEquipe.ts): com alguma equipe
+          // fora do tamanho, a rodada espera. O agendador tenta de novo a cada minuto
           // e abre assim que todas estiverem completas (até o fechamento).
-          const foraDoTamanho = equipesForaDoTamanho(await this.storage.getTeamsByClass(round.classId));
+          const foraDoTamanho = equipesForaDoTamanho(await this.storage.getTeamsByClass(round.classId), turmaDaRodada);
           if (foraDoTamanho.length > 0) {
             if (!this.expiradasAvisadas.has(`tamanho:${round.id}`)) {
               this.expiradasAvisadas.add(`tamanho:${round.id}`);
-              console.warn(`[ROUND_SCHEDULER] Rodada ${round.id} (Round ${round.roundNumber}) aguardando: ${mensagemEquipesForaDoTamanho(foraDoTamanho)}`);
+              console.warn(`[ROUND_SCHEDULER] Rodada ${round.id} (Round ${round.roundNumber}) aguardando: ${mensagemEquipesForaDoTamanho(foraDoTamanho, turmaDaRodada)}`);
             }
             continue;
           }

@@ -186,14 +186,6 @@ export async function tentativasDoAluno(userId: string, relatorioRoundId: string
   return rows.map((x: any) => ({ userId: x.user_id, tentativa: x.tentativa, acertos: x.acertos, total: x.total, aprovado: x.aprovado, createdAt: x.created_at }));
 }
 
-export async function tentativasDaEquipe(teamId: string, relatorioRoundId: string): Promise<Tentativa[]> {
-  const { rows } = await pool.query(
-    `SELECT user_id, tentativa, acertos, total, aprovado, created_at FROM verificacoes_leitura WHERE team_id = $1 AND relatorio_round_id = $2 ORDER BY created_at`,
-    [teamId, relatorioRoundId],
-  );
-  return rows.map((x: any) => ({ userId: x.user_id, tentativa: x.tentativa, acertos: x.acertos, total: x.total, aprovado: x.aprovado, createdAt: x.created_at }));
-}
-
 /** Grava a tentativa; devolve false se essa tentativa já foi gravada. */
 export async function gravarTentativa(t: { teamId: string; roundId: string; relatorioRoundId: string; userId: string; tentativa: number; acertos: number; total: number; aprovado: boolean }): Promise<boolean> {
   const q = await pool.query(
@@ -217,24 +209,4 @@ export async function relatorioDaVerificacao(storage: IStorage, classData: Class
     if ((await storage.getResultsByRound(r.id)).some((x: any) => x.teamId === team.id)) return r;
   }
   return null;
-}
-
-export async function baixouRelatorio(roundId: string, userId: string): Promise<boolean> {
-  const q = await pool.query(`SELECT 1 FROM round_access_logs WHERE round_id = $1 AND action = 'relatorio_baixado' AND user_id = $2 LIMIT 1`, [roundId, userId]);
-  return (q.rowCount ?? 0) > 0;
-}
-
-/** Termos de ciência da turma: uma linha por aluno aprovado em cada relatório. */
-export async function aprovacoesDasEquipes(teamIds: string[]): Promise<{ teamId: string; userId: string; relatorioRoundId: string; tentativa: number; createdAt: string }[]> {
-  if (teamIds.length === 0) return [];
-  const { rows } = await pool.query(
-    `SELECT team_id, user_id, relatorio_round_id, tentativa, created_at FROM verificacoes_leitura WHERE aprovado = true AND team_id = ANY($1) ORDER BY created_at DESC`,
-    [teamIds],
-  );
-  return rows.map((x: any) => ({ teamId: x.team_id, userId: x.user_id, relatorioRoundId: x.relatorio_round_id, tentativa: x.tentativa, createdAt: x.created_at }));
-}
-
-export async function primeiroDownload(roundId: string, userId: string): Promise<string | null> {
-  const q = await pool.query(`SELECT MIN(timestamp) AS em FROM round_access_logs WHERE round_id = $1 AND action = 'relatorio_baixado' AND user_id = $2`, [roundId, userId]);
-  return q.rows[0]?.em ?? null;
 }

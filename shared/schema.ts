@@ -77,10 +77,12 @@ export const teams = pgTable("teams", {
   targetAudienceClass: text("target_audience_class"),
   targetAudienceAge: text("target_audience_age"),
   targetAudienceProfile: text("target_audience_profile"),
+  /** Tamanho fora do padrão autorizado pelo professor: 1 ou 4 alunos (shared/tamanhoEquipe.ts). */
+  tamanhoAutorizado: integer("tamanho_autorizado"),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
 });
 
-export const rounds = pgTable("rounds", {
+export const rounds =pgTable("rounds", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   classId: varchar("class_id").notNull(),
   roundNumber: integer("round_number").notNull(),
@@ -386,6 +388,7 @@ export const insertTeamSchema = createInsertSchema(teams).omit({
   budget: true,
   memberIds: true,
   leaderId: true,
+  tamanhoAutorizado: true,
 });
 
 export const insertRoundSchema = createInsertSchema(rounds).omit({

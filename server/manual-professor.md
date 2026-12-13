@@ -111,12 +111,14 @@ Depois de escolher a turma, o aluno passa a ver, na primeira tela do seu painel,
 
 **O aluno não sai da equipe.** Depois de entrar em uma equipe, o aluno permanece nela até o fim do jogo: não há botão para sair nem para trocar de equipe, e a tela de escolha avisa isso em destaque. Só você pode remover um aluno (aba **Alunos**).
 
-**Tamanho das equipes: de 3 a 5 alunos.**
+**Tamanho das equipes: 3 alunos (turmas criadas a partir de 13/12/2026).** Equipe de 4 alunos ou de 1 aluno sozinho só com a sua autorização, dada equipe por equipe. Nas turmas criadas antes, continuam valendo de 3 a 5 alunos, sem autorização.
 
-- **Máximo de 5:** uma equipe com 5 alunos aparece para os alunos como **Equipe completa**, e o sistema recusa a entrada de um sexto (também quando é você quem adiciona).
-- **Mínimo de 3:** enquanto **alguma** equipe da turma tiver menos de 3 alunos, **nenhuma rodada abre** — nem pelo botão **Iniciar Rodada**, nem pelo agendamento. O jogo fica parado para todas as equipes. Ao tentar abrir, o sistema mostra quais equipes estão fora do tamanho; a equipe incompleta vê o aviso **Equipe incompleta** no Dashboard.
-- **Rodada agendada:** se o horário de abertura chegar com alguma equipe incompleta, a rodada espera e abre sozinha no primeiro minuto em que todas tiverem de 3 a 5 alunos, desde que antes do horário de fechamento. Depois do fechamento, ela não abre mais e precisa ser reagendada.
-- **Rodada já aberta:** segue normalmente até o fim, mesmo que uma equipe fique com menos de 3 (por exemplo, se você remover um aluno). A trava vale para a abertura da rodada seguinte.
+- **Autorizar outro tamanho:** na aba **Equipes**, cartão **Tamanho das equipes**, clique em **Autorizar 4 alunos** ou **Autorizar 1 aluno** ao lado da equipe. Pode haver mais de uma equipe de 4. Com a autorização de 4, a equipe pode ter 3 ou 4 alunos; com a de 1, pode ter 1 ou 3. Equipe de 2 alunos não é aceita. **Retirar autorização** devolve a equipe ao padrão.
+- **Equipe completa:** a equipe que chegou ao máximo aparece para os alunos como **Equipe completa**, e o sistema recusa a entrada de mais um (também quando é você quem adiciona).
+- **Quando a turma não é múltipla de 3:** se sobra 1 aluno, uma equipe de 4 resolve; se sobram 2, duas equipes de 4 resolvem.
+- **Trava da abertura:** enquanto **alguma** equipe da turma estiver fora do tamanho, **nenhuma rodada abre** — nem pelo botão **Iniciar Rodada**, nem pelo agendamento. O jogo fica parado para todas as equipes. Ao tentar abrir, o sistema mostra quais equipes estão fora do tamanho; a equipe vê o aviso **Equipe fora do tamanho** no Dashboard.
+- **Rodada agendada:** se o horário de abertura chegar com alguma equipe fora do tamanho, a rodada espera e abre sozinha no primeiro minuto em que todas estiverem no tamanho, desde que antes do horário de fechamento. Depois do fechamento, ela não abre mais e precisa ser reagendada.
+- **Rodada já aberta:** segue normalmente até o fim, mesmo que uma equipe saia do tamanho (por exemplo, se você remover um aluno). A trava vale para a abertura da rodada seguinte.
 - **Rodada de teste:** a mesma regra vale para ela.
 
 O que você, professor, pode fazer sobre as equipes, na aba **Equipes** de cada turma:
@@ -152,9 +154,9 @@ Em cada rodada, o líder distribui as cinco partes da análise entre os membros 
 
 ### 5.1 A aba Alunos
 
-A aba **Alunos** (entre Equipes e Analisar) reúne os alunos da turma (os que a escolheram e os incluídos por você), **agrupados por equipe**, numa tabela com as colunas **Equipe** (nome e número de alunos, destacado em vermelho quando fora de 3 a 5), **Alunos na equipe** (com a marca "líder"), **Nome de login** (o e-mail com que o aluno entra) e **Ações** (redefinir senha e remover da turma). Os alunos ainda sem equipe aparecem no fim, no grupo **Sem equipe**. A tabela se atualiza sozinha a cada 30 segundos. Quando há alunos sem equipe, a aba mostra um número ao lado do nome. É também nela que ficam o botão **Cadastrar Aluno** e o campo para matricular um aluno já cadastrado.
+A aba **Alunos** (entre Equipes e Analisar) reúne os alunos da turma (os que a escolheram e os incluídos por você), **agrupados por equipe**, numa tabela com as colunas **Equipe** (nome e número de alunos, destacado em vermelho quando fora do tamanho), **Alunos na equipe** (com a marca "líder"), **Nome de login** (o e-mail com que o aluno entra) e **Ações** (redefinir senha e remover da turma). Os alunos ainda sem equipe aparecem no fim, no grupo **Sem equipe**. A tabela se atualiza sozinha a cada 30 segundos. Quando há alunos sem equipe, a aba mostra um número ao lado do nome. É também nela que ficam o botão **Cadastrar Aluno** e o campo para matricular um aluno já cadastrado.
 
-Se, ao iniciar uma rodada, existir alguma equipe com menos de 3 alunos (inclusive uma equipe vazia), o sistema **não abre** a rodada — confira a aba Alunos antes de abrir cada rodada, especialmente a primeira.
+Se, ao iniciar uma rodada, existir alguma equipe fora do tamanho (inclusive uma equipe vazia), o sistema **não abre** a rodada — confira a aba Alunos antes de abrir cada rodada, especialmente a primeira.
 
 ## 6. Entendendo a "Rodada 0": o tutorial do aluno
 
@@ -164,13 +166,13 @@ Isso costuma aparecer, informalmente, como "Rodada 0" — mas é importante que 
 
 ## 7. Passo a Passo: Iniciar a Rodada 1
 
-Com a turma criada, o mercado configurado (Seção 3.1) e **todas as equipes com 3 a 5 alunos** (Seção 5), você está pronto para abrir a primeira rodada. Isso é feito na aba **Aula** da turma.
+Com a turma criada, o mercado configurado (Seção 3.1) e **todas as equipes no tamanho certo** (Seção 5), você está pronto para abrir a primeira rodada. Isso é feito na aba **Aula** da turma.
 
 1. Selecione a turma no seletor do topo.
 2. Na aba **Aula**, confira o painel **Gerenciamento de Rodadas**. Antes de haver qualquer rodada ativa, ele mostra um seletor de **"Produtos por equipe na próxima rodada"** — defina quantos produtos cada equipe vai poder cadastrar e decidir nesta rodada.
 3. Clique em **Iniciar Rodada**.
 4. A rodada abre na hora e o sistema pede o **fechamento** (horário de Brasília). Em todas as rodadas que valem nota, inclusive a **Rodada 1**, você informa só o horário de fechamento de hoje; a sugestão é 2 horas a partir de agora. Se marcar **Rodada de teste**, escolhe também o dia de fechamento (sugestão: próximo domingo às 23h59). Confirme em **Iniciar rodada**.
-5. Se alguma equipe tiver menos de 3 alunos (inclusive uma equipe vazia), o sistema **recusa** a abertura e diz quais equipes estão fora do tamanho. Se houver algum outro ponto de atenção — configuração de mercado incompleta (setor, tipo de comércio, nível de concorrência, estrutura de mercado, tamanho do mercado, consumidores potenciais, crescimento ou número de concorrentes) ou orçamento padrão em R$ 0 — o sistema mostra um aviso listando exatamente o que falta, mas **não bloqueia o início da rodada**: você pode prosseguir mesmo assim, se for uma decisão intencional (por exemplo, uma turma de teste). Se não houver nenhum ponto de atenção, o aviso não aparece e você vai direto ao calendário do passo 4.
+5. Se alguma equipe estiver fora do tamanho (inclusive uma equipe vazia), o sistema **recusa** a abertura e diz quais equipes estão fora do tamanho. Se houver algum outro ponto de atenção — configuração de mercado incompleta (setor, tipo de comércio, nível de concorrência, estrutura de mercado, tamanho do mercado, consumidores potenciais, crescimento ou número de concorrentes) ou orçamento padrão em R$ 0 — o sistema mostra um aviso listando exatamente o que falta, mas **não bloqueia o início da rodada**: você pode prosseguir mesmo assim, se for uma decisão intencional (por exemplo, uma turma de teste). Se não houver nenhum ponto de atenção, o aviso não aparece e você vai direto ao calendário do passo 4.
 
 ![Painel Gerenciamento de Rodadas, pronto para iniciar a primeira rodada.](06-iniciar-rodada.jpg)
 
@@ -574,7 +576,7 @@ A aba **Configurar** reúne o que você mexe com pouca frequência, depois da co
 
 1. **Abrir Configurações de Mercado** — já descrita na Seção 3.1.
 - **Conjuntura Brasil (economia e política)** — mostra os indicadores oficiais (IBGE e Banco Central do Brasil) e o texto de conjuntura que a IA usa na PESTEL, nos eventos e no boletim. O texto padrão é atualizado pelo sistema (com data e fontes); se quiser, edite-o para a sua turma e clique em **Salvar para esta turma**, ou use **Voltar ao texto padrão**. Mantenha o texto factual, datado e neutro em temas políticos.
-- **Relatório de Acessos** — um painel expansível que mostra o histórico de acessos dos alunos à turma (quem acessou, quando), com exportação em CSV.
+- **Relatório de Acessos** — um painel expansível que mostra o histórico de acessos dos alunos à turma (quem acessou, quando), com exportação em CSV. O resumo por aluno e por rodada fica na aba **Equipes**, no cartão **Registro de atividades dos alunos**: uma tabela por equipe, com um **X**, a data e o horário da primeira vez em que cada aluno acessou o painel, baixou o relatório gerencial, acertou as perguntas sobre o relatório, leu o Simula+ News, abriu as ferramentas estratégicas, gravou cada análise e gravou ou enviou o mix de marketing. O traço indica que não há registro. Escolha a rodada na lista e use **Baixar PDF** se precisar do documento. A leitura do relatório é registrada quando o aluno baixa o PDF; consultar os resultados só na tela não conta.
 - **E-mails de atenção da rodada encerrada** — depois do encerramento de cada rodada, o sistema prepara um e-mail para cada equipe que teve **prejuízo na rodada** ou **queda da participação média de mercado** em relação à rodada anterior. O número de e-mails à espera aparece ao lado do título. Leia o texto, altere o assunto ou a mensagem se quiser e clique em **Enviar para a equipe** ou em **Descartar**. Nada é enviado sem o seu clique. O e-mail vai para todos os integrantes, com cópia para você, e traz só os números da rodada e a indicação do relatório gerencial. A lista é sempre a da rodada encerrada mais recente: resolva os e-mails antes de encerrar a seguinte.
 - **Enviar Email para Equipes** — permite mandar uma mensagem por email para uma ou mais equipes da turma diretamente pelo sistema. Pelo botão **Anexar PDF** é possível incluir arquivos em PDF (até 5 arquivos, no máximo 10 MB no total); outros formatos não são aceitos. Cada membro das equipes selecionadas recebe o email com os anexos, e você recebe uma cópia.
 2. **Excluir Turma** (dentro da **Zona de Perigo**) — exclusão definitiva da turma. Apaga permanentemente equipes, alunos matriculados nela, rodadas e todas as decisões. Não há como desfazer; use apenas quando tiver certeza absoluta.
@@ -606,7 +608,7 @@ Para consulta rápida, depois de já ter lido o manual completo uma vez:
 
 1. Criar a turma (Nome da Turma é o único campo obrigatório).
 2. Completar a configuração de mercado em Configurar → Configuração de Mercado (use **Preencher com dados reais do setor** para tamanho, crescimento e consumidores potenciais) e conferir a Conjuntura Brasil.
-3. Informar aos alunos o nome da turma: eles se cadastram com o email institucional, escolhem a turma e formam as equipes de 3 a 5 alunos (sem poder sair depois), escolhendo o líder em consenso. A rodada só abre quando todas as equipes tiverem de 3 a 5 alunos.
+3. Informar aos alunos o nome da turma: eles se cadastram com o email institucional, escolhem a turma e formam as equipes de 3 alunos (sem poder sair depois), escolhendo o líder em consenso. A rodada só abre quando todas as equipes estiverem no tamanho certo (Seção 5).
 4. Aguardar os alunos formarem suas próprias equipes (você não cria equipes).
 5. Definir as datas e horários de cada rodada no calendário (rodada de teste: vários dias, até 23h59 do último; rodadas que valem nota, inclusive a Rodada 1: dia da aula, abertura no horário da aula e fechamento sugerido 2 horas depois) ou definir a quantidade de produtos e clicar em Iniciar Rodada. Marcar a última rodada do ano letivo.
 6. Acompanhar submissões e, se quiser, criar ou gerar eventos de mercado.

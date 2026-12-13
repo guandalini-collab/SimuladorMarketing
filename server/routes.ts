@@ -17,7 +17,7 @@ import { randomUUID, randomInt } from "crypto";
 import { limiteLogin, limiteCadastro, limiteEsqueciSenha, limiteRecuperacao, limiteRedefinir, zerarTentativas } from "./limiteDeTentativas";
 import { getAlignmentScoreLevel } from "@shared/alignmentUtils";
 import { semelhancaTextual, semelhancaDeOpcoes, SEMELHANCA_POR_PRODUTO_DESDE } from "@shared/semelhanca";
-import { MAX_ALUNOS_POR_EQUIPE, equipesForaDoTamanho, mensagemEquipesForaDoTamanho } from "@shared/tamanhoEquipe";
+import { TAMANHOS_AUTORIZAVEIS, equipesForaDoTamanho, maximoDaEquipe, mensagemEquipesForaDoTamanho, turmaComEquipesDeTres } from "@shared/tamanhoEquipe";
 import { getProductCountBudgetMultiplier } from "@shared/budgetUtils";
 import { aberturaDaRodada, fechamentoDaRodada, fechamentoPadrao, formatarSemanaDaRodada, anoLetivoEncerrado, rodadaDeAdaptacao } from "@shared/rodadaSemanal";
 import { custoEstimadoDaDecisao, parametrosDeCustoDaEquipe } from "./services/roundCompletionCompetitive";
@@ -1716,6 +1716,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         targetAudienceClass: null,
         targetAudienceAge: null,
         targetAudienceProfile: null,
+        tamanhoAutorizado: null,
       });
       // Out/2026: equipe criada com a rodada já aberta recebe a verba do
       // motor competitivo e as análises prontas (em segundo plano).
@@ -1877,12 +1878,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: MSG_SEM_SETOR });
     }
 
-    // Tamanho das equipes (out/2026): com alguma equipe fora de 3 a 5
-    // alunos, a rodada não abre — o jogo fica parado para toda a turma.
+    // Tamanho das equipes (shared/tamanhoEquipe.ts): com alguma equipe fora
+    // do tamanho, a rodada não abre — o jogo fica parado para toda a turma.
     {
-      const fora = equipesForaDoTamanho(await storage.getTeamsByClass(req.params.classId));
+      const fora = equipesForaDoTamanho(await storage.getTeamsByClass(req.params.classId), classData);
       if (fora.length > 0) {
-        return res.status(400).json({ error: mensagemEquipesForaDoTamanho(fora) });
+        return res.status(400).json({ error: mensagemEquipesForaDoTamanho(fora, classData) });
       }
     }
 
@@ -2058,12 +2059,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: MSG_SEM_SETOR });
     }
 
-    // Tamanho das equipes (out/2026): com alguma equipe fora de 3 a 5
-    // alunos, a rodada não abre — o jogo fica parado para toda a turma.
+    // Tamanho das equipes (shared/tamanhoEquipe.ts): com alguma equipe fora
+    // do tamanho, a rodada não abre — o jogo fica parado para toda a turma.
     {
-      const fora = equipesForaDoTamanho(await storage.getTeamsByClass(req.params.classId));
+      const fora = equipesForaDoTamanho(await storage.getTeamsByClass(req.params.classId), classData);
       if (fora.length > 0) {
-        return res.status(400).json({ error: mensagemEquipesForaDoTamanho(fora) });
+        return res.status(400).json({ error: mensagemEquipesForaDoTamanho(fora, classData) });
       }
     }
 
@@ -2957,6 +2958,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         targetAudienceClass: null,
         targetAudienceAge: null,
         targetAudienceProfile: null,
+        tamanhoAutorizado: null,
       });
       // Out/2026: equipe criada com a rodada já aberta recebe a verba do
       // motor competitivo e as análises prontas (em segundo plano).
@@ -3007,16 +3009,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(403).json({ error: "Você só pode entrar em equipes da mesma turma em que está matriculado" });
     }
 
-    if ((team.memberIds?.length ?? 0) >= MAX_ALUNOS_POR_EQUIPE) {
-      return res.status(400).json({ error: `Esta equipe já tem ${MAX_ALUNOS_POR_EQUIPE} alunos, o máximo permitido. Escolha outra equipe ou crie uma nova.` });
+    const maximo = maximoDaEquipe(team, studentClass);
+    if ((team.memberIds?.length ?? 0) >= maximo) {
+      return res.status(400).json({ error: `Esta equipe já tem ${maximo} alunos, o máximo permitido. Escolha outra equipe ou crie uma nova.` });
     }
 
     try {
       const updatedTeam = await storage.addMemberToTeam(teamId, req.session.userId);
       // Duas entradas no mesmo instante podiam passar da checagem acima.
-      if (updatedTeam && (updatedTeam.memberIds?.length ?? 0) > MAX_ALUNOS_POR_EQUIPE) {
+      if (updatedTeam && (updatedTeam.memberIds?.length ?? 0) > maximo) {
         await storage.removeMemberFromTeam(teamId, req.session.userId);
-        return res.status(400).json({ error: `Esta equipe já tem ${MAX_ALUNOS_POR_EQUIPE} alunos, o máximo permitido. Escolha outra equipe ou crie uma nova.` });
+        return res.status(400).json({ error: `Esta equipe já tem ${maximo} alunos, o máximo permitido. Escolha outra equipe ou crie uma nova.` });
       }
       res.json(updatedTeam);
     } catch (error) {
@@ -3136,12 +3139,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).json({ error: "Este aluno não está matriculado na mesma turma desta equipe" });
     }
     
-    if ((team.memberIds?.length ?? 0) >= MAX_ALUNOS_POR_EQUIPE) {
-      return res.status(400).json({ error: `Esta equipe já tem ${MAX_ALUNOS_POR_EQUIPE} alunos, o máximo permitido.` });
+    const maximo = maximoDaEquipe(team, classData);
+    if ((team.memberIds?.length ?? 0) >= maximo) {
+      return res.status(400).json({ error: `Esta equipe já tem ${maximo} alunos, o máximo permitido.${turmaComEquipesDeTres(classData) && maximo < 4 ? " Para uma equipe de 4 alunos, autorize antes no cartão Tamanho das equipes." : ""}` });
     }
 
     const updatedTeam = await storage.addMemberToTeam(req.params.teamId, member.id);
     res.json(updatedTeam);
+  });
+
+  // Pendências 18 e 26 (professor, 13/12/2026): só o professor autoriza uma
+  // equipe fora do padrão de 3 alunos (4 alunos ou 1 aluno sozinho).
+  app.post("/api/professor/teams/:teamId/tamanho", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    const user = await storage.getUser(req.session.userId);
+    if (!user || user.role !== "professor") return res.status(403).json({ error: "Acesso negado - apenas professores" });
+    const team = await storage.getTeam(req.params.teamId);
+    const classData = team ? await storage.getClass(team.classId) : undefined;
+    if (!team || !classData || classData.professorId !== user.id) return res.status(404).json({ error: "Equipe não encontrada nas suas turmas" });
+    if (!turmaComEquipesDeTres(classData)) return res.status(400).json({ error: "Nesta turma, as equipes têm de 3 a 5 alunos e não precisam de autorização." });
+    const tamanho = req.body?.tamanho ?? null;
+    if (tamanho !== null && !(TAMANHOS_AUTORIZAVEIS as readonly unknown[]).includes(tamanho)) {
+      return res.status(400).json({ error: "A autorização vale para 4 alunos ou 1 aluno." });
+    }
+    res.json(await storage.updateTeam(team.id, { tamanhoAutorizado: tamanho }));
   });
 
   app.delete("/api/teams/:teamId/members/:userId", async (req, res) => {
@@ -3832,43 +3853,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/professor/verificacao-leitura/:classId", async (req, res) => {
-    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
-    const user = await storage.getUser(req.session.userId);
-    if (!user || user.role !== "professor") return res.status(403).json({ error: "Acesso negado - apenas professores" });
-    const classData = await storage.getClass(req.params.classId);
-    if (!classData || classData.professorId !== user.id) return res.status(403).json({ error: "Acesso negado - não é sua turma" });
-    try {
-      const vl = await import("./services/verificacaoLeitura");
-      const round = await storage.getCurrentRound(classData.id);
-      const out = [];
-      for (const t of await storage.getTeamsByClass(classData.id)) {
-        const relRound = await vl.relatorioDaVerificacao(storage, classData, t, round);
-        if (!relRound) continue;
-        const tents = await vl.tentativasDaEquipe(t.id, relRound.id);
-        const alunos = [];
-        for (const id of t.memberIds ?? []) {
-          const u = await storage.getUser(id);
-          const minhas = tents.filter((x) => x.userId === id);
-          alunos.push({
-            nome: u?.name || u?.email || "Membro",
-            baixou: await vl.baixouRelatorio(relRound.id, id),
-            tentativas: minhas.length,
-            aprovado: minhas.some((x) => x.aprovado),
-            ultima: minhas.length ? { acertos: minhas[minhas.length - 1].acertos, total: minhas[minhas.length - 1].total } : null,
-          });
-        }
-        out.push({ equipe: t.companyName || t.name, rodadaRelatorio: relRound.roundNumber, alunos });
-      }
-      res.json(out);
-    } catch (error) {
-      console.error("Erro ao listar a verificação de leitura da turma:", error);
-      res.status(500).json({ error: "Erro ao listar a verificação de leitura" });
-    }
-  });
-
-  // Dez/2026 (pedido do professor em 09/12): termo de ciência individual,
-  // gerado quando o aluno acerta as perguntas sobre o relatório gerencial.
   const professorDaTurma = async (req: any, res: any) => {
     if (!req.session.userId) { res.status(401).json({ error: "Não autenticado" }); return null; }
     const user = await storage.getUser(req.session.userId);
@@ -3878,58 +3862,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return { user, classData };
   };
 
-  app.get("/api/professor/termos-ciencia/:classId", async (req, res) => {
+  // Dez/2026 (pedido do professor em 13/12): o que cada aluno fez em cada
+  // rodada, com X, data e horário; PDF por rodada quando o professor pedir.
+  app.get("/api/professor/registro-atividades/:classId", async (req, res) => {
     const ok = await professorDaTurma(req, res);
     if (!ok) return;
     try {
-      const vl = await import("./services/verificacaoLeitura");
-      const equipes = await storage.getTeamsByClass(ok.classData.id);
-      const rodadas = new Map((await storage.getRoundsByClass(ok.classData.id)).map((r) => [r.id, r.roundNumber]));
-      const out = [];
-      for (const a of await vl.aprovacoesDasEquipes(equipes.map((e) => e.id))) {
-        const eq = equipes.find((e) => e.id === a.teamId);
-        const u = await storage.getUser(a.userId);
-        out.push({ equipe: eq ? eq.companyName || eq.name : "Equipe", aluno: u?.name || u?.email || "Aluno", rodadaRelatorio: rodadas.get(a.relatorioRoundId) ?? null, aprovadoEm: a.createdAt, relatorioRoundId: a.relatorioRoundId, userId: a.userId });
-      }
-      res.json(out);
+      const { registroDaTurma } = await import("./services/registroAtividades");
+      res.json(await registroDaTurma(storage, ok.classData));
     } catch (error) {
-      console.error("Erro ao listar os termos de ciência:", error);
-      res.status(500).json({ error: "Erro ao listar os termos de ciência" });
+      console.error("Erro ao montar o registro de atividades:", error);
+      res.status(500).json({ error: "Não foi possível montar o registro de atividades." });
     }
   });
 
-  app.get("/api/professor/termo-ciencia/:classId/:roundId/:userId", async (req, res) => {
+  app.get("/api/professor/registro-atividades/:classId/:rodada/pdf", async (req, res) => {
     const ok = await professorDaTurma(req, res);
     if (!ok) return;
     try {
-      const { classData, user } = ok;
-      const vl = await import("./services/verificacaoLeitura");
-      const relRound = await storage.getRound(req.params.roundId);
-      if (!relRound || relRound.classId !== classData.id) return res.status(404).json({ error: "Rodada não encontrada" });
-      const aluno = await storage.getUser(req.params.userId);
-      const team = aluno ? await storage.getTeamByUser(aluno.id) : undefined;
-      if (!aluno || !team || team.classId !== classData.id) return res.status(404).json({ error: "Aluno não encontrado nesta turma" });
-      const tentativas = await vl.tentativasDoAluno(aluno.id, relRound.id);
-      const aprovada = tentativas.find((x) => x.aprovado);
-      if (!aprovada) return res.status(404).json({ error: "Este aluno ainda não acertou as perguntas deste relatório." });
-      const { montarRelatorioGerencial } = await import("./services/relatorioGerencial");
-      const dados = await montarRelatorioGerencial(storage, classData, team, relRound);
-      const perguntas = vl.perguntasDaTentativa(dados, aluno.id, relRound.id, aprovada.tentativa)
-        .map((p) => ({ texto: p.texto, resposta: p.opcoes[p.correta], secao: p.secao }));
-      const membros: string[] = [];
-      for (const id of team.memberIds ?? []) { const m = await storage.getUser(id); if (m) membros.push(m.name || m.email); }
-      const { gerarTermoCienciaPDF } = await import("./services/termoCienciaPDF");
-      const nome = `Termo_ciencia_R${relRound.roundNumber}_${String(aluno.name || aluno.email).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+      const { registroDaTurma, gerarRegistroPDF } = await import("./services/registroAtividades");
+      const registro = (await registroDaTurma(storage, ok.classData)).find((r) => String(r.rodada) === req.params.rodada);
+      if (!registro) return res.status(404).json({ error: "Rodada não encontrada" });
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${nome}"`);
-      gerarTermoCienciaPDF({
-        aluno: aluno.name || aluno.email, emailAluno: aluno.email, equipe: team.companyName || team.name, membros,
-        turma: classData.name, professor: user.name || user.email, rodadaRelatorio: relRound.roundNumber,
-        baixouEm: await vl.primeiroDownload(relRound.id, aluno.id), aprovadoEm: aprovada.createdAt, tentativas: aprovada.tentativa, perguntas,
-      }).pipe(res);
+      res.setHeader("Content-Disposition", `attachment; filename="Registro_de_atividades_R${registro.rodada}.pdf"`);
+      gerarRegistroPDF({ turma: ok.classData.name, professor: ok.user.name || "Professor", registro }).pipe(res);
     } catch (error) {
-      console.error("Erro ao gerar o termo de ciência:", error);
-      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o termo de ciência." });
+      console.error("Erro ao gerar o PDF do registro de atividades:", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível gerar o PDF." });
     }
   });
 
@@ -6386,10 +6345,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!round || round.classId !== team.classId) return res.status(404).json({ error: "Rodada não encontrada" });
     if (round.status !== "completed" || round.isPractice) return res.status(409).json({ error: "O relatório fica disponível depois que a rodada é encerrada." });
     try {
+      const quemBaixa = req.session.userId; // lido antes do envio: no modo "Ver como equipe" a sessão volta ao professor no fim da resposta
       await enviarRelatorioGerencial(res, classData, team, round);
-      // No modo "Ver como equipe" o professor baixa sem registrar em nome do aluno.
-      if (!req.session.verComoEquipe) {
-        await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", "relatorio_baixado");
+      // No modo "Ver como equipe" o professor baixa sem registrar em nome do
+      // aluno; só em turma DEMO, como membro fictício, o registro é gravado.
+      if (!req.session.verComoEquipe || req.session.verComoEquipe.membroId) {
+        await storage.logRoundAccess(round.id, team.classId, quemBaixa, "equipe", "relatorio_baixado");
       }
     } catch (error: any) {
       console.error("Erro ao gerar o relatório gerencial (equipe):", error);
