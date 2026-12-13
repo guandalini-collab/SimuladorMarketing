@@ -30,6 +30,13 @@ export async function ensureRoundsWeeklyColumns(): Promise<void> {
     // Dez/2026 (pendência 14b): marketplaces escolhidos (nulo nas decisões antigas).
     await pool.query(`ALTER TABLE marketing_mix ADD COLUMN IF NOT EXISTS marketplaces text[]`);
     console.log(`[BOOT] Coluna "marketplaces" em "marketing_mix" ok.`);
+    // Pendência 1 (13/12/2026): 4 Ps detalhados (nulos nas decisões antigas).
+    await pool.query(`ALTER TABLE marketing_mix
+      ADD COLUMN IF NOT EXISTS garantia text,
+      ADD COLUMN IF NOT EXISTS parcelamento text,
+      ADD COLUMN IF NOT EXISTS prazo_entrega text,
+      ADD COLUMN IF NOT EXISTS desconto_promocional integer`);
+    console.log(`[BOOT] Colunas dos 4 Ps detalhados em "marketing_mix" ok.`);
     // Dez/2026 (item 11.1): pedidos de aporte de verba (tabela nova, vazia).
     const { garantirTabelaAportes } = await import("./services/aporteVerba");
     await garantirTabelaAportes();

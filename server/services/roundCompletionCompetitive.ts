@@ -78,7 +78,7 @@ export function usarMotorCompetitivo(round: Pick<Round, "isPractice">): boolean 
 
 export interface EstadoMercado {
   versao: string;
-  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number; lembrancaZonas?: Partial<Record<ZonaId, number>>; presencaZonas?: Partial<Record<ZonaId, number>> }> }>;
+  equipes: Record<string, { verbaInicial: number; produtos: Record<string, { lembranca: number; fidelidade: number; midias?: string[]; semanasMesmasMidias?: number; desconto?: number; lembrancaZonas?: Partial<Record<ZonaId, number>>; presencaZonas?: Partial<Record<ZonaId, number>> }> }>;
   concorrentes: Record<string, Record<string, EstadoConcorrente>>; // categoria -> concorrente -> estado
   /** H4 (nov/2026): dólar e IPCA da semana-base, para o custo do produto acompanhar a economia real. */
   custos?: { cambioBase: number; rodadaBase: number; cambioAtual?: number; ipca12m?: number; multiplicador?: number };
@@ -280,7 +280,7 @@ function coberturaNosNiveisNovos(cobertura: string): string {
   return cobertura === "regional" || cobertura === "local" ? "estadual" : cobertura === "internacional" ? "nacional" : cobertura;
 }
 
-function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico", converterCobertura = false): DecisaoProduto {
+function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["marketplaces"] = "canal-unico", converterCobertura = false, comQuatroPs = false): DecisaoProduto {
   const midias = investimentoEmMidias(mix);
   const cobertura = mix.distributionCoverage ?? "regional";
   return {
@@ -293,6 +293,7 @@ function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["mark
     cobertura: converterCobertura ? coberturaNosNiveisNovos(cobertura) : cobertura,
     investimentoComunicacao: midias,
     ...(regraMarketplaces === "escolha" ? { marketplaces: marketplacesDaDecisao(mix) } : {}),
+    ...(comQuatroPs ? { quatroPs: { garantia: mix.garantia, parcelamento: mix.parcelamento, prazoEntrega: mix.prazoEntrega, descontoPromocional: mix.descontoPromocional } } : {}),
   };
 }
 
@@ -304,7 +305,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
   const receitaLiquida = receitaBruta - impostos;
   const cpv = o.cpv;
   const lucroBruto = receitaLiquida - cpv;
-  const despesasVendas = o.comunicacao + o.distribuicao + (o.comissaoMarketplace ?? 0);
+  const despesasVendas = o.comunicacao + o.distribuicao + (o.comissaoMarketplace ?? 0) + (o.custoGarantia ?? 0) + (o.custoParcelamento ?? 0);
   const despesasAdmin = o.administrativo;
   const ebitda = lucroBruto - despesasVendas - despesasAdmin;
   const lair = ebitda;
@@ -340,7 +341,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
     razaoLtvCac: cac > 0 ? ltv / cac : 0,
     nps: Math.max(-100, Math.min(100, (o.satisfacao - 50) * 1.6)),
     tempoMedioConversao: Math.max(1, 30 - 0.25 * o.satisfacao),
-    margemContribuicao: receitaLiquida - cpv - o.distribuicao - (o.comissaoMarketplace ?? 0),
+    margemContribuicao: receitaLiquida - cpv - o.distribuicao - (o.comissaoMarketplace ?? 0) - (o.custoGarantia ?? 0) - (o.custoParcelamento ?? 0),
     receitaBruta,
     receitaLiquida,
     impostos,
@@ -648,8 +649,9 @@ export async function calcularMercadoCompetitivo(
       segmentos: usaSegmentos ? segmentosDaCategoria(setor.id, categoriaId) ?? undefined : undefined,
       ...(zonas ? { coeficienteCanais: COEFICIENTE_CANAIS[tipoDoProduto(categoriaId)] } : {}),
     };
-    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix, regras.marketplaces, converterCobertura));
+    const decisoesEquipes = itens.map((i) => decisaoDaEquipe(i.mix, regras.marketplaces, converterCobertura, regras.quatroPs));
     const desgaste = new Map<string, { midias: string[]; semanas: number }>();
+    const descontos = new Map<string, number>(itens.map((i) => [`${i.team.id}:${i.mix.id}`, Number(i.mix.descontoPromocional) || 0]));
     const mediaPreco = decisoesEquipes.reduce((s, d) => s + d.preco, 0) / decisoesEquipes.length;
     const mediaComunicacao = decisoesEquipes.reduce((s, d) => s + d.investimentoComunicacao, 0) / decisoesEquipes.length;
 
@@ -669,6 +671,7 @@ export async function calcularMercadoCompetitivo(
         lembrancaAnterior: prev?.lembranca ?? 0.25,
         fidelidadeAnterior: prev?.fidelidade ?? 50,
         eficaciaComunicacao: eficaciaPorRepeticao(semanas),
+        ...(regras.quatroPs ? { descontoAnterior: prev?.desconto } : {}),
         // E1: público-alvo do produto e mídias usadas por segmento.
         segmentoAlvo: i.segmentacao?.segmentoId && i.segmentacao.aderencia > 0
           ? { id: i.segmentacao.segmentoId, aderencia: i.segmentacao.aderencia }
@@ -724,7 +727,7 @@ export async function calcularMercadoCompetitivo(
         novoEstado.concorrentes[categoriaId][id] = { preco: o.preco, comunicacao: o.comunicacao, lembranca: o.lembranca, fidelidade: o.fidelidade, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
       } else if (o.equipeId) {
         const dg = desgaste.get(o.id);
-        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
+        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(regras.quatroPs && descontos.get(o.id) ? { desconto: descontos.get(o.id) } : {}), ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({

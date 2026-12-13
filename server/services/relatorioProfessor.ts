@@ -8,6 +8,7 @@
  * números; não há texto livre de IA, para não inventar causas. Só leitura:
  * nada é gravado e nenhum resultado muda. O relatório é só para o professor.
  */
+import { custoCondicoes, precoPago } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round } from "@shared/schema";
 import { categoriaDoProduto } from "./marketBulletin";
@@ -53,6 +54,8 @@ export interface ProdutoRelatorio {
   lucroBruto: number;
   comunicacao: number;
   distribuicao: number;
+  /** Pendência 1: garantia extra e juros do parcelamento (zero nas turmas sem essas decisões). */
+  condicoes: number;
   administrativas: number;
   despesasUnidade: number;
   custoTotalUnidade: number;
@@ -132,7 +135,8 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
       const produto = await storage.getProduct(pr.productId);
       const cat: any = categoriaDoProduto(classData.sector, produto ?? null) ?? (setor as any)?.categories?.[0];
       const ref = Number(cat?.averagePrice) || 0;
-      const preco = Number(mix.priceValue) || 0;
+      // Pendência 1: preço praticado = já com o desconto da semana.
+      const preco = precoPago(Number(mix.priceValue) || 0, mix);
       const receitaBruta = Number(pr.receitaBruta ?? pr.revenue) || 0;
       const unidades = preco > 0 ? Math.round(receitaBruta / preco) : 0;
       const receitaLiquida = Number(pr.receitaLiquida) || receitaBruta * (1 - TRIBUTOS);
@@ -140,13 +144,14 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
       const cpv = unidades * custoProducaoUnidade;
       const comunicacao = investimentoEmMidias(mix);
       // margem de contribuição = receita líquida − CPV − distribuição (motor).
-      const distribuicao = Math.max(0, receitaLiquida - cpv - (Number(pr.margemContribuicao) || 0));
+      const condicoes = custoCondicoes(mix, receitaBruta);
+      const distribuicao = Math.max(0, receitaLiquida - cpv - condicoes - (Number(pr.margemContribuicao) || 0));
       const custos = Number(pr.costs) || 0;
-      const administrativas = Math.max(0, custos - receitaBruta * TRIBUTOS - cpv - comunicacao - distribuicao);
+      const administrativas = Math.max(0, custos - receitaBruta * TRIBUTOS - cpv - comunicacao - distribuicao - condicoes);
       const resultado = Number(pr.profit) || 0;
       const receitaLiquidaUnidade = preco * (1 - TRIBUTOS);
       const sobraUnidade = receitaLiquidaUnidade - custoProducaoUnidade;
-      const despesas = comunicacao + distribuicao + administrativas;
+      const despesas = comunicacao + distribuicao + condicoes + administrativas;
       const despesasUnidade = unidades > 0 ? despesas / unidades : 0;
       const custoTotalUnidade = custoProducaoUnidade + despesasUnidade;
       const precoMinimo = custoTotalUnidade / (1 - TRIBUTOS);
@@ -169,7 +174,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
         diferencaReferenciaPct: ref > 0 ? (preco / ref - 1) * 100 : 0,
         unidades, receitaBruta, receitaLiquidaUnidade, custoProducaoUnidade, sobraUnidade,
         sobraPct: receitaLiquidaUnidade > 0 ? (sobraUnidade / receitaLiquidaUnidade) * 100 : 0,
-        lucroBruto, comunicacao, distribuicao, administrativas, despesasUnidade, custoTotalUnidade, precoMinimo, resultado,
+        lucroBruto, comunicacao, distribuicao, condicoes, administrativas, despesasUnidade, custoTotalUnidade, precoMinimo, resultado,
         participacao: Number(pr.marketShare) || 0,
         mediaCategoria,
         lider: liderOferta ? { empresa: liderOferta.empresa, participacao: liderOferta.participacaoValor } : null,
@@ -191,6 +196,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
       { item: "Custo de produção", valor: produtos.reduce((s, p) => s + p.unidades * p.custoProducaoUnidade, 0) },
       { item: "Comunicação (mídias)", valor: produtos.reduce((s, p) => s + p.comunicacao, 0) },
       { item: "Distribuição (canais e cobertura)", valor: produtos.reduce((s, p) => s + p.distribuicao, 0) },
+      ...(produtos.some((p) => p.condicoes > 0) ? [{ item: "Garantia e parcelamento", valor: produtos.reduce((s, p) => s + p.condicoes, 0) }] : []),
       { item: "Despesas administrativas", valor: produtos.reduce((s, p) => s + p.administrativas, 0) },
       { item: "Resultado (lucro ou prejuízo antes do imposto)", valor: resultadoTotal },
     ].map((l) => ({ ...l, parte: (l.valor / receitaBrutaTotal) * 100 })) : [];
@@ -260,7 +266,7 @@ function diagnosticosDoProduto(p: ProdutoRelatorio, alertasAlinhamento: string[]
     });
   }
 
-  const despesas = p.comunicacao + p.distribuicao + p.administrativas;
+  const despesas = p.comunicacao + p.distribuicao + p.condicoes + p.administrativas;
   if (p.resultado < 0 && p.lucroBruto > 0 && p.lucroBruto < despesas) {
     d.push({
       tipo: "alerta",
@@ -268,7 +274,7 @@ function diagnosticosDoProduto(p: ProdutoRelatorio, alertasAlinhamento: string[]
       texto: `A sobra das vendas (lucro bruto) não cobriu as despesas de comunicação, distribuição e administração do produto.`,
       contas: [
         `Lucro bruto = ${num(p.unidades)} unidades × ${brl2(p.sobraUnidade)} ≈ ${brl(p.lucroBruto)}`,
-        `Despesas = comunicação ${brl(p.comunicacao)} + distribuição ${brl(p.distribuicao)} + administrativas ${brl(p.administrativas)} = ${brl(despesas)}`,
+        `Despesas = comunicação ${brl(p.comunicacao)} + distribuição ${brl(p.distribuicao)}${p.condicoes > 0 ? ` + garantia e parcelamento ${brl(p.condicoes)}` : ""} + administrativas ${brl(p.administrativas)} = ${brl(despesas)}`,
         `Resultado = ${brl(p.lucroBruto)} − ${brl(despesas)} = ${brl(p.resultado)}`,
       ],
     });

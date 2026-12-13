@@ -360,6 +360,26 @@ Nessas turmas, a Praça deixa de ser só o Rio Grande do Sul. O mercado é o Bra
 Para não mudar as regras no meio do jogo, uma turma que já tem resultados de rodadas valendo calculados pelo motor anterior continua nele até o fim. O motor competitivo vale para turmas que começam do zero. A rodada de teste sempre usa o motor anterior e não conta para essa regra, porque é apagada em **Iniciar o jogo**.
 :::
 
+#### Garantia, pagamento, entrega e desconto da semana (turmas criadas a partir de 13/12/2026)
+
+Cada P tem uma decisão a mais. A tela mostra ao aluno a opção e o custo dela; o efeito nas vendas não aparece. Quem não mexe nessas opções fica com a padrão, sem custo e sem efeito.
+
+| P | Opções | Efeito na procura | Custo |
+|---|---|---|---|
+| Produto: garantia | 12 (padrão), 24 ou 36 meses | Cada ano a mais pesa como um preço 2,5% menor | 1,5% da receita do produto por ano a mais |
+| Preço: forma de pagamento | Somente à vista (padrão) ou também em 4 vezes sem juros | +10,5% na atratividade | 2,26% da receita do produto |
+| Praça: prazo de entrega | Normal, até 7 dias úteis (padrão), ou expressa, até 3 dias úteis | +1,45% por dia útil a menos, só na parte on-line | Frete on-line 1,65 vez o normal |
+| Promoção: desconto da semana | Sem desconto (padrão), 5%, 10%, 15%, 20% ou 30% | A procura reage 1,39 vez mais do que reagiria à mesma mudança no preço normal | O preço pago cai; na rodada seguinte, 22% do ganho sai das vendas (compra adiantada), até o limite de metade |
+
+- **Garantia:** só nos bens duráveis (smartphone, tablet, notebook, smartwatch e caminha).
+- **Entrega:** só vale com e-commerce próprio ou marketplaces entre os canais. A parte on-line é a proporção de canais on-line escolhidos.
+- **Custo das 4 vezes:** 76% das compras parceladas × 1,19% ao mês (antecipação de faturas de cartão, Banco Central, série 25440, outubro de 2026) × 2,5 meses de prazo médio.
+- **Desconto da semana:** a receita bruta, o ticket médio e os relatórios usam o preço pago. Na rodada seguinte o preço volta ao normal.
+- **Relatórios:** os custos de garantia e de parcelamento aparecem na linha "Garantia e parcelamento"; não saem da verba de marketing.
+- **Concorrentes simulados:** não usam essas quatro opções.
+
+**De onde vêm os números e os limites deles:** garantia, Guajardo, Cohen e Netessine (2012), automóveis nos Estados Unidos; custo da garantia, Warranty Week (2026), eletrônicos de consumo nos Estados Unidos; parcelamento, Maesen e Ang (2025), um varejista, só entre quem adotou; entrega, Fisher, Gallino e Xu (2019), lido apenas o resumo; compra adiantada, Van Heerde, Leeflang e Wittink (1999), bens de consumo rápido; reação ao desconto, Bijmolt, Van Heerde e Pieters (2005), por fonte secundária; frete expresso, guia de preços de 2026, não oficial. Aplicar esses resultados aos setores do Simula+ é uma analogia. O limite de metade na queda após o desconto é parâmetro do Simula+, sem fonte.
+
 ### 10.3 Análises estratégicas prontas a cada rodada
 
 Nas turmas do motor competitivo, SWOT, 5 Forças de Porter, Matriz BCG e PESTEL são **entregues prontas** a cada rodada, na preparação (180 minutos antes da abertura) ou, se a rodada for aberta manualmente, logo após a abertura. Os alunos só as veem a partir da abertura e apenas as leem; o professor pode conferi-las antes pelo **Ver como equipe**; a **Segmentação de Mercado** continua sendo feita pela equipe e é a única análise exigida para o envio da decisão.

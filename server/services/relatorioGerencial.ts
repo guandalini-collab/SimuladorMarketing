@@ -11,6 +11,7 @@
  *
  * Só leitura: nada é gravado e nenhum resultado muda.
  */
+import { descreverQuatroPs } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
 import { montarRelatorioDaRodada, type ProdutoRelatorio } from "./relatorioProfessor";
@@ -75,7 +76,7 @@ export interface DreProduto {
 }
 export interface Dre {
   receitaBruta: number; tributos: number; receitaLiquida: number; cpv: number; lucroBruto: number;
-  comunicacao: number; distribuicao: number; administrativas: number; resultado: number; margem: number;
+  comunicacao: number; distribuicao: number; condicoes: number; administrativas: number; resultado: number; margem: number;
   unidades: number; preco: number; receitaLiquidaUnidade: number; custoUnidade: number;
 }
 
@@ -114,6 +115,8 @@ export interface DecisaoProduto {
   comunicacao: number;
   comunicacaoAnterior: number | null;
   canais: string[];
+  /** Pendência 1: garantia, pagamento, entrega e desconto (vazio nas turmas sem essas decisões). */
+  condicoesVenda: { rotulo: string; valor: string }[];
   canaisAnterior: string[] | null;
   bcg: { quadrante: string | null; crescimento: number | null; relativa: number | null; quadranteAnterior: string | null; relativaAnterior: number | null } | null;
   publico: { topico: string; opcoes: string[] }[];
@@ -175,6 +178,7 @@ function dreDe(p: ProdutoRelatorio): Dre {
     lucroBruto,
     comunicacao: p.comunicacao,
     distribuicao: p.distribuicao,
+    condicoes: p.condicoes,
     administrativas: p.administrativas,
     resultado: p.resultado,
     margem: p.receitaBruta > 0 ? (p.resultado / p.receitaBruta) * 100 : 0,
@@ -186,10 +190,10 @@ function dreDe(p: ProdutoRelatorio): Dre {
 }
 
 function somaDre(lista: Dre[]): Dre {
-  const z: Dre = { receitaBruta: 0, tributos: 0, receitaLiquida: 0, cpv: 0, lucroBruto: 0, comunicacao: 0, distribuicao: 0, administrativas: 0, resultado: 0, margem: 0, unidades: 0, preco: 0, receitaLiquidaUnidade: 0, custoUnidade: 0 };
+  const z: Dre = { receitaBruta: 0, tributos: 0, receitaLiquida: 0, cpv: 0, lucroBruto: 0, comunicacao: 0, distribuicao: 0, condicoes: 0, administrativas: 0, resultado: 0, margem: 0, unidades: 0, preco: 0, receitaLiquidaUnidade: 0, custoUnidade: 0 };
   for (const d of lista) {
     z.receitaBruta += d.receitaBruta; z.tributos += d.tributos; z.receitaLiquida += d.receitaLiquida; z.cpv += d.cpv;
-    z.lucroBruto += d.lucroBruto; z.comunicacao += d.comunicacao; z.distribuicao += d.distribuicao;
+    z.lucroBruto += d.lucroBruto; z.comunicacao += d.comunicacao; z.distribuicao += d.distribuicao; z.condicoes += d.condicoes;
     z.administrativas += d.administrativas; z.resultado += d.resultado; z.unidades += d.unidades;
   }
   z.margem = z.receitaBruta > 0 ? (z.resultado / z.receitaBruta) * 100 : 0;
@@ -549,6 +553,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     decisoes.push({
       produto: p.nome,
       forcas: FORCAS.map((f) => ({ nome: f.nome, mede: f.mede, atual: porterDaEquipe?.[f.campo] ?? null, anterior: (porterAnt as any)?.[f.campo] ?? null })),
+      condicoesVenda: descreverQuatroPs(mix),
       preco: p.preco,
       precoAnterior: pa?.preco ?? null,
       precoReferencia: p.precoReferencia,
@@ -657,7 +662,7 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
       { indicador: "Receita bruta", conta: `Preço × unidades = ${reais2(fp.preco)} × ${n0(fp.unidades)} = ${reais(fp.receitaBruta)} (${nome})`, fonte: "Manual, A.7" },
       { indicador: "Tributos sobre vendas", conta: `12% × receita bruta = 0,12 × ${reais(fp.receitaBruta)} = ${reais(fp.tributos)}`, fonte: "Manual, A.7" },
       { indicador: "Lucro bruto", conta: `(Receita líquida por unidade − custo por unidade) × unidades = (${reais2(fp.receitaLiquidaUnidade)} − ${reais2(fp.custoUnidade)}) × ${n0(fp.unidades)} = ${reais(fp.lucroBruto)}`, fonte: "Manual, A.7" },
-      { indicador: "Lucro antes do IR", conta: `Lucro bruto − comunicação − distribuição − administrativas = ${n0(fp.lucroBruto)} − ${n0(fp.comunicacao)} − ${n0(fp.distribuicao)} − ${n0(fp.administrativas)} = ${reais(fp.resultado)}`, fonte: "Manual, A.7" },
+      { indicador: "Lucro antes do IR", conta: `Lucro bruto − comunicação − distribuição${fp.condicoes > 0 ? " − garantia e parcelamento" : ""} − administrativas = ${n0(fp.lucroBruto)} − ${n0(fp.comunicacao)} − ${n0(fp.distribuicao)}${fp.condicoes > 0 ? ` − ${n0(fp.condicoes)}` : ""} − ${n0(fp.administrativas)} = ${reais(fp.resultado)}`, fonte: "Manual, A.7" },
       { indicador: "Margem", conta: `Lucro ÷ receita bruta × 100 = ${n0(fp.resultado)} ÷ ${n0(fp.receitaBruta)} × 100 = ${dec(fp.margem)}%`, fonte: "Manual, A.7" },
     );
     const custos = (receitaDe(atual) || 0) - (Number(atual.profit) || 0);

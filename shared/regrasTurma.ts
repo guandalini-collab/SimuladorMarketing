@@ -67,3 +67,12 @@ export function turmaComFuncoesNaEquipe(classData: { createdAt?: Date | string |
 export function turmaComNotaEmEtapas(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
   return turmaComFuncoesNaEquipe(classData);
 }
+
+/**
+ * Pendência 1 (aprovada em 13/12/2026): garantia, parcelamento, prazo de
+ * entrega e desconto da semana (shared/quatroPs.ts). Mesmo corte das demais
+ * regras de 13/12 (nenhuma turma real criada desde então) e turmas DEMO.
+ */
+export function turmaComQuatroPsDetalhados(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}

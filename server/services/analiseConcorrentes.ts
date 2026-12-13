@@ -19,6 +19,7 @@
  * fatores internos, avaliados em comparação com os concorrentes;
  * oportunidades e ameaças são fatores do ambiente externo.
  */
+import { precoPago } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
 import { pool } from "../pg-storage";
@@ -222,7 +223,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       const mix: any = mixesBase.find((m: any) => m.productId === produto.id);
       if (mix && cat.averagePrice && setor?.margemBruta != null) {
         const custo = custoUnitarioEstimado(cat.averagePrice, setor.margemBruta, mix.productQuality, mix.productFeatures) * multiplicador;
-        const recebe = (Number(mix.priceValue) || minha.preco) * 0.88;
+        const recebe = (precoPago(Number(mix.priceValue) || 0, mix) || minha.preco) * 0.88;
         if (recebe < custo) {
           fraquezas.push({ texto: `Preço abaixo do custo de produção: a empresa recebeu ${brl(recebe)} por unidade (preço menos 12% de tributos) e o custo de produção foi de ${brl(custo)}.`, criterio: "Receita líquida por unidade comparada com o custo de produção por unidade (Manual do Aluno, A.7 e C.5)." });
         }

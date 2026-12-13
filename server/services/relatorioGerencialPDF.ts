@@ -527,6 +527,9 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
     { nome: "(=) Lucro bruto", d: (x) => x.lucroBruto },
     { nome: "(-) Comunicação (mídias)", d: (x) => x.comunicacao },
     { nome: "(-) Distribuição (canais e cobertura)", d: (x) => x.distribuicao },
+    ...((r.dreEmpresa?.condicoes ?? 0) > 0 || r.dre.some((d) => (d.anterior?.condicoes ?? 0) > 0)
+      ? [{ nome: "(-) Garantia e parcelamento", d: (x: Dre) => x.condicoes }]
+      : []),
     { nome: "(-) Despesas administrativas", d: (x) => x.administrativas },
     { nome: "(=) Lucro antes do IR", d: (x) => x.resultado },
   ];
@@ -701,7 +704,7 @@ export function gerarRelatorioGerencialPDF(r: RelatorioGerencial): InstanceType<
           ? "A equipe escolheu como público: " + d.publico.map((x) => `${x.topico.replace(/ \(.*\)$/, "").toLowerCase()}: ${x.opcoes.join(" e ")}`).join("; ") + "."
           : "A equipe não marcou, para este produto, as opções de público usadas nas regras (classe, benefício, valores, estilo de vida, interesses e fidelidade).",
       );
-      rotulado("O que a empresa decidiu:", `${precoTxt} Canais de venda: ${d.canais.join(", ") || "nenhum"}${ant != null && d.canaisAnterior ? (d.canaisAnterior.join() === d.canais.join() ? `, os mesmos da Rodada ${ant}.` : `; na Rodada ${ant}: ${d.canaisAnterior.join(", ") || "nenhum"}.`) : "."}`);
+      rotulado("O que a empresa decidiu:", `${precoTxt} Canais de venda: ${d.canais.join(", ") || "nenhum"}${ant != null && d.canaisAnterior ? (d.canaisAnterior.join() === d.canais.join() ? `, os mesmos da Rodada ${ant}.` : `; na Rodada ${ant}: ${d.canaisAnterior.join(", ") || "nenhum"}.`) : "."}${d.condicoesVenda.length ? ` ${d.condicoesVenda.map((c) => `${c.rotulo}: ${c.valor.toLowerCase()}`).join("; ")}.` : ""}`);
       rotulado(
         "Combina?",
         d.publico.length || d.alertasPorFerramenta["Segmentação"]?.length

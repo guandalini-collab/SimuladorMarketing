@@ -1,3 +1,4 @@
+import { type DecisaoQuatroPs, anosExtrasDeGarantia, CUSTO_GARANTIA_POR_ANO, CUSTO_PARCELAMENTO, descontoDe, entregaExpressa, fatorPosPromocao, fatorQuatroPs, FRETE_EXPRESSO, parteOnline, precoPago, precoParaDemanda } from "@shared/quatroPs";
 import type { SegmentoConsumidor } from "@shared/segmentacao";
 import { alcanceMarketplaces, tarifasMarketplaces } from "@shared/marketplaces";
 import {
@@ -116,6 +117,8 @@ export interface DecisaoProduto {
    * alcança todo o público de marketplaces e não há comissão por venda.
    */
   marketplaces?: string[];
+  /** Pendência 1 (turmas novas): garantia, parcelamento, entrega e desconto da semana (shared/quatroPs.ts). */
+  quatroPs?: DecisaoQuatroPs;
 }
 
 /** Peso do canal no segmento; com marketplaces escolhidos, o canal alcança só a audiência deles. */
@@ -148,6 +151,8 @@ export interface Oferta {
    * núcleo usa este valor em vez de recalcular pela comunicação.
    */
   lembrancaFixa?: number;
+  /** Pendência 1: desconto temporário da semana anterior, em % (compra adiantada). */
+  descontoAnterior?: number;
   /** Mercado por zonas: lembrança de cada zona na semana anterior. */
   lembrancaZonas?: Partial<Record<ZonaId, number>>;
   /** Mercado por zonas: investimento em mídias por abrangência (R$). Ausente = tudo digital. */
@@ -259,6 +264,10 @@ export function multiplicadorDeCusto(params: { setorId: string; cambioBase: numb
 }
 
 export interface ResultadoOferta {
+  /** Pendência 1 (shared/quatroPs.ts): só nas turmas novas. */
+  custoGarantia?: number;
+  custoParcelamento?: number;
+  descontoConcedido?: number;
   id: string;
   tipo: "equipe" | "concorrente";
   empresa: string;
@@ -363,6 +372,17 @@ function alcanceDistribuicao(d: DecisaoProduto, ctx?: Pick<ContextoCategoria, "c
   return cobertura * canais;
 }
 
+/** Pendência 1: custos que saem das vendas (garantia extra e juros do parcelamento) e o desconto concedido. */
+function custosQuatroPs(o: Oferta, unidades: number, receita: number): Pick<ResultadoOferta, "custoGarantia" | "custoParcelamento" | "descontoConcedido"> {
+  const q = o.decisao.quatroPs;
+  if (!q) return {};
+  return {
+    custoGarantia: receita * CUSTO_GARANTIA_POR_ANO * anosExtrasDeGarantia(q),
+    custoParcelamento: q.parcelamento === "4x" ? receita * CUSTO_PARCELAMENTO : 0,
+    descontoConcedido: unidades * o.decisao.preco * descontoDe(q),
+  };
+}
+
 // ---------------------------------------------------------------- núcleo
 
 /**
@@ -384,12 +404,13 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
   // 2) Atratividade (modelo de atratividade multiplicativo)
   const atratividades = ofertas.map((o, i) => {
     const vp = valorPercebido(o.decisao);
-    const precoEfetivo = o.decisao.preco / vp;
+    const q = o.decisao.quatroPs ?? {};
+    const precoEfetivo = precoParaDemanda(o.decisao.preco, q) / vp;
     const termoValor = Math.pow(Math.max(0.05, precoEfetivo / ref), -elasticidade);
     const termoMarca = Math.pow(lembrancas[i], 0.6);
     const termoDistribuicao = alcanceDistribuicao(o.decisao, ctx);
     const termoFidelidade = 0.85 + 0.3 * (o.fidelidadeAnterior / 100);
-    const fator = fatoresAtratividade?.[i] ?? 1;
+    const fator = (fatoresAtratividade?.[i] ?? 1) * fatorQuatroPs(q, o.decisao.canais, elasticidade) * fatorPosPromocao(o.descontoAnterior, elasticidade);
     return termoValor * termoMarca * termoDistribuicao * termoFidelidade * coerenciaPrecoProduto(o.decisao, ref) * fator;
   });
   // Out/2026 (Grupo B): proteção contra valor inválido (NaN/Infinity), que
@@ -411,7 +432,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
     for (const { segmento, peso } of ctx.segmentos) {
       const pesoSeg = peso / pesoTotal;
       const noSegmento = atratividades.map((a, i) => {
-        const v = (Number.isFinite(a) ? a : 0) * fatorDoSegmento(ofertas[i], segmento, (ofertas[i].decisao.preco / valorPercebido(ofertas[i].decisao)) / ref, elasticidade);
+        const v = (Number.isFinite(a) ? a : 0) * fatorDoSegmento(ofertas[i], segmento, (precoParaDemanda(ofertas[i].decisao.preco, ofertas[i].decisao.quatroPs ?? {}) / valorPercebido(ofertas[i].decisao)) / ref, elasticidade);
         return Number.isFinite(v) ? v : 0;
       });
       const soma = noSegmento.reduce((a, b) => a + b, 0);
@@ -432,7 +453,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
   }
 
   // 3) Demanda total da categoria: base real × sazonalidade/eventos × nível de preço
-  const precoMedio = ofertas.reduce((s, o, i) => s + fatias[i] * o.decisao.preco, 0) || ref;
+  const precoMedio = ofertas.reduce((s, o, i) => s + fatias[i] * precoPago(o.decisao.preco, o.decisao.quatroPs ?? {}), 0) || ref;
   const elasticidadeCategoria = 0.4 * elasticidade;
   const demandaBase = ctx.valorSemanal / ref;
   // Out/2026 (Grupo B): a razão entre o preço médio e o de referência fica
@@ -448,7 +469,8 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
 
   const resultados: ResultadoOferta[] = ofertas.map((o, i) => {
     const unidades = Math.max(0, Math.round(demanda * fatias[i]));
-    const receitaBruta = unidades * o.decisao.preco;
+    // Pendência 1: receita já com o desconto da semana.
+    const receitaBruta = unidades * precoPago(o.decisao.preco, o.decisao.quatroPs ?? {});
     const vp = valorPercebido(o.decisao);
     const valorRelativo = vp / (o.decisao.preco / ref); // >1: mais valor que o preço sugere
     const satisfacao = limitar(50 + 30 * Math.log(valorRelativo) / Math.log(1.6) + 10 * (alcanceDistribuicao(o.decisao, ctx) - 0.5), 5, 98);
@@ -461,7 +483,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
       equipeId: o.equipeId,
       produtoId: o.produtoId,
       categoriaId: ctx.categoriaId,
-      preco: o.decisao.preco,
+      preco: precoPago(o.decisao.preco, o.decisao.quatroPs ?? {}),
       unidades,
       receitaBruta,
       participacaoValor: 0,
@@ -481,6 +503,7 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
         const t = tarifasMarketplaces(o.decisao.marketplaces);
         return fracaoMarketplace[i] * (receitaBruta * t.comissao + unidades * t.tarifaFixa);
       })(),
+      ...custosQuatroPs(o, unidades, receitaBruta),
       // Estrutura semifixa: metade proporcional ao porte de referência, metade
       // ao porte real da empresa (uma empresa que vende menos tem estrutura menor).
       administrativo: (0.5 * receitaRef + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),
@@ -590,6 +613,8 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
     let unidades = 0, receitaBruta = 0, tributos = 0, comissao = 0, frete = 0, pesoL = 0, somaL = 0, pesoA = 0, somaA = 0;
     let base: ResultadoOferta | undefined;
     const vendasPorZona: Partial<Record<ZonaId, { unidades: number; receita: number }>> = {};
+    const qps = o.decisao.quatroPs ?? {};
+    const multFrete = entregaExpressa(qps, o.decisao.canais) ? 1 + parteOnline(o.decisao.canais) * (FRETE_EXPRESSO - 1) : 1;
     for (const pz of porZona) {
       const k = pz.idx.indexOf(i);
       if (k < 0) continue;
@@ -599,7 +624,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
       receitaBruta += ro.receitaBruta;
       tributos += ro.tributos;
       comissao += ro.comissaoMarketplace;
-      frete += ro.receitaBruta * (percentualFrete(ctx.setorId, pz.zona) / 100);
+      frete += ro.receitaBruta * (percentualFrete(ctx.setorId, pz.zona) / 100) * multFrete;
       vendasPorZona[pz.zona] = { unidades: ro.unidades, receita: ro.receitaBruta };
       const w = valorZona(pz.zona);
       pesoL += w; somaL += w * ro.lembranca;
@@ -614,7 +639,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
       equipeId: o.equipeId,
       produtoId: o.produtoId,
       categoriaId: ctx.categoriaId,
-      preco: o.decisao.preco,
+      preco: precoPago(o.decisao.preco, o.decisao.quatroPs ?? {}),
       unidades,
       receitaBruta,
       participacaoValor: 0,
@@ -631,6 +656,7 @@ export function calcularCategoriaPorZonas(ctx: ContextoCategoria, ofertas: Ofert
       // Estrutura por região atendida: canais e parte fixa da administração.
       distribuicao: custoDistribuicao(o.decisao, receitaRef, true) * regioesAtendidas(o.decisao.cobertura) + frete,
       comissaoMarketplace: comissao,
+      ...custosQuatroPs(o, unidades, receitaBruta),
       administrativo: (0.5 * receitaRef * regioesAtendidas(o.decisao.cobertura) + 0.5 * receitaBruta) * (1 - ALIQUOTA_TRIBUTOS_VENDA) * (ctx.despesaAdminPct / 100),
       frete,
       fatorEscala: escala,

@@ -1,6 +1,7 @@
 // Nov/2026 (correções da Rodada 3): consulta das rodadas encerradas. A equipe
 // vê, só para leitura, as decisões que tomou em cada produto e o que elas
 // geraram. A rodada de teste não aparece. Nada aqui é editável nem traz dicas.
+import { descreverQuatroPs, precoPago } from "@shared/quatroPs";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,9 +110,10 @@ export default function RodadasAnteriores() {
                       <Linha rotulo="Características" valor={RECURSOS[mix?.productFeatures] ?? mix?.productFeatures ?? "—"} />
                       <Linha rotulo="Posicionamento" valor={POSICIONAMENTO[mix?.brandPositioning] ?? mix?.brandPositioning ?? "—"} />
                       <Linha rotulo="Estratégia de preço" valor={ESTRATEGIA_PRECO[mix?.priceStrategy] ?? mix?.priceStrategy ?? "—"} />
-                      <Linha rotulo="Preço praticado" valor={Number(mix?.priceValue) > 0 ? formatarNumeroBR(Number(mix.priceValue), "moeda") : "—"} testId={`preco-anterior-${p.id}`} />
+                      <Linha rotulo="Preço praticado" valor={Number(mix?.priceValue) > 0 ? formatarNumeroBR(precoPago(Number(mix.priceValue), mix), "moeda") : "—"} testId={`preco-anterior-${p.id}`} />
                       <Linha rotulo="Canais" valor={(mix?.distributionChannels ?? []).map((c: string) => CANAIS[c] ?? c).join(", ") || "—"} />
                       <Linha rotulo="Cobertura" valor={COBERTURA[mix?.distributionCoverage] ?? mix?.distributionCoverage ?? "—"} />
+                      {descreverQuatroPs(mix).map((c) => <Linha key={c.rotulo} rotulo={c.rotulo} valor={c.valor} />)}
                       <Linha
                         rotulo="Mídias"
                         valor={midiasEscolhidas.length === 0 ? "—" : (

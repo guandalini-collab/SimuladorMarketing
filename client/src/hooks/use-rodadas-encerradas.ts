@@ -2,6 +2,7 @@
 // usados para mostrar o preço praticado e o custo de produção da rodada
 // anterior (tela de Decisões) e o histórico de decisões (Rodadas anteriores).
 // Só leitura: usa rotas que já existiam e não grava nada.
+import { precoPago } from "@shared/quatroPs";
 import { useQuery } from "@tanstack/react-query";
 import { custoUnitarioEstimado } from "@shared/fichaProduto";
 
@@ -47,9 +48,9 @@ export function useDadosDaRodada(teamId: string | undefined, roundId: string | u
   return { mixPorProduto, resultadoPorProduto, consolidado, multiplicadorCusto };
 }
 
-/** Unidades vendidas: no motor, receita bruta = unidades × preço. */
+/** Unidades vendidas: no motor, receita bruta = unidades × preço pago (já com o desconto da semana). */
 export function unidadesVendidas(resultado: any, mix: any): number | null {
-  const preco = Number(mix?.priceValue) || 0;
+  const preco = precoPago(Number(mix?.priceValue) || 0, mix ?? {});
   const receita = Number(resultado?.receitaBruta ?? resultado?.revenue) || 0;
   if (preco <= 0 || !resultado) return null;
   return Math.round(receita / preco);

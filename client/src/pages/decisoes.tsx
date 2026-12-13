@@ -23,7 +23,9 @@ import {
 import { formatarNumeroBR } from "@/lib/formatters";
 import { MARKETPLACES } from "@shared/marketplaces";
 import { AporteVerbaCard } from "@/components/aporte-verba-card";
-import { turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { turmaComQuatroPsDetalhados, turmaComRegrasDez2026 } from "@shared/regrasTurma";
+import { aceitaGarantiaEstendida, parteOnline, precoPago } from "@shared/quatroPs";
+import { DescontoSemanaCard, GarantiaCard, ParcelamentoCard, PrazoEntregaCard } from "@/components/quatro-ps-cards";
 import { fichaDaCategoria, custoUnitarioEstimado } from "@shared/fichaProduto";
 import { useRodadasEncerradas, useDadosDaRodada, custoUnitarioDaRodada, unidadesVendidas } from "@/hooks/use-rodadas-encerradas";
 import { ChoiceCards, ScaleSelector, ToggleTiles, PriceSlider, MediaTile, BudgetMeter, mediaQuantityStep, type ChoiceOption } from "@/components/decision-choices";
@@ -115,6 +117,10 @@ interface ProductDecisions {
   promotionMix: string[];
   promotionIntensity: string;
   promotionBudgets: Record<string, number>;
+  garantia: string;
+  parcelamento: string;
+  prazoEntrega: string;
+  descontoPromocional: number;
   submittedAt?: string | null;
 }
 
@@ -130,6 +136,10 @@ const createDefaultDecisions = (): ProductDecisions => ({
   promotionMix: [],
   promotionIntensity: "medio",
   promotionBudgets: {},
+  garantia: "12",
+  parcelamento: "avista",
+  prazoEntrega: "padrao",
+  descontoPromocional: 0,
   submittedAt: null,
 });
 
@@ -388,6 +398,10 @@ export default function Decisoes() {
               promotionMix: normalizedPromotionMix,
               promotionIntensity: mix.promotionIntensity || "medio",
               promotionBudgets: normalizedBudgets,
+              garantia: mix.garantia || "12",
+              parcelamento: mix.parcelamento || "avista",
+              prazoEntrega: mix.prazoEntrega || "padrao",
+              descontoPromocional: mix.descontoPromocional ?? 0,
               submittedAt: mix.submittedAt,
             };
           }
@@ -560,8 +574,15 @@ export default function Decisoes() {
       promotionMix,
       promotionIntensity,
       promotionBudgets,
+      garantia: currentProductDecisions.garantia,
+      parcelamento: currentProductDecisions.parcelamento,
+      prazoEntrega: currentProductDecisions.prazoEntrega,
+      descontoPromocional: currentProductDecisions.descontoPromocional,
     });
   };
+
+  // Pendência 1 (turmas novas): garantia, parcelamento, entrega e desconto.
+  const comQuatroPs = turmaComQuatroPsDetalhados(currentClass);
 
   // Dez/2026 (turmas novas): escolha das plataformas no canal Marketplaces.
   const escolheMarketplaces = turmaComRegrasDez2026(currentClass ?? {});
@@ -1171,6 +1192,9 @@ export default function Decisoes() {
                 />
               </CardContent>
             </Card>
+            {comQuatroPs && aceitaGarantiaEstendida(productCategory?.id) && (
+              <GarantiaCard value={currentProductDecisions.garantia} onChange={(v) => updateCurrentDecisions({ garantia: v })} disabled={!canEdit} />
+            )}
           </div>
         </TabsContent>
 
@@ -1253,13 +1277,16 @@ export default function Decisoes() {
                   <p className="text-sm text-muted-foreground" data-testid="text-preco-anterior">
                     Preço praticado na Rodada {rodadaAnterior.roundNumber}:{" "}
                     {Number(mixAnterior?.priceValue) > 0
-                      ? <strong className="text-foreground">{formatarNumeroBR(Number(mixAnterior.priceValue), 'moeda')}</strong>
+                      ? <strong className="text-foreground">{formatarNumeroBR(precoPago(Number(mixAnterior.priceValue), mixAnterior), 'moeda')}</strong>
                       : "a equipe não teve este produto nessa rodada"}
                     {Number(mixAnterior?.priceValue) > 0 && unidadesAnteriores != null ? ` · ${unidadesAnteriores.toLocaleString('pt-BR')} unidades vendidas` : ""}.
                   </p>
                 )}
               </CardContent>
             </Card>
+            {comQuatroPs && (
+              <ParcelamentoCard value={currentProductDecisions.parcelamento} onChange={(v) => updateCurrentDecisions({ parcelamento: v })} disabled={!canEdit} />
+            )}
           </div>
         </TabsContent>
 
@@ -1362,6 +1389,9 @@ export default function Decisoes() {
                 </div>
               </CardContent>
             </Card>
+            {comQuatroPs && (
+              <PrazoEntregaCard value={currentProductDecisions.prazoEntrega} onChange={(v) => updateCurrentDecisions({ prazoEntrega: v })} disabled={!canEdit} temCanalOnline={parteOnline(distributionChannels) > 0} />
+            )}
           </div>
         </TabsContent>
 
@@ -1471,6 +1501,9 @@ export default function Decisoes() {
               </Card>
             </div>
           </div>
+          {comQuatroPs && (
+            <DescontoSemanaCard value={currentProductDecisions.descontoPromocional} onChange={(v) => updateCurrentDecisions({ descontoPromocional: v })} disabled={!canEdit} preco={price} />
+          )}
         </TabsContent>
       </Tabs>
 

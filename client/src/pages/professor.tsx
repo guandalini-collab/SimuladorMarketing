@@ -1,3 +1,4 @@
+import { descreverQuatroPs } from "@shared/quatroPs";
 import { CURSOS } from "@shared/cursos";
 import { useState, useEffect, useMemo } from "react";
 import { equipeNoTamanho, equipesForaDoTamanho, textoDoTamanho, mensagemEquipesForaDoTamanho } from "@shared/tamanhoEquipe";
@@ -1170,6 +1171,7 @@ function TeamDecisionsViewer({
                               <div className="space-y-1 text-sm text-muted-foreground">
                                 <p><span className="font-medium">Canais:</span> {Array.isArray(mix.distributionChannels) ? mix.distributionChannels.join(", ") : mix.distributionChannels || "-"}</p>
                                 <p><span className="font-medium">Cobertura:</span> <span className="capitalize">{mix.distributionCoverage || "-"}</span></p>
+                                {descreverQuatroPs(mix).map((c) => <p key={c.rotulo}><span className="font-medium">{c.rotulo}:</span> {c.valor}</p>)}
                               </div>
                             </div>
                             <div>

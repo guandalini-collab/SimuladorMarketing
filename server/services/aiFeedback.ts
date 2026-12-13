@@ -1,3 +1,4 @@
+import { descreverQuatroPs } from "@shared/quatroPs";
 import OpenAI from "openai";
 import type { MarketingMix, Result, MarketEvent, Class, Team } from "@shared/schema";
 
@@ -179,6 +180,7 @@ function buildFeedbackPrompt(
 **PRAÇA (Distribuição):**
 - Canais: ${marketingMix.distributionChannels.join(', ')}
 - Cobertura: ${marketingMix.distributionCoverage}
+${descreverQuatroPs(marketingMix).map((c) => `- ${c.rotulo}: ${c.valor}`).join('\n')}
 
 **PROMOÇÃO:**
 - Ferramentas Usadas: ${promotionTools.join(', ')}

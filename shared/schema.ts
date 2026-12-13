@@ -160,6 +160,11 @@ export const marketingMix = pgTable("marketing_mix", {
   distributionCoverage: text("distribution_coverage").notNull().default("regional"),
   // Dez/2026 (turmas novas): marketplaces escolhidos no canal "Marketplaces" (shared/marketplaces.ts).
   marketplaces: text("marketplaces").array(),
+  // Pendência 1 (turmas novas): 4 Ps detalhados (shared/quatroPs.ts). Nulo = opção padrão.
+  garantia: text("garantia"),
+  parcelamento: text("parcelamento"),
+  prazoEntrega: text("prazo_entrega"),
+  descontoPromocional: integer("desconto_promocional"),
   promotionMix: text("promotion_mix").array().notNull().default(sql`ARRAY['digital']::text[]`),
   promotionIntensity: text("promotion_intensity").notNull().default("medio"),
   promotionBudgets: jsonb("promotion_budgets"),

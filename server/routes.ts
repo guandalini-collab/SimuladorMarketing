@@ -8668,6 +8668,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         productId,
       });
 
+      // Pendência 1 (turmas novas): garantia, parcelamento, entrega e desconto
+      // da semana. Nas turmas anteriores os campos são ignorados.
+      {
+        const { turmaComQuatroPsDetalhados } = await import("@shared/regrasTurma");
+        const { erroQuatroPs, parteOnline } = await import("@shared/quatroPs");
+        const turma4Ps = await storage.getClass(team.classId);
+        if (!turmaComQuatroPsDetalhados(turma4Ps)) {
+          delete data.garantia; delete data.parcelamento; delete data.prazoEntrega; delete data.descontoPromocional;
+        } else {
+          const erro4Ps = erroQuatroPs(data);
+          if (erro4Ps) return res.status(400).json({ error: "Decisão inválida", details: erro4Ps });
+          // Garantia estendida só em bens duráveis.
+          const { aceitaGarantiaEstendida } = await import("@shared/quatroPs");
+          const { categoriaDoProduto } = await import("./services/marketBulletin");
+          const categoria4Ps = categoriaDoProduto(turma4Ps?.sector ?? null, (await storage.getProduct(productId)) ?? null);
+          if (!aceitaGarantiaEstendida(categoria4Ps?.id)) data.garantia = null;
+          // Sem canal on-line não há entrega expressa a contratar.
+          if (data.distributionChannels && parteOnline(data.distributionChannels) === 0) data.prazoEntrega = "padrao";
+        }
+      }
+
       // Out/2026: só contam os valores das mídias que estão ativas na
       // decisão. Uma mídia desativada na tela podia deixar o valor para trás.
       if (data.promotionBudgets && typeof data.promotionBudgets === "object" && !Array.isArray(data.promotionBudgets) && Array.isArray(data.promotionMix)) {
