@@ -12,6 +12,7 @@
  * em vez de reescrever receita e DRE depois do cálculo (o que quebraria a
  * soma de 100% das fatias e a coerência entre unidades, preço e receita).
  */
+import { calcularClv } from "@shared/clv";
 import type { IStorage } from "../storage";
 import type { Class, MarketEvent, MarketingMix, Round, Team } from "@shared/schema";
 import { pool } from "../pg-storage";
@@ -299,7 +300,7 @@ function decisaoDaEquipe(mix: MarketingMix, regraMarketplaces: RegrasMotor["mark
 
 // ---------------------------------------------------------------- KPIs
 
-function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): ResultCoreMetrics {
+function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria, comClv = false): ResultCoreMetrics {
   const receitaBruta = o.receitaBruta;
   const impostos = o.tributos;
   const receitaLiquida = receitaBruta - impostos;
@@ -318,7 +319,12 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
   const retencao = Math.min(0.9, fid / 100);
   const novosClientes = Math.max(1, o.unidades * (1 - retencao * 0.5));
   const margemUnitaria = o.preco * (1 - 0.12) - o.custoUnitario;
-  const ltv = margemUnitaria / Math.max(0.1, 1 - retencao);
+  const margemContribuicao = receitaLiquida - cpv - o.distribuicao - (o.comissaoMarketplace ?? 0) - (o.custoGarantia ?? 0) - (o.custoParcelamento ?? 0);
+  // Turmas novas: CLV (shared/clv.ts). Sem prazo de recompra ou sem venda fica
+  // null: sai da média entre os produtos e é gravado como 0 ("não calculado").
+  const ltv = comClv
+    ? (calcularClv(categoria.categoriaId, margemContribuicao, o.unidades, fid) as number)
+    : margemUnitaria / Math.max(0.1, 1 - retencao);
   const cac = o.comunicacao / novosClientes;
   const alcance = Math.max(1, categoria.demandaUnidades * o.lembranca);
   const fornecedores = cpv * 0.3;
@@ -341,7 +347,7 @@ function kpisDaOferta(o: ResultadoOferta, categoria: ResultadoCategoria): Result
     razaoLtvCac: cac > 0 ? ltv / cac : 0,
     nps: Math.max(-100, Math.min(100, (o.satisfacao - 50) * 1.6)),
     tempoMedioConversao: Math.max(1, 30 - 0.25 * o.satisfacao),
-    margemContribuicao: receitaLiquida - cpv - o.distribuicao - (o.comissaoMarketplace ?? 0) - (o.custoGarantia ?? 0) - (o.custoParcelamento ?? 0),
+    margemContribuicao,
     receitaBruta,
     receitaLiquida,
     impostos,
@@ -731,7 +737,7 @@ export async function calcularMercadoCompetitivo(
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({
-          kpis: kpisDaOferta(o, resultado), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
+          kpis: kpisDaOferta(o, resultado, regras.clv), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
           ...(o.vendasPorZona ? { zonas: { cobertura: item.mix.distributionCoverage ?? "estadual", frete: o.frete ?? 0, vendasPorZona: o.vendasPorZona, lembrancaZonas: o.lembrancaZonas, presencaZonas: o.presencaZonas } } : {}),
         });
         kpisPorEquipe.set(o.equipeId, lista);

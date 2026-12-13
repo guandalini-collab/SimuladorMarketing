@@ -1,3 +1,4 @@
+import { turmaComClv } from "@shared/regrasTurma";
 import { descreverQuatroPs } from "@shared/quatroPs";
 import OpenAI from "openai";
 import type { MarketingMix, Result, MarketEvent, Class, Team } from "@shared/schema";
@@ -201,9 +202,9 @@ ${Object.entries(promotionBudgets).map(([tool, value]) => `  - ${tool}: R$ ${val
 - Lealdade do Cliente: ${result.customerLoyalty.toFixed(0)}/100
 - NPS: ${result.nps.toFixed(0)} (-100 a +100)
 - CAC (Custo de Aquisição): R$ ${result.cac.toFixed(2)}
-- LTV (Lifetime Value): R$ ${result.ltv.toFixed(2)}
+${turmaComClv(classData) ? `- CLV (valor do cliente ao longo do tempo): ${result.ltv === 0 ? 'não calculado' : `R$ ${result.ltv.toFixed(2)}`}` : `- LTV (Lifetime Value): R$ ${result.ltv.toFixed(2)}`}
 - Taxa de Conversão: ${result.taxaConversao.toFixed(2)}%
-- Razão LTV/CAC: ${result.razaoLtvCac.toFixed(2)}
+${turmaComClv(classData) ? `- Razão CLV/CAC: ${result.ltv === 0 ? 'não calculada' : result.razaoLtvCac.toFixed(2)}` : `- Razão LTV/CAC: ${result.razaoLtvCac.toFixed(2)}`}
 
 **Eventos de Mercado Ativos:**
 ${marketEvents.length > 0 ? marketEvents.map(e => `- [${e.severity.toUpperCase()}] ${e.title}: ${e.impact}`).join('\n') : '- Nenhum evento significativo'}

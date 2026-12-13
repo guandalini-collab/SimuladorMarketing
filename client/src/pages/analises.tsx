@@ -27,6 +27,7 @@ import { KPICard } from "@/components/kpi-card";
 import { AlignmentScoreCard } from "@/components/alignment-score-card";
 import { BcgMatrixChart } from "@/components/bcg-matrix-chart";
 import { useQuery } from "@tanstack/react-query";
+import { turmaComClv } from "@shared/regrasTurma";
 import { MarketFitCard } from "@/components/market-bulletin";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -157,6 +158,15 @@ export default function Analises() {
     queryKey: ["/api/results/team", team?.id],
     enabled: !!team,
   });
+
+  // Turmas novas: CLV (shared/clv.ts) no lugar do LTV. Valor 0 = não calculado
+  // (produto sem prazo de recompra ou sem venda); valor negativo é mostrado.
+  const { data: turmaAtual } = useQuery<any>({
+    queryKey: ["/api/classes", team?.classId],
+    enabled: !!team?.classId,
+  });
+  const comClv = turmaComClv(turmaAtual);
+  const siglaClv = comClv ? "CLV" : "LTV";
 
   const completedRounds = rounds?.filter(r => r.status === "completed") || [];
   const ultimaRodadaEncerrada = completedRounds[completedRounds.length - 1];
@@ -329,8 +339,8 @@ export default function Analises() {
       ['Margem (%)', num(currentResult.margin).toFixed(2)],
       ['Margem de Contribuição (R$)', num(currentResult.margemContribuicao).toFixed(2)],
       ['CAC (R$)', num(currentResult.cac).toFixed(2)],
-      ['LTV (R$)', num(currentResult.ltv).toFixed(2)],
-      ['Razão LTV/CAC', num(currentResult.razaoLtvCac).toFixed(2)],
+      [`${siglaClv} (R$)`, comClv && !currentResult.ltv ? 'não calculado' : num(currentResult.ltv).toFixed(2)],
+      [`Razão ${siglaClv}/CAC`, comClv && !currentResult.ltv ? 'não calculada' : num(currentResult.razaoLtvCac).toFixed(2)],
       ['Taxa de Conversão (%)', num(currentResult.taxaConversao).toFixed(2)],
       ['Ticket Médio (R$)', num(currentResult.ticketMedio).toFixed(2)],
       ['Market Share (%)', num(currentResult.marketShare).toFixed(2)],
@@ -553,17 +563,17 @@ export default function Analises() {
                         </p>
                       </div>
                       <div className="p-4 rounded-lg bg-muted/50" data-testid="kpi-ltv">
-                        <p className="text-sm text-muted-foreground">LTV</p>
+                        <p className="text-sm text-muted-foreground">{siglaClv}</p>
                         <p className="text-xl font-bold">
-                          {(currentResult.ltv ?? 0) > 0 
+                          {comClv && !currentResult.ltv ? "Não calculado" : comClv || (currentResult.ltv ?? 0) > 0 
                             ? `R$ ${num(currentResult.ltv).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` 
                             : <span className="text-muted-foreground">R$ 0,00</span>}
                         </p>
                       </div>
                       <div className="p-4 rounded-lg bg-muted/50" data-testid="kpi-razao-ltv-cac">
-                        <p className="text-sm text-muted-foreground">LTV/CAC</p>
+                        <p className="text-sm text-muted-foreground">{siglaClv}/CAC</p>
                         <p className="text-xl font-bold">
-                          {(currentResult.razaoLtvCac ?? 0) > 0 
+                          {comClv && !currentResult.ltv ? "Não calculada" : comClv || (currentResult.razaoLtvCac ?? 0) > 0 
                             ? num(currentResult.razaoLtvCac).toFixed(2) 
                             : <span className="text-muted-foreground">0,00</span>}
                         </p>
@@ -1103,23 +1113,23 @@ export default function Analises() {
                 color="green"
               />
               <KPICard
-                title="LTV"
+                title={siglaClv}
 
                 fonte="A.11"
-                value={`R$ ${num(currentResult.ltv).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                value={comClv && !currentResult.ltv ? "Não calculado" : `R$ ${num(currentResult.ltv).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 icon={Sparkles}
-                description="Lifetime Value do Cliente"
+                description={comClv ? "Valor do cliente ao longo do tempo" : "Lifetime Value do Cliente"}
                 testId="text-ltv"
                 color="blue"
               />
               <KPICard
-                title="Razão LTV/CAC"
+                title={`Razão ${siglaClv}/CAC`}
 
                 fonte="A.11"
-                value={num(currentResult.razaoLtvCac).toFixed(2)}
+                value={comClv && !currentResult.ltv ? "Não calculada" : num(currentResult.razaoLtvCac).toFixed(2)}
                 icon={TrendingUpDown}
-                description={currentResult.razaoLtvCac >= 3 ? "Excelente!" : currentResult.razaoLtvCac >= 1 ? "Regular" : "Atenção"}
-                trend={{
+                description={comClv ? "CLV ÷ custo de aquisição por cliente" : currentResult.razaoLtvCac >= 3 ? "Excelente!" : currentResult.razaoLtvCac >= 1 ? "Regular" : "Atenção"}
+                trend={comClv ? undefined : {
                   value: currentResult.razaoLtvCac,
                   isPositive: currentResult.razaoLtvCac >= 3,
                 }}

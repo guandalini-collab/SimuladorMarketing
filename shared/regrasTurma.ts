@@ -77,3 +77,11 @@ export function turmaComNotaEmEtapas(classData: { createdAt?: Date | string | nu
 export function turmaComQuatroPsDetalhados(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
   return turmaComFuncoesNaEquipe(classData);
 }
+
+/**
+ * Pendência 6A (aprovada em 13/12/2026): CLV com taxa de desconto e prazo de
+ * recompra (shared/clv.ts). Mesmo corte das demais regras de 13/12 e turmas DEMO.
+ */
+export function turmaComClv(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}

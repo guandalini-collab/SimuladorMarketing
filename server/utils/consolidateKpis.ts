@@ -117,7 +117,12 @@ export function consolidateKpis(productKpisList: ResultCoreMetrics[]): ResultCor
 
   const consolidatedMargin = safeDiv(consolidatedProfit, consolidatedRevenue, 0) * 100;
   const consolidatedRoi = safeDiv(consolidatedProfit, consolidatedCosts, 0) * 100;
-  const consolidatedRazaoLtvCac = safeDiv(consolidatedLtv, consolidatedCac, 0);
+  // Produto sem CLV calculado (null) sai dos dois lados da razão.
+  const comLtv = productKpisList.filter((k) => k.ltv != null);
+  const cacDaRazao = comLtv.length === productKpisList.length || comLtv.length === 0
+    ? consolidatedCac
+    : weightedAverage(comLtv.map((k) => k.cac || 0), comLtv.map((k) => k.revenue || 0), 0);
+  const consolidatedRazaoLtvCac = safeDiv(consolidatedLtv, cacDaRazao, 0);
   // Nov/2026: margem de contribuição é valor em reais; soma-se entre os
   // produtos (antes era média ponderada pela receita, o que distorcia o total).
   const consolidatedMargemContribuicao = sumMonetary('margemContribuicao');
@@ -202,6 +207,7 @@ function recalculateDerivedFields(kpis: ResultCoreMetrics): ResultCoreMetrics {
     ...kpis,
     margin,
     roi,
+    ltv: kpis.ltv ?? 0,
     razaoLtvCac,
     margemContribuicao: kpis.margemContribuicao ?? margin,
     ativoCirculante,

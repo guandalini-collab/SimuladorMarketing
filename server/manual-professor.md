@@ -580,6 +580,34 @@ Em cada linha da tabela "Produto a produto" e no quadro "Para onde foi cada R$ 1
 - **O que não aparece separado na tela do aluno:** despesas administrativas por produto (só o total no DRE; fórmula na A.7); comunicação e distribuição, que o DRE soma em "Despesas com vendas" (separadas nas abas Promoção e Praça). A nota e os alertas do alinhamento estratégico aparecem para o aluno no card "Alinhamento Estratégico" da tela Resultados.
 
 
+#### CLV: valor do cliente ao longo do tempo (turmas criadas a partir de 13/12/2026)
+
+O CLV aparece na tela de Resultados e **não entra na nota**. Ele estima quanto as próximas compras de um cliente valem hoje, sem contar a primeira compra.
+
+**CLV = m × r ÷ (1 + i − r)** (KOTLER; KELLER, 2019, p. 147-148; KUMAR; REINARTZ, 2018, p. 114)
+
+- **m:** margem de contribuição da rodada ÷ unidades vendidas (já descontados impostos, produção, distribuição, comissão de marketplace, garantia e parcelamento).
+- **r:** fidelização do cliente ÷ 100, até o limite de 90%. É o indicador do próprio simulador, não uma taxa de recompra medida no mercado.
+- **i:** 15% ao ano convertidos ao prazo de recompra do produto: 1,15 elevado ao prazo em anos, menos 1. Kotler e Keller (2019, p. 147) indicam de 10% a 20%.
+- **Vários produtos:** média ponderada pela receita. **Razão CLV/CAC:** CLV ÷ custo de aquisição por cliente.
+- **Valor negativo** é possível: a equipe perde dinheiro em cada unidade vendida. **"Não calculado"** aparece quando o produto não vendeu ou não tem prazo de recompra.
+
+**Exemplo:** smartphone com margem de R$ 300 por unidade e fidelização 50. O prazo é de 3,1 anos, e i = 1,15^3,1 − 1 = 54,2%. CLV = 300 × 0,50 ÷ (1 + 0,542 − 0,50) = R$ 143,92.
+
+| Produto | Prazo de recompra | Origem |
+|---|---|---|
+| Smartphone | 3,1 anos | Média calculada sobre o Panorama Mobile Time/Opinion Box (jun. 2025; 2.039 brasileiros) |
+| Tablet | 4 anos | S&P Global/451 Research (mar. 2024), consultado em resumo; não é dado brasileiro |
+| Notebook | 5 anos | Idem |
+| Smartwatch | 2,5 anos | Clutch, 379 usuários de dispositivos vestíveis em geral: 59% trocam a cada 2 a 3 anos |
+| Whey Protein e Vitamina C | 1 mês | Duração da embalagem com uma dose por dia |
+| Ômega 3 e Probiótico | 1 mês | Parâmetro do simulador, sem fonte |
+| Ração seca e Petisco | 1 mês | Sebrae (jun. 2024): 67% compram para o pet a cada 15 a 30 dias; não separa por produto |
+| Brinquedo | 3 meses | GlobalPETS (set. 2026), 7 países com o Brasil; produtos de enriquecimento em geral |
+| Caminha | Não calculado | Sem fonte |
+
+**Limite da fórmula:** ela supõe retenção constante e não trata o cliente que troca de marca e depois volta (FARRIS et al., 2016, p. 174).
+
 ### 11.8 Relatório gerencial da rodada (PDF dos alunos)
 
 Desde 17/11/2026, o relatório gerencial substitui o Feedback Inteligente para os alunos. O simulador monta o PDF de cada empresa só com os números gravados no fechamento da rodada, sem texto de IA e sem dizer o que a equipe deve fazer. O layout segue as normas da ABNT no que se aplica (A4; margens de 3 cm à esquerda e em cima e de 2 cm à direita e embaixo; fonte equivalente à Arial, corpo 12 e espaçamento 1,5 no texto; título de tabela e de gráfico acima e fonte abaixo; logomarca só na primeira folha, que conta mas não mostra número; numeração a partir da segunda folha).
@@ -895,6 +923,8 @@ KAPLAN, Robert S.; NORTON, David P. **The Balanced Scorecard: Translating Strate
 KOTLER, Philip; ARMSTRONG, Gary. **Princípios de Marketing**. 15. ed. São Paulo: Pearson Education do Brasil, 2018.
 
 KOTLER, Philip; KELLER, Kevin Lane. **Administração de Marketing**. 15. ed. São Paulo: Pearson Education do Brasil, 2019.
+
+KUMAR, V.; REINARTZ, Werner. **Customer Relationship Management: Concept, Strategy, and Tools**. 3. ed. Berlin: Springer, 2018.
 
 KRUGMAN, Herbert E. Why three exposures may be enough. **Journal of Advertising Research**, v. 12, n. 6, p. 11-14, 1972.
 
