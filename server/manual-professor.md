@@ -475,6 +475,7 @@ Cada métrica é convertida em uma pontuação de 0 a 100, comparando o resultad
 **Turmas criadas a partir de 13/12/2026**
 
 - **Participação de mercado e NPS:** a melhor equipe recebe 100, e as demais, a fração do valor da melhor (valor ÷ melhor × 100). Valor zero ou negativo vale 0.
+- **Participação e NPS de equipe com prejuízo:** os pontos são multiplicados por (1 − prejuízo da equipe ÷ maior prejuízo da rodada). Quem perdeu pouco perde poucos pontos; a maior perda fica com 0 nesses dois itens. Não há desconto quando só uma equipe tem resultado ou quando todas perderam o mesmo valor.
 - **Lucro, ROI e margem, quando nenhuma equipe tem valor negativo:** a mesma fração do melhor.
 - **Lucro, ROI e margem, quando alguma equipe tem valor negativo:** o zero a zero vale 50 pontos.
 
@@ -484,7 +485,9 @@ Cada métrica é convertida em uma pontuação de 0 a 100, comparando o resultad
 | Zero a zero | 50 |
 | Valor negativo | de 0 a 50: 50 × (1 − valor ÷ pior valor); a maior perda vale 0 |
 
-Exemplo em que todas perdem dinheiro: prejuízos de R$ 200 mil, R$ 1 milhão e R$ 2 milhões valem 45, 25 e 0 pontos no lucro. Quem perde menos fica à frente, e quem teve prejuízo não passa de 50 nesse item. A posição do zero em 50 pontos é um parâmetro do Simula+, não um número tirado da literatura.
+Exemplo em que todas perdem dinheiro: prejuízos de R$ 200 mil, R$ 1 milhão e R$ 2 milhões valem 45, 25 e 0 pontos no lucro. Quem perde menos fica à frente, e quem teve prejuízo não passa de 50 nesse item. Se a equipe que perdeu R$ 1 milhão tiver a maior participação da rodada, os 100 pontos desse item viram 50 (1 − 1 ÷ 2).
+
+Ganhar participação de mercado costuma custar lucro no curto prazo (BUZZELL; GALE; SULTAN, 1975; ARMSTRONG; GREEN, 2007); por isso a participação obtida com prejuízo vale menos. A posição do zero em 50 pontos e o tamanho do desconto são parâmetros do Simula+, não números tirados da literatura.
 
 **Turmas criadas de 09 a 12/12/2026:** iguais às anteriores, exceto quando há valor negativo em lucro, ROI ou margem: a melhor equipe recebe 100, a pior recebe 0 e as demais ficam proporcionalmente entre elas.
 
@@ -835,7 +838,13 @@ AAKER, David A. **Managing Brand Equity**. New York: Free Press, 1991.
 
 ANSOFF, H. Igor. Strategies for Diversification. **Harvard Business Review**, 1957.
 
+ARMSTRONG, J. Scott; GREEN, Kesten C. Competitor-oriented objectives: the myth of market share. **International Journal of Business**, v. 12, n. 1, p. 117-136, 2007.
+
 ASSAF NETO, Alexandre. **Finanças Corporativas e Valor**. 7. ed. São Paulo: Atlas, 2014.
+
+BIJMOLT, Tammo H. A.; VAN HEERDE, Harald J.; PIETERS, Rik G. M. New empirical generalizations on the determinants of price elasticity. **Journal of Marketing Research**, v. 42, n. 2, p. 141-156, 2005.
+
+BUZZELL, Robert D.; GALE, Bradley T.; SULTAN, Ralph G. M. Market share: a key to profitability. **Harvard Business Review**, v. 53, n. 1, p. 97-106, 1975.
 
 BUZZELL, Robert D.; GALE, Bradley T. **The PIMS Principles: Linking Strategy to Performance**. New York: Free Press, 1987.
 
@@ -867,7 +876,11 @@ FARRIS, Paul W.; BENDLE, Neil T.; PFEIFER, Phillip E.; REIBSTEIN, David J. **Mar
 
 FARRIS, Paul W.; BENDLE, Neil T.; PFEIFER, Phillip E.; REIBSTEIN, David J. **Marketing Metrics: The Manager's Guide to Measuring Marketing Performance**. 3. ed. Upper Saddle River: Pearson, 2016.
 
+FISHER, Marshall L.; GALLINO, Santiago; XU, Joseph Jiaqi. The value of rapid delivery in omnichannel retailing. **Journal of Marketing Research**, v. 56, n. 5, p. 732-748, 2019.
+
 GITMAN, Lawrence J. **Princípios de Administração Financeira**. 12. ed. São Paulo: Pearson Prentice Hall, 2010.
+
+GUAJARDO, Jose A.; COHEN, Morris A.; NETESSINE, Serguei. **Service competition and product quality in the U.S. automobile industry**. Fontainebleau: INSEAD, 2012. (Working paper 2012/54/TOM/ACGRE).
 
 HENDERSON, Bruce D. **The Product Portfolio**. Boston: Boston Consulting Group, 1970.
 
@@ -884,6 +897,8 @@ KOTLER, Philip; ARMSTRONG, Gary. **Princípios de Marketing**. 15. ed. São Paul
 KOTLER, Philip; KELLER, Kevin Lane. **Administração de Marketing**. 15. ed. São Paulo: Pearson Education do Brasil, 2019.
 
 KRUGMAN, Herbert E. Why three exposures may be enough. **Journal of Advertising Research**, v. 12, n. 6, p. 11-14, 1972.
+
+MAESEN, Stijn; ANG, Dionysius. Buy now, pay later: impact of installment payments on customer purchases. **Journal of Marketing**, v. 89, n. 3, p. 13-35, 2025.
 
 MINTZBERG, Henry; AHLSTRAND, Bruce; LAMPEL, Joseph. **Safári de Estratégia: Um Roteiro pela Selva do Planejamento Estratégico**. 2. ed. Porto Alegre: Bookman, 2010.
 
@@ -917,6 +932,8 @@ THOMPSON, Arthur A.; STRICKLAND, A. J. **Strategic Management: Concepts and Case
 
 TIROLE, Jean. **The Theory of Industrial Organization**. Cambridge: MIT Press, 1988.
 
+VAN HEERDE, Harald J.; LEEFLANG, Peter S. H.; WITTINK, Dick R. **The estimation of pre- and postpromotion dips with store-level scanner data**. Groningen: University of Groningen, 1999.
+
 VARIAN, Hal R. **Microeconomia: Uma Abordagem Moderna**. 8. ed. Rio de Janeiro: Elsevier, 2012.
 
 VYGOTSKY, Lev S. **Mind in Society: The Development of Higher Psychological Processes**. Cambridge: Harvard University Press, 1978.
@@ -926,5 +943,5 @@ WEDEL, Michel; KAMAKURA, Wagner A. **Market Segmentation: Conceptual and Methodo
 ---
 
 **Versão**: 2.4
-**Última Atualização**: Novembro 2026
+**Última Atualização**: Dezembro 2026
 **Simula+ | Simulador de Marketing no Mercado**

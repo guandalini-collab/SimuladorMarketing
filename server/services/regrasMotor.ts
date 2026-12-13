@@ -42,7 +42,7 @@ export interface RegrasMotor {
   /** Efeito do alinhamento na receita, no lucro e na participação: tabela de faixas (até nov/2026) ou contínuo (shared/alignmentUtils.ts). */
   modificadorAlinhamento: "faixas" | "continuo";
   /** Pontuação relativa da nota (shared/notaRodada.ts). */
-  notaRelativa: "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo" | "zero-a-zero";
+  notaRelativa: "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo" | "zero-a-zero" | "zero-a-zero-proporcional";
   /** Regras de coerência entre segmento e mix no alinhamento (strategicAlignment.ts, Segmentação). */
   coerenciaSegmentoMix: "nov2026" | "dez2026";
   /**
@@ -148,9 +148,17 @@ export const VARIANTES: VarianteRegra[] = [
     id: "nota-zero-a-zero",
     nome: "Nota: quem teve prejuízo fica abaixo de 50",
     descricao:
-      "Lucro, ROI e margem: quando alguma equipe tem valor negativo na rodada, o zero a zero vale 50 pontos; valor positivo recebe de 50 a 100 e valor negativo, de 0 a 50 (a maior perda vale 0). Quando nenhuma equipe tem valor negativo, fração do melhor. Participação e NPS: fração do melhor. Regra em produção para turmas criadas a partir de 13/12/2026.",
+      "Lucro, ROI e margem: quando alguma equipe tem valor negativo na rodada, o zero a zero vale 50 pontos; valor positivo recebe de 50 a 100 e valor negativo, de 0 a 50 (a maior perda vale 0). Quando nenhuma equipe tem valor negativo, fração do melhor. Participação e NPS: fração do melhor.",
     base: "Decisão do professor (13/12/2026). A escala com o zero em 50 pontos é parâmetro do simulador [Sem literatura].",
     regras: { notaRelativa: "zero-a-zero" },
+  },
+  {
+    id: "nota-prejuizo-proporcional",
+    nome: "Nota: participação e NPS descontados na proporção do prejuízo",
+    descricao:
+      "Igual à variante do zero a zero, e a equipe com prejuízo tem os pontos de participação e de NPS multiplicados por (1 − prejuízo da equipe ÷ maior prejuízo da rodada). Regra em produção para turmas criadas a partir de 13/12/2026.",
+    base: "Decisão do professor (13/12/2026). Buzzell, Gale e Sultan (1975) e Armstrong e Green (2007) [Lidas]: ganhar participação custa rentabilidade no curto prazo. O tamanho do desconto é parâmetro do simulador [Sem literatura].",
+    regras: { notaRelativa: "zero-a-zero-proporcional" },
   },
   {
     id: "coerencia-segmento-mix",

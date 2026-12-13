@@ -200,7 +200,7 @@ function somaDre(lista: Dre[]): Dre {
   return z;
 }
 
-import { pontosDoIndicador, modoDoIndicador, type ModoNotaRelativa } from "@shared/notaRodada";
+import { pontosDoIndicador, modoDoIndicador, fatorPorPrejuizo, type ModoNotaRelativa } from "@shared/notaRodada";
 import { turmaComRegrasDez2026, modoNotaDaTurma } from "@shared/regrasTurma";
 
 /** Nota da rodada: mesma conta do painel do professor (professor.tsx, calculateGrade). */
@@ -223,13 +223,15 @@ export function notaDaRodada(
     nps: { nome: "NPS estimado", casas: 1 },
     margin: { nome: "Margem (%)", casas: 1 },
   };
+  const lucros = faixa("profit");
   const itens: ItemNota[] = [];
   let total = 0;
   const pontosLista: number[] = [];
   for (const campo of Object.keys(PESOS_NOTA) as (keyof typeof PESOS_NOTA)[]) {
     const f = faixa(campo);
     const valor = Number(resultado[campo]) || 0;
-    const pontos = pontosDoIndicador(valor, f.min, f.max, modoDoIndicador(modo, campo));
+    const pontos = pontosDoIndicador(valor, f.min, f.max, modoDoIndicador(modo, campo))
+      * fatorPorPrejuizo(campo, Number(resultado.profit) || 0, lucros.min, lucros.max, modo);
     pontosLista.push(pontos);
     const peso = pesos[campo];
     itens.push({ indicador: nomes[campo].nome, valor, menor: f.min, maior: f.max, pontos, peso, contribuicao: pontos * peso, casas: nomes[campo].casas, moeda: nomes[campo].moeda });

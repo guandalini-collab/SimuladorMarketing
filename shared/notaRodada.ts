@@ -11,7 +11,7 @@
  *   transformavam diferenças pequenas em 0 × 100 (item 14.4); a disparidade
  *   desmotiva as equipes mais fracas (FEKULA; RITCHIE, 2006, p. 176).
  */
-export type ModoNotaRelativa = "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo" | "zero-a-zero";
+export type ModoNotaRelativa = "minmax" | "fracao-do-melhor" | "fracao-com-prejuizo" | "zero-a-zero" | "zero-a-zero-proporcional";
 
 /**
  * "fracao-com-prejuizo" (turmas criadas a partir de 09/12/2026; professor,
@@ -38,6 +38,7 @@ const CAMPOS_COM_PREJUIZO = new Set(["profit", "roi", "margin"]);
 
 /** Modo efetivo de um indicador da nota. */
 export function modoDoIndicador(modo: ModoNotaRelativa, campo: string): ModoNotaRelativa {
+  if (modo === "zero-a-zero-proporcional") modo = "zero-a-zero";
   if (modo !== "fracao-com-prejuizo" && modo !== "zero-a-zero") return modo;
   return CAMPOS_COM_PREJUIZO.has(campo) ? modo : "fracao-do-melhor";
 }
@@ -58,4 +59,19 @@ export function pontosDoIndicador(valor: number, min: number, max: number, modo:
   }
   if (max === min) return 50;
   return Math.min(100, Math.max(0, ((valor - min) / (max - min)) * 100));
+}
+
+/**
+ * "zero-a-zero-proporcional" (turmas criadas a partir de 13/12/2026; aprovado
+ * pelo professor em 13/12/2026): igual ao zero-a-zero, e os pontos de
+ * participação e de NPS da equipe com prejuízo caem na proporção da perda:
+ * × (1 − prejuízo da equipe ÷ maior prejuízo da rodada). Todas com a mesma
+ * perda, ou uma só equipe: sem desconto. Base: Buzzell, Gale e Sultan (1975) e
+ * Armstrong e Green (2007) [Lidas]: ganhar participação custa rentabilidade no
+ * curto prazo. O tamanho do desconto é parâmetro do Simula+ [Sem literatura].
+ */
+export function fatorPorPrejuizo(campo: string, lucro: number, menorLucro: number, maiorLucro: number, modo: ModoNotaRelativa): number {
+  if (modo !== "zero-a-zero-proporcional" || (campo !== "marketShare" && campo !== "nps")) return 1;
+  if (!(lucro < 0) || menorLucro === maiorLucro) return 1;
+  return Math.max(0, 1 - lucro / menorLucro);
 }

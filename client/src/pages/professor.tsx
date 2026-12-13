@@ -48,7 +48,7 @@ import { getProductCountBudgetPreview } from "@shared/budgetUtils";
 import { turmaComRegrasDez2026, modoNotaDaTurma, turmaComNotaEmEtapas } from "@shared/regrasTurma";
 import { etapaDaRodada, rodadasDaEtapa, totalDeRodadasDaNota } from "@shared/notaEtapas";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { pontosDoIndicador, modoDoIndicador } from "@shared/notaRodada";
+import { pontosDoIndicador, modoDoIndicador, fatorPorPrejuizo } from "@shared/notaRodada";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -2429,10 +2429,10 @@ function GradesRanking({
       const roiScore = normalizeScore(numeroValido(result.roi), benchmarks.roi.min, benchmarks.roi.max, "roi");
       roundScore += roiScore * weights.roi;
       
-      const marketShareScore = normalizeScore(numeroValido(result.marketShare), benchmarks.marketShare.min, benchmarks.marketShare.max, "marketShare");
+      const marketShareScore = normalizeScore(numeroValido(result.marketShare), benchmarks.marketShare.min, benchmarks.marketShare.max, "marketShare") * fatorPorPrejuizo("marketShare", numeroValido(result.profit), benchmarks.profit.min, benchmarks.profit.max, modoNota);
       roundScore += marketShareScore * weights.marketShare;
       
-      const npsScore = normalizeScore(numeroValido(result.nps), benchmarks.nps.min, benchmarks.nps.max, "nps");
+      const npsScore = normalizeScore(numeroValido(result.nps), benchmarks.nps.min, benchmarks.nps.max, "nps") * fatorPorPrejuizo("nps", numeroValido(result.profit), benchmarks.profit.min, benchmarks.profit.max, modoNota);
       roundScore += npsScore * weights.nps;
       
       const marginScore = normalizeScore(numeroValido(result.margin), benchmarks.margin.min, benchmarks.margin.max, "margin");

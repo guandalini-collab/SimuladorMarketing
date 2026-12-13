@@ -37,10 +37,11 @@ export function turmaComConcorrentesPorSetor(classData: { createdAt?: Date | str
 /**
  * Modo da nota relativa da turma (shared/notaRodada.ts): mínimo–máximo até
  * 08/12/2026; tamanho do prejuízo a partir de 09/12; zero a zero valendo 50
- * pontos em lucro, ROI e margem a partir de 13/12 e nas turmas DEMO.
+ * pontos em lucro, ROI e margem, com participação e NPS descontados na
+ * proporção do prejuízo, a partir de 13/12 e nas turmas DEMO.
  */
-export function modoNotaDaTurma(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" | "zero-a-zero" {
-  if (turmaComFuncoesNaEquipe(classData)) return "zero-a-zero";
+export function modoNotaDaTurma(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): "minmax" | "fracao-com-prejuizo" | "zero-a-zero-proporcional" {
+  if (turmaComFuncoesNaEquipe(classData)) return "zero-a-zero-proporcional";
   return turmaComRegrasDez2026(classData) ? "fracao-com-prejuizo" : "minmax";
 }
 
