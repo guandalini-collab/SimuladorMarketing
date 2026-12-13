@@ -851,6 +851,8 @@ async function gravarMercadoCompetitivo(
           productId: l.mix.productId,
           receita: l.kpis.revenue,
           lucro: l.kpis.profit,
+          // CPV do produto (com o fator de escala do mercado por regiões), para os relatórios.
+          cpv: Math.round(l.kpis.cpv * 100) / 100,
           ...(l.zonas ? { zonas: l.zonas } : {}),
           // E1 (nov/2026): público identificado na segmentação do produto.
           ...(l.segmentacao ? {

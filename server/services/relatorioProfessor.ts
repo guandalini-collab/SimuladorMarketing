@@ -130,6 +130,8 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
     const resultadosProdutos: any[] = await storage.getProductResultsByTeamAndRound(team.id, round.id);
     const mult = Number(res.simulationBreakdown?.multiplicadorCusto) || 1;
     const segPorProduto = new Map<string, any>();
+    const cpvPorProduto = new Map<string, number>();
+    for (const p of (res.simulationBreakdown?.produtos ?? []) as any[]) if (p?.productId) cpvPorProduto.set(p.productId, Number(p.cpv) || 0);
     for (const p of (res.simulationBreakdown?.produtos ?? []) as any[]) if (p?.productId) segPorProduto.set(p.productId, p.segmentacao ?? null);
 
     const produtos: ProdutoRelatorio[] = [];
@@ -146,7 +148,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
       const receitaLiquida = Number(pr.receitaLiquida) || receitaBruta * (1 - TRIBUTOS);
       // Mercado por regiões: o custo unitário cobrado inclui o fator de escala,
       // então vem do CPV gravado (senão a diferença aparecia em "Distribuição").
-      const cpvGravado = porZonas ? Number(pr.cpv) || 0 : 0;
+      const cpvGravado = porZonas ? cpvPorProduto.get(pr.productId) ?? 0 : 0;
       const custoProducaoUnidade = cpvGravado > 0 && unidades > 0
         ? cpvGravado / unidades
         : custoUnitarioEstimado(ref, margemBruta, mix.productQuality, mix.productFeatures) * mult;

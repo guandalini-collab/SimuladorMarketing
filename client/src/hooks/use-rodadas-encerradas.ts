@@ -43,7 +43,10 @@ export function useDadosDaRodada(teamId: string | undefined, roundId: string | u
   const mixPorProduto = new Map<string, any>();
   for (const m of mixes) if (m?.productId) mixPorProduto.set(m.productId, m);
   const resultadoPorProduto = new Map<string, any>();
-  for (const r of resultadosProdutos) if (r?.productId) resultadoPorProduto.set(r.productId, r);
+  for (const r of resultadosProdutos) if (r?.productId) {
+    const doFechamento = (consolidado?.simulationBreakdown?.produtos ?? []).find((p: any) => p?.productId === r.productId);
+    resultadoPorProduto.set(r.productId, { ...r, cpv: Number(doFechamento?.cpv) || null });
+  }
   const multiplicadorCusto = Number(consolidado?.simulationBreakdown?.multiplicadorCusto) || null;
   return { mixPorProduto, resultadoPorProduto, consolidado, multiplicadorCusto };
 }
