@@ -382,6 +382,37 @@ function custosQuatroPs(o: Oferta, unidades: number, receita: number): Pick<Resu
   };
 }
 
+/**
+ * Linhas de produtos (dez/2026): semelhança, para o consumidor, entre as
+ * versões de um produto da mesma marca (0 = independentes; 1 = substitutas
+ * perfeitas). Hui (2004, Management Science, v. 50, n. 5, Tabela 3) [Lida]:
+ * mediana de 0,70 entre 23 fabricantes de computadores nos Estados Unidos
+ * (1985-1993, mínimos quadrados em dois estágios). Usado em todos os setores
+ * por falta de estimativa própria de cada um.
+ */
+export const SEMELHANCA_ENTRE_VERSOES = 0.7;
+
+/**
+ * Canibalização (modelo logit aninhado, Hui, 2004, eq. 2-5): as versões da
+ * mesma equipe disputam primeiro entre si; a atratividade conjunta é
+ * (Σ aᵢ^(1/(1−σ)))^(1−σ), menor que a soma. Com uma versão só, nada muda.
+ */
+function comCanibalizacao(valores: number[], ofertas: Oferta[]): number[] {
+  const grupos = new Map<string, number[]>();
+  ofertas.forEach((o, i) => { if (o.equipeId) grupos.set(o.equipeId, [...(grupos.get(o.equipeId) ?? []), i]); });
+  const saida = [...valores];
+  for (const idx of Array.from(grupos.values())) {
+    if (idx.length < 2) continue;
+    const maior = Math.max(...idx.map((i) => (Number.isFinite(valores[i]) ? valores[i] : 0)));
+    if (!(maior > 0)) continue;
+    const potencias = idx.map((i) => Math.pow(Math.max(0, Number.isFinite(valores[i]) ? valores[i] : 0) / maior, 1 / (1 - SEMELHANCA_ENTRE_VERSOES)));
+    const soma = potencias.reduce((a, b) => a + b, 0);
+    const conjunta = maior * Math.pow(soma, 1 - SEMELHANCA_ENTRE_VERSOES);
+    idx.forEach((i, k) => { saida[i] = conjunta * (potencias[k] / soma); });
+  }
+  return saida;
+}
+
 // ---------------------------------------------------------------- núcleo
 
 /**
@@ -414,9 +445,10 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
   });
   // Out/2026 (Grupo B): proteção contra valor inválido (NaN/Infinity), que
   // antes desfazia a normalização das fatias. Sem efeito para valores válidos.
-  const somaBruta = atratividades.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+  const comLinhas = comCanibalizacao(atratividades, ofertas);
+  const somaBruta = comLinhas.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
   const somaA = Number.isFinite(somaBruta) && somaBruta > 0 ? somaBruta : 1;
-  let fatias = atratividades.map((a) => (Number.isFinite(a) ? a : 0) / somaA);
+  let fatias = comLinhas.map((a) => (Number.isFinite(a) ? a : 0) / somaA);
 
   // E1 (nov/2026): com segmentos, a demanda se divide entre eles e cada
   // segmento escolhe entre as ofertas conforme o próprio perfil. A fatia
@@ -430,10 +462,10 @@ export function calcularCategoria(ctx: ContextoCategoria, ofertas: Oferta[], fat
     const acumulado = ofertas.map(() => 0);
     for (const { segmento, peso } of ctx.segmentos) {
       const pesoSeg = peso / pesoTotal;
-      const noSegmento = atratividades.map((a, i) => {
+      const noSegmento = comCanibalizacao(atratividades.map((a, i) => {
         const v = (Number.isFinite(a) ? a : 0) * fatorDoSegmento(ofertas[i], segmento, (precoParaDemanda(ofertas[i].decisao.preco, ofertas[i].decisao.quatroPs ?? {}) / valorPercebido(ofertas[i].decisao)) / ref, elasticidade);
         return Number.isFinite(v) ? v : 0;
-      });
+      }), ofertas);
       const soma = noSegmento.reduce((a, b) => a + b, 0);
       if (soma <= 0) continue;
       noSegmento.forEach((v, i) => {
