@@ -196,10 +196,10 @@ export default function Aprovacoes() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>
-            <strong>Emails institucionais</strong> (@iffarroupilha.edu.br): Aprovados automaticamente
+            <strong>E-mails institucionais de aluno</strong> (@aluno.iffarroupilha.edu.br ou @aluno.iffar.edu.br): aprovados automaticamente
           </p>
           <p>
-            <strong>Outros emails</strong>: Precisam de aprovação manual do professor
+            <strong>Outros e-mails</strong>: recusados no cadastro e no login
           </p>
           <p>
             <strong>Notificações</strong>: Alunos recebem emails quando o cadastro é aprovado ou rejeitado
