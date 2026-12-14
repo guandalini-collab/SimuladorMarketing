@@ -8,6 +8,7 @@
  * números; não há texto livre de IA, para não inventar causas. Só leitura:
  * nada é gravado e nenhum resultado muda. O relatório é só para o professor.
  */
+import { nomeDaOferta } from "./versoesProduto";
 import { custoCondicoes, precoPago } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round } from "@shared/schema";
@@ -190,7 +191,7 @@ export async function montarRelatorioDaRodada(storage: IStorage, classData: Clas
         administrativas, despesasUnidade, custoTotalUnidade, precoMinimo, resultado,
         participacao: Number(pr.marketShare) || 0,
         mediaCategoria,
-        lider: liderOferta ? { empresa: liderOferta.empresa, participacao: liderOferta.participacaoValor } : null,
+        lider: liderOferta ? { empresa: nomeDaOferta(liderOferta, liderOferta.empresa), participacao: liderOferta.participacaoValor } : null,
         segmento: seg?.segmento ?? null,
         aderencia: typeof seg?.aderencia === "number" ? seg.aderencia : null,
         contradicoes: Array.isArray(seg?.contradicoes) ? seg.contradicoes.length : 0,

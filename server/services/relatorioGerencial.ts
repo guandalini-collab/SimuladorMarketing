@@ -11,6 +11,7 @@
  *
  * Só leitura: nada é gravado e nenhum resultado muda.
  */
+import { nomeDaOferta, ofertaDaEquipe } from "./versoesProduto";
 import { descreverQuatroPs } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
@@ -420,9 +421,9 @@ export async function montarRelatorioGerencial(storage: IStorage, classData: Cla
     const ofertas: any[] = catEstado?.ofertas ?? [];
     const empresas: EmpresaNaCategoria[] = ofertas
       .map((o) => ({
-        empresa: o.tipo === "equipe" && o.equipeId ? nomesEquipes.get(o.equipeId) ?? o.empresa : o.empresa,
+        empresa: nomeDaOferta(o, o.tipo === "equipe" && o.equipeId ? nomesEquipes.get(o.equipeId) ?? o.empresa : o.empresa),
         participacao: Number(o.participacaoValor) || 0,
-        suaEmpresa: o.tipo === "equipe" && o.equipeId === team.id,
+        suaEmpresa: ofertaDaEquipe(o, team.id, p.produtoId),
         simulado: o.tipo !== "equipe",
       }))
       .sort((a, b) => b.participacao - a.participacao);

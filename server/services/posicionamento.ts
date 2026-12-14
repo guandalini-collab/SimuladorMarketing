@@ -1,4 +1,5 @@
 import { pool } from "../pg-storage";
+import { nomeDaOferta } from "./versoesProduto";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
 
@@ -176,7 +177,7 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
   const mixes = rodadaDoEstado
     ? (await Promise.all((await storage.getTeamsByClass(classData.id)).map((t) => storage.getMarketingMixesByTeamAndRound(t.id, rodadaDoEstado.id)))).flat()
     : [];
-  const produtos = await produtosDaRodada(storage, classData, round);
+  const produtos = await produtosDaRodada(storage, classData, round, team.id);
 
   const mapas: MapaDaCategoria[] = [];
   for (const cat of estado.categorias) {
@@ -192,10 +193,12 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
     const n = brutos.length || 1;
     const precoMedio = brutos.reduce((s, b) => s + b.o.preco, 0) / n;
     const beneficioMedio = brutos.reduce((s, b) => s + b.beneficio, 0) / n;
+    // Um mapa para cada oferta da equipe na categoria (produto e, se houver, a 2ª versão).
+    for (const propria of cat.ofertas.filter((o) => o.equipeId === team.id)) {
     const pontos: PontoDoMapa[] = brutos.map(({ o, beneficio }) => ({
-      empresa: o.empresa,
-      daEquipe: o.equipeId === team.id,
-      outraEquipe: o.tipo === "equipe" && o.equipeId !== team.id,
+      empresa: nomeDaOferta(o, o.empresa),
+      daEquipe: o === propria,
+      outraEquipe: o.tipo === "equipe" && o !== propria,
       preco: o.preco,
       precoRelativo: precoMedio > 0 ? o.preco / precoMedio : 1,
       beneficioRelativo: beneficioMedio > 0 ? beneficio / beneficioMedio : 1,
@@ -203,7 +206,8 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
       lembranca: o.lembranca,
     }));
     const meu = pontos.find((p) => p.daEquipe);
-    const produto = produtos.find((p) => categoriaDoProduto(classData.sector, p)?.id === cat.categoriaId) ?? null;
+    const produto = (propria.produtoId ? produtos.find((p) => p.id === propria.produtoId) : undefined)
+      ?? produtos.find((p) => categoriaDoProduto(classData.sector, p)?.id === cat.categoriaId) ?? null;
     const b = meu ? nivelDe(meu.beneficioRelativo) : null;
     const p = meu ? nivelDe(meu.precoRelativo) : null;
     mapas.push({
@@ -215,6 +219,7 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
       pontos,
       percebido: b && p ? { beneficio: b, preco: p, nome: nomeDaProposta(b, p) } : null,
     });
+    }
   }
   return mapas;
 }
@@ -228,7 +233,7 @@ export async function mapasPercebidos(storage: IStorage, classData: Class, team:
 export async function faltaPosicionamento(storage: IStorage, classData: Class, team: Team, round: Round): Promise<boolean> {
   const { turmaComAnalisesDasEquipes, produtosDaRodada } = await import("./analisesDaIA");
   if (!(await turmaComAnalisesDasEquipes(storage, classData.id))) return false;
-  const produtos = await produtosDaRodada(storage, classData, round);
+  const produtos = await produtosDaRodada(storage, classData, round, team.id);
   if (produtos.length === 0) return false;
   const gravadas = new Set((await declaracoesDaRodada(team.id, round.id)).map((d) => d.productId));
   return produtos.some((p) => !gravadas.has(p.id));

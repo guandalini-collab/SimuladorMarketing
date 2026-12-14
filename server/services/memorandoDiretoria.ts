@@ -148,7 +148,7 @@ export async function comunicadosDaEquipe(storage: IStorage, team: { id: string;
     .filter((r) => !r.isPractice && r.status === "completed")
     .sort((a, b) => a.roundNumber - b.roundNumber);
   const nomes = new Map<string, string>();
-  if (classData.sector) for (const p of await storage.getProductsBySector(classData.sector)) nomes.set(p.id, p.name);
+  if (classData.sector) for (const p of (await storage.getAllProducts()).filter((x) => x.sector === classData.sector)) nomes.set(p.id, p.name);
   const empresa = team.companyName || team.name;
 
   const out: Comunicado[] = [];

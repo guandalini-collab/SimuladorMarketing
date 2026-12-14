@@ -23,6 +23,7 @@ import {
 import { formatarNumeroBR } from "@/lib/formatters";
 import { MARKETPLACES } from "@shared/marketplaces";
 import { AporteVerbaCard } from "@/components/aporte-verba-card";
+import { VersoesProdutoCard } from "@/components/versoes-produto-card";
 import { turmaComQuatroPsDetalhados, turmaComRegrasDez2026 } from "@shared/regrasTurma";
 import { aceitaGarantiaEstendida, parteOnline, precoPago } from "@shared/quatroPs";
 import { DescontoSemanaCard, GarantiaCard, ParcelamentoCard, PrazoEntregaCard } from "@/components/quatro-ps-cards";
@@ -223,7 +224,8 @@ export default function Decisoes() {
   const selectedProduct = products.find((p: any) => p.id === selectedProductId);
 
   useEffect(() => {
-    if (products.length > 0 && !selectedProductId) {
+    // Também quando a versão selecionada é retirada de venda.
+    if (products.length > 0 && !products.some((p: any) => p.id === selectedProductId)) {
       setSelectedProductId(products[0].id);
     }
   }, [products, selectedProductId]);
@@ -630,6 +632,22 @@ export default function Decisoes() {
       }
     }
 
+    // Linhas de produtos: as duas versões precisam ser diferentes na qualidade ou nas características.
+    const versoesIguais = products.filter((p: any, i: number) => {
+      const outra = products[i + 1];
+      const a = productDecisions[p.id];
+      const b = outra?.slug === p.slug ? productDecisions[outra.id] : undefined;
+      return a && b && a.productQuality === b.productQuality && a.productFeatures === b.productFeatures;
+    });
+    if (versoesIguais.length > 0) {
+      toast({
+        title: "Versões iguais",
+        description: `As duas versões precisam ser diferentes na qualidade ou nas características: ${versoesIguais.map((p: any) => p.name).join(", ")}.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Out/2026: preço é obrigatório (começa em branco) em todos os produtos pendentes.
     const semPreco = products.filter((product: any) => {
       const d = productDecisions[product.id];
@@ -987,6 +1005,8 @@ export default function Decisoes() {
           </AlertDescription>
         </Alert>
       )}
+
+      <VersoesProdutoCard roundId={activeRoundId} podeEditar={!controlsDisabled && !isNonLeader} />
 
       {products.length > 0 && (
         <Card>

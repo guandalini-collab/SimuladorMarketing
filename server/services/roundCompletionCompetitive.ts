@@ -27,6 +27,7 @@ import type { RegrasMotor } from "./regrasMotor";
 import { identificarSegmento, midiasPorSegmento, segmentosDaCategoria, segmentosDoSetor, setorComSegmentacaoPorProduto, type IdentificacaoSegmento } from "@shared/segmentacao";
 import {
   ALIQUOTA_IR_CSLL,
+  LEMBRANCA_ZONA_NOVA,
   PARTICIPACAO_RS,
   SEMANAS_NO_ANO,
   calcularCategoria,
@@ -67,6 +68,7 @@ import {
   type ZonaId,
 } from "@shared/zonasMercado";
 import { turmaComMercadoPorZonas } from "@shared/regrasTurma";
+import { ehSegundaVersao } from "./versoesProduto";
 
 /** Liga/desliga o motor competitivo (rodadas de teste seguem no motor V1). */
 export const MOTOR_COMPETITIVO_ATIVO = true;
@@ -108,6 +110,8 @@ export interface EstadoMercado {
       /** Dez/2026 (posicionamento percebido): recursos e produto da oferta. Ausentes nos estados antigos. */
       recursos?: string;
       produtoId?: string;
+      /** 2 = segunda versão do produto (services/versoesProduto.ts). */
+      versao?: number;
       cobertura: string;
       canais: string[];
       comunicacao: number;
@@ -434,7 +438,7 @@ export interface OpcoesCalculoMercado {
 export type ZonasDoProduto = { cobertura: string; frete: number; vendasPorZona: Partial<Record<ZonaId, { unidades: number; receita: number }>>; lembrancaZonas?: Partial<Record<ZonaId, number>>; presencaZonas?: Partial<Record<ZonaId, number>> };
 
 export interface ResultadoFinalEquipe {
-  lista: { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[];
+  lista: { kpis: ResultCoreMetrics; categoriaId: string; mix: MarketingMix; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[];
   consolidado: ReturnType<typeof consolidateKpis>;
   comPatrimonio: ReturnType<typeof applyEquityCarryover>;
   melhor: ResultadoFinalEquipe["lista"][number];
@@ -552,7 +556,7 @@ export async function calcularMercadoCompetitivo(
   const fatorSemana = (d: DecisaoProduto) => fatorPreferencia(d.posicionamento, preferencia) * (d.qualidade === "premium" ? saz.bonusPremium : 1);
 
   // 1) Decisões enviadas de cada equipe, agrupadas por categoria
-  interface ItemEquipe { team: Team; mix: MarketingMix; categoriaId: string; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }
+  interface ItemEquipe { team: Team; mix: MarketingMix; categoriaId: string; chaveEstado: string; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }
   // E1 (nov/2026): segmentação por produto só nas turmas com consumidor (B2C/híbrida)
   // de setores que têm segmentos definidos (Pet Care: só turmas novas).
   const usaSegmentos = classData.businessType !== "b2b" && setorComSegmentacaoPorProduto(setor.id, classData) && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
@@ -620,7 +624,8 @@ export async function calcularMercadoCompetitivo(
         ? segmentation.find((s) => s.segmentType === "b2c" && s.productId === mix.productId)
         : undefined;
       const segmentacao = usaSegmentos ? identificarSegmento(linhaDoProduto ?? null, segmentosDoSetor(setor.id)) : null;
-      lista.push({ team, mix, categoriaId: categoria.id, alinhamento, alinhamentoNeutro, segmentacao });
+      // Linhas de produtos: a 2ª versão tem lembrança e fidelidade próprias no estado do mercado.
+      lista.push({ team, mix, categoriaId: categoria.id, chaveEstado: ehSegundaVersao(produto) ? `${categoria.id}#2` : categoria.id, alinhamento, alinhamentoNeutro, segmentacao });
       porCategoria.set(categoria.id, lista);
     }
   }
@@ -646,7 +651,7 @@ export async function calcularMercadoCompetitivo(
   }
 
   // 2) Mercado de cada categoria em que há ofertas de equipes
-  const kpisPorEquipe = new Map<string, { kpis: ResultCoreMetrics; mix: MarketingMix; alinhamento: ItemEquipe["alinhamento"]; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[]>();
+  const kpisPorEquipe = new Map<string, { kpis: ResultCoreMetrics; categoriaId: string; mix: MarketingMix; alinhamento: ItemEquipe["alinhamento"]; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null; zonas?: ZonasDoProduto }[]>();
   for (const [categoriaId, itens] of Array.from(porCategoria.entries())) {
     const categoria = setor.categories.find((c) => c.id === categoriaId)!;
     const ctx: ContextoCategoria = {
@@ -672,7 +677,8 @@ export async function calcularMercadoCompetitivo(
     const mediaComunicacao = decisoesEquipes.reduce((s, d) => s + d.investimentoComunicacao, 0) / decisoesEquipes.length;
 
     const ofertas: Oferta[] = itens.map((i, idx) => {
-      const prev = anterior?.equipes?.[i.team.id]?.produtos?.[categoriaId];
+      const estadoDaEquipe = anterior?.equipes?.[i.team.id]?.produtos;
+      const prev = estadoDaEquipe?.[i.chaveEstado] ?? (i.chaveEstado === categoriaId ? undefined : estadoInicialDaVersao(estadoDaEquipe?.[categoriaId]));
       // H3 (nov/2026): semanas seguidas com a mesma combinação de mídias.
       const midias = Array.isArray(i.mix.promotionMix) ? (i.mix.promotionMix as string[]) : [];
       const semanas = midias.length === 0 ? 0 : mesmaCombinacaoDeMidias(prev?.midias, midias) ? (prev?.semanasMesmasMidias ?? 1) + 1 : 1;
@@ -743,11 +749,11 @@ export async function calcularMercadoCompetitivo(
         novoEstado.concorrentes[categoriaId][id] = { preco: o.preco, comunicacao: o.comunicacao, lembranca: o.lembranca, fidelidade: o.fidelidade, ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}) };
       } else if (o.equipeId) {
         const dg = desgaste.get(o.id);
-        novoEstado.equipes[o.equipeId].produtos[categoriaId] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(regras.quatroPs && descontos.get(o.id) ? { desconto: descontos.get(o.id) } : {}), ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
         const item = itens.find((i) => `${i.team.id}:${i.mix.id}` === o.id)!;
+        novoEstado.equipes[o.equipeId].produtos[item.chaveEstado] = { lembranca: o.lembranca, fidelidade: o.fidelidade, midias: dg?.midias ?? [], semanasMesmasMidias: dg?.semanas ?? 0, ...(regras.quatroPs && descontos.get(o.id) ? { desconto: descontos.get(o.id) } : {}), ...(o.lembrancaZonas ? { lembrancaZonas: o.lembrancaZonas } : {}), ...(o.presencaZonas ? { presencaZonas: o.presencaZonas } : {}) };
         const lista = kpisPorEquipe.get(o.equipeId) ?? [];
         lista.push({
-          kpis: kpisDaOferta(o, resultado, regras.clv, regras.npsDoMercado ? setor.id : null), mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
+          kpis: kpisDaOferta(o, resultado, regras.clv, regras.npsDoMercado ? setor.id : null), categoriaId, mix: item.mix, alinhamento: item.alinhamento, alinhamentoNeutro: item.alinhamentoNeutro, segmentacao: item.segmentacao,
           ...(o.vendasPorZona ? { zonas: { cobertura: item.mix.distributionCoverage ?? "estadual", frete: o.frete ?? 0, vendasPorZona: o.vendasPorZona, lembrancaZonas: o.lembrancaZonas, presencaZonas: o.presencaZonas } } : {}),
         });
         kpisPorEquipe.set(o.equipeId, lista);
@@ -756,7 +762,9 @@ export async function calcularMercadoCompetitivo(
     // H1 (nov/2026): registra a equipe líder desta semana na categoria.
     const ofertasEquipes = resultado.ofertas.filter((o) => o.tipo === "equipe" && o.equipeId);
     if (ofertasEquipes.length > 0) {
-      const liderAgora = ofertasEquipes.reduce((a, b) => (b.participacaoValor > a.participacaoValor ? b : a));
+      // Com duas versões, vale a soma das participações da equipe na categoria.
+      const somaDaEquipe = (x: (typeof ofertasEquipes)[number]) => ofertasEquipes.reduce((s, o) => (o.equipeId === x.equipeId ? s + o.participacaoValor : s), 0);
+      const liderAgora = ofertasEquipes.reduce((a, b) => (somaDaEquipe(b) > somaDaEquipe(a) ? b : a));
       const antes = anterior?.lideranca?.[categoriaId];
       novoEstado.lideranca![categoriaId] = {
         equipeId: liderAgora.equipeId!,
@@ -786,6 +794,7 @@ export async function calcularMercadoCompetitivo(
           qualidade: d.qualidade,
           recursos: d.recursos,
           produtoId: o.produtoId,
+          ...(itens.some((i) => `${i.team.id}:${i.mix.id}` === o.id && i.chaveEstado !== categoriaId) ? { versao: 2 } : {}),
           cobertura: d.cobertura,
           canais: d.canais,
           comunicacao: Math.round(o.comunicacao),
@@ -805,10 +814,11 @@ export async function calcularMercadoCompetitivo(
   for (const team of teams) {
     const lista = kpisPorEquipe.get(team.id);
     if (!lista || lista.length === 0) continue;
+    const kpisDaEquipe = comParticipacaoDaLinha(lista);
     const efeitoAporte = modAporte ? modAporte.efeitoDosAportes(aportesTurma.filter((a) => a.teamId === team.id), round.roundNumber) : null;
     const consolidado = efeitoAporte
-      ? modAporte!.aplicarAportesNoResultado(consolidateKpis(lista.map((l) => l.kpis)), efeitoAporte, ALIQUOTA_IR_CSLL)
-      : consolidateKpis(lista.map((l) => l.kpis));
+      ? modAporte!.aplicarAportesNoResultado(consolidateKpis(kpisDaEquipe), efeitoAporte, ALIQUOTA_IR_CSLL)
+      : consolidateKpis(kpisDaEquipe);
     const previousResult = await storage.getPreviousRoundResult(team.id, round.id);
     const comPatrimonio = applyEquityCarryover(consolidado, team.initialBudget * 0.5, previousResult?.lucrosAcumulados ?? 0);
     const melhor = lista.reduce((a, b) => (b.kpis.revenue > a.kpis.revenue ? b : a));
@@ -912,6 +922,34 @@ async function gravarMercadoCompetitivo(
 
   await salvarEstado(round, novoEstado);
   console.log(`[MOTOR-V3] Rodada ${round.roundNumber} da turma ${classData.id}: ${novoEstado.categorias.length} categoria(s), ${finais.size} equipe(s) com resultado`);
+}
+
+/**
+ * Linhas de produtos: a 2ª versão começa com a lembrança e a fidelidade que a
+ * marca teria depois de uma semana sem comunicação (mesmas taxas aplicadas a
+ * quem não envia decisão), nunca abaixo das de um produto novo. A presença nos
+ * pontos de venda começa do zero. Kotler e Keller (2019, p. 352 e 356) [Lida]:
+ * a extensão aproveita o que o público já sabe da marca; o quanto é parâmetro
+ * do simulador [Sem literatura].
+ */
+function estadoInicialDaVersao(origem: EstadoMercado["equipes"][string]["produtos"][string] | undefined) {
+  if (!origem) return undefined;
+  return {
+    lembranca: Math.max(0.25, origem.lembranca * 0.7),
+    fidelidade: Math.max(50, origem.fidelidade * 0.9),
+    ...(origem.lembrancaZonas ? { lembrancaZonas: Object.fromEntries(Object.entries(origem.lembrancaZonas).map(([z, v]) => [z, Math.max(z === "sul" || z === "br" ? LEMBRANCA_ZONA_NOVA : 0.25, (v ?? 0) * 0.7)])) } : {}),
+  } as EstadoMercado["equipes"][string]["produtos"][string];
+}
+
+/**
+ * Duas versões disputam a mesma categoria: na média da equipe, a participação
+ * de cada uma entra como a soma das duas. Sem 2ª versão, nada muda.
+ */
+function comParticipacaoDaLinha(lista: { kpis: ResultCoreMetrics; categoriaId: string }[]): ResultCoreMetrics[] {
+  return lista.map((l) => {
+    const daCategoria = lista.filter((x) => x.categoriaId === l.categoriaId);
+    return daCategoria.length < 2 ? l.kpis : { ...l.kpis, marketShare: daCategoria.reduce((s, x) => s + (Number(x.kpis.marketShare) || 0), 0) };
+  });
 }
 
 /** Aplica o fator de alinhamento como multiplicador direto da atratividade. */

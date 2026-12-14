@@ -25,6 +25,7 @@
 import OpenAI from "openai";
 import { z } from "zod";
 import type { IStorage } from "../storage";
+import { comVersoesDaEquipe, ofertaDaEquipe } from "./versoesProduto";
 import type { Class, Product, Round, Team } from "@shared/schema";
 import { pool } from "../pg-storage";
 import { marketSectors } from "../data/marketData";
@@ -136,10 +137,12 @@ function setorDa(classData: Pick<Class, "sector">) {
   return marketSectors.find((s) => s.id === classData.sector);
 }
 
-export async function produtosDaRodada(storage: IStorage, classData: Class, round: Round): Promise<Product[]> {
+/** Produtos liberados na rodada; com `teamId`, inclui as segundas versões que a equipe tem em venda. */
+export async function produtosDaRodada(storage: IStorage, classData: Class, round: Round, teamId?: string): Promise<Product[]> {
   if (!classData.sector) return [];
   const todos = await storage.getProductsBySector(classData.sector);
-  return [...todos].sort((a, b) => a.orderIndex - b.orderIndex).slice(0, Math.max(1, round.productCount ?? 1));
+  const daRodada = [...todos].sort((a, b) => a.orderIndex - b.orderIndex).slice(0, Math.max(1, round.productCount ?? 1));
+  return teamId ? comVersoesDaEquipe(storage, daRodada, teamId, round) : daRodada;
 }
 
 async function rodadaAnterior(storage: IStorage, round: Round): Promise<Round | undefined> {
@@ -217,7 +220,7 @@ async function contextoDaEquipe(storage: IStorage, classData: Class, round: Roun
     const cat = categoriaDoProduto(classData.sector, produto) ?? setor?.categories[0];
     if (!cat) continue;
     const catEstado = estado?.categorias?.find((c) => c.categoriaId === cat.id);
-    const oferta = catEstado?.ofertas.find((o) => o.tipo === "equipe" && o.equipeId === team.id);
+    const oferta = catEstado?.ofertas.find((o) => ofertaDaEquipe(o, team.id, produto.id));
     if (catEstado && oferta) {
       const lider = [...catEstado.ofertas].sort((a, b) => b.participacaoValor - a.participacaoValor)[0];
       linhas.push(
@@ -445,9 +448,10 @@ export async function calcularBcgDaEquipe(storage: IStorage, classData: Class, r
   for (const produto of produtos) {
     const cat = categoriaDoProduto(classData.sector, produto) ?? setor?.categories[0];
     const catEstado = cat ? estado?.categorias?.find((c) => c.categoriaId === cat.id) : undefined;
-    const minha = catEstado?.ofertas.find((o) => o.tipo === "equipe" && o.equipeId === team.id);
+    const minha = catEstado?.ofertas.find((o) => ofertaDaEquipe(o, team.id, produto.id));
     const participacao = minha?.participacaoValor ?? 0;
-    const outras = (catEstado?.ofertas ?? []).filter((o) => o !== minha);
+    // A outra versão da própria equipe não é concorrente.
+    const outras = (catEstado?.ofertas ?? []).filter((o) => o !== minha && !(o.tipo === "equipe" && o.equipeId === team.id));
     const maior = outras.sort((a, b) => b.participacaoValor - a.participacaoValor)[0];
     const relativa = maior ? participacaoRelativa(participacao, maior.participacaoValor) ?? 0 : 0;
     const quadrante = classificarBcg(crescimento, relativa);
@@ -536,7 +540,7 @@ async function executarPreparacao(
     for (const team of teams) {
       let bcg = 0;
       try {
-        bcg = await calcularBcgDaEquipe(storage, classData, round, team, produtos);
+        bcg = await calcularBcgDaEquipe(storage, classData, round, team, await produtosDaRodada(storage, classData, round, team.id));
       } catch (e) {
         console.error(`[ANALISES-IA] Falha ao calcular a BCG de ${team.name}:`, e);
       }
@@ -593,7 +597,7 @@ async function executarPreparacao(
     }
     let bcg = 0;
     try {
-      bcg = await calcularBcgDaEquipe(storage, classData, round, team, produtos);
+      bcg = await calcularBcgDaEquipe(storage, classData, round, team, await produtosDaRodada(storage, classData, round, team.id));
     } catch (e) {
       console.error(`[ANALISES-IA] Falha ao calcular a BCG de ${team.name}:`, e);
     }

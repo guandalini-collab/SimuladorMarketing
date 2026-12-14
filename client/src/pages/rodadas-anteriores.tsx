@@ -34,7 +34,6 @@ export default function RodadasAnteriores() {
   const { data: team } = useQuery<any>({ queryKey: ["/api/team/current"] });
   const { data: turma } = useQuery<any>({ queryKey: ["/api/classes/" + team?.classId], enabled: !!team?.classId });
   const { data: setor } = useQuery<any>({ queryKey: ["/api/market/sectors/" + turma?.sector], enabled: !!turma?.sector });
-  const { data: produtos = [] } = useQuery<any[]>({ queryKey: ["/api/products/class", team?.classId], enabled: !!team?.classId });
   const { data: midias = [] } = useQuery<any[]>({ queryKey: ["/api/midias"] });
 
   const rodadas = useRodadasEncerradas(team?.classId);
@@ -43,6 +42,7 @@ export default function RodadasAnteriores() {
     if (rodadas.length > 0 && (!rodadaId || !rodadas.some((r) => r.id === rodadaId))) setRodadaId(rodadas[0].id);
   }, [rodadas, rodadaId]);
   const rodada = rodadas.find((r) => r.id === rodadaId);
+  const { data: produtos = [] } = useQuery<any[]>({ queryKey: ["/api/products/class", `${team?.classId}?roundId=${rodadaId}`], enabled: !!team?.classId && !!rodadaId });
   const { mixPorProduto, resultadoPorProduto, multiplicadorCusto } = useDadosDaRodada(team?.id, rodadaId);
 
   const nomeMidia = (id: string) => midias.find((m: any) => m.id === id)?.nome ?? id;

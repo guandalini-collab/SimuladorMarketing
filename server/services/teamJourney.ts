@@ -92,7 +92,7 @@ export async function computeJourney(
   // Nov/2026 (a partir da R3): segmentação de cada produto, quando a turma
   // usa segmentação por produto (ver segmentacaoObrigatoria.ts).
   const { produtosComSegmentacaoObrigatoria } = await import("./segmentacaoObrigatoria");
-  const produtosSeg = await produtosComSegmentacaoObrigatoria(storage, classData, round);
+  const produtosSeg = await produtosComSegmentacaoObrigatoria(storage, classData, round, team.id);
   const ferramentas = analisesProntas
     ? segmentationComplete(segs, classData?.businessType, produtosSeg)
     : swot.some(isSwotComplete) &&

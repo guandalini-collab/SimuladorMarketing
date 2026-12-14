@@ -19,6 +19,7 @@
  * fatores internos, avaliados em comparação com os concorrentes;
  * oportunidades e ameaças são fatores do ambiente externo.
  */
+import { comVersoesDaEquipe, nomeDaOferta, ofertaDaEquipe } from "./versoesProduto";
 import { precoPago } from "@shared/quatroPs";
 import type { IStorage } from "../storage";
 import type { Class, Round, Team } from "@shared/schema";
@@ -167,7 +168,8 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
   const mixesBase = await storage.getMarketingMixesByTeamAndRound(team.id, base.id);
   const produtosTodos = (await storage.getProductsBySector(classData.sector as string)).sort((a: any, b: any) => a.orderIndex - b.orderIndex);
   const qtd = atual && atual.status !== "completed" ? atual.productCount : base.productCount;
-  const produtos = produtosTodos.slice(0, Math.max(1, qtd || 1));
+  const rodadaDosProdutos = atual && atual.status !== "completed" ? atual : base;
+  const produtos = await comVersoesDaEquipe(storage, produtosTodos.slice(0, Math.max(1, qtd || 1)), team.id, rodadaDosProdutos);
   const multiplicador = Number(estado.custos?.multiplicador) || 1;
   const nomesEquipes = new Map<string, string>();
   for (const t of await storage.getTeamsByClass(classData.id)) nomesEquipes.set(t.id, t.companyName || t.name);
@@ -189,8 +191,8 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
     const real = concorrenciaDaCategoria(setor?.id, cat.id);
     const ofertas: any[] = catEstado?.ofertas ?? [];
     const matriz: EmpresaNaMatriz[] = ofertas.map((o) => ({
-      empresa: o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa,
-      tipo: (o.tipo === "equipe" ? (o.equipeId === team.id ? "sua equipe" : "equipe") : "concorrente simulado") as EmpresaNaMatriz["tipo"],
+      empresa: nomeDaOferta(o, o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa),
+      tipo: (o.tipo === "equipe" ? (ofertaDaEquipe(o, team.id, produto.id) ? "sua equipe" : "equipe") : "concorrente simulado") as EmpresaNaMatriz["tipo"],
       preco: o.preco,
       qualidade: NOME_QUALIDADE[o.qualidade] ?? o.qualidade,
       canais: (o.canais ?? []).map((c: string) => NOME_CANAL[c] ?? c),
@@ -206,8 +208,9 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       canais: ofertas.reduce((s, o) => s + (o.canais?.length ?? 0), 0) / n,
     } : null;
 
-    const minha = ofertas.find((o) => o.tipo === "equipe" && o.equipeId === team.id);
-    const outras = ofertas.filter((o) => o !== minha);
+    const minha = ofertas.find((o) => ofertaDaEquipe(o, team.id, produto.id));
+    // A outra versão da própria equipe aparece na matriz, mas não conta como concorrente.
+    const outras = ofertas.filter((o) => o !== minha && !(o.tipo === "equipe" && o.equipeId === team.id));
     const mediaOutras = (campo: string) => (outras.length > 0 ? outras.reduce((s, o) => s + (Number(o[campo]) || 0), 0) / outras.length : 0);
     const forcas: ItemSwot[] = [];
     const fraquezas: ItemSwot[] = [];
@@ -263,7 +266,7 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
       const ordem = (q: string) => QUALIDADES.indexOf(q as any);
       const maisBaratos = outras.filter((o) => o.preco < minha.preco && ordem(o.qualidade) >= ordem(minha.qualidade));
       if (maisBaratos.length > 0) {
-        ameacas.push({ texto: `${maisBaratos.length} concorrente(s) venderam com preço menor e qualidade igual ou superior à da equipe: ${maisBaratos.map((o) => (o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa)).join(", ")}.`, criterio: "Comparação de preço e qualidade de cada concorrente com os da equipe, na rodada anterior." });
+        ameacas.push({ texto: `${maisBaratos.length} concorrente(s) venderam com preço menor e qualidade igual ou superior à da equipe: ${maisBaratos.map((o) => nomeDaOferta(o, o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa)).join(", ")}.`, criterio: "Comparação de preço e qualidade de cada concorrente com os da equipe, na rodada anterior." });
       }
     }
     for (const ne of real?.novosEntrantes ?? []) {
@@ -286,10 +289,10 @@ export async function montarAnaliseConcorrentes(storage: IStorage, classData: Cl
 
     // ---- Comparação com cada concorrente (KOTLER; KELLER, 2019, p. 304, Tabela 10.2)
     let benchmarking: Benchmarking | null = null;
-    const nomeDe = (o: any) => (o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa);
+    const nomeDe = (o: any) => nomeDaOferta(o, o.tipo === "equipe" && o.equipeId ? (nomesEquipes.get(o.equipeId) ?? o.empresa) : o.empresa);
     const ofertaAnterior = (o: any) => {
       const cA = estadoAnterior?.categorias?.find((c: any) => c.categoriaId === cat.id);
-      return (cA?.ofertas ?? []).find((x: any) => (o.tipo === "equipe" ? x.tipo === "equipe" && x.equipeId === o.equipeId : x.tipo !== "equipe" && x.empresa === o.empresa));
+      return (cA?.ofertas ?? []).find((x: any) => (o.tipo === "equipe" ? x.tipo === "equipe" && x.equipeId === o.equipeId && (x.versao ?? 1) === (o.versao ?? 1) : x.tipo !== "equipe" && x.empresa === o.empresa));
     };
     if (minha && outras.length > 0) {
       const cols = [minha, ...[...outras].sort((a, b) => b.participacaoValor - a.participacaoValor)];

@@ -1,6 +1,7 @@
 import type { IStorage } from "../storage";
 import type { Class, Round } from "@shared/schema";
 import { setorComSegmentacaoPorProduto } from "@shared/segmentacao";
+import { comVersoesDaEquipe } from "./versoesProduto";
 
 /**
  * Nov/2026 (a partir da Rodada 3 da turma Marketing II): nas turmas com
@@ -16,15 +17,17 @@ import { setorComSegmentacaoPorProduto } from "@shared/segmentacao";
 export async function produtosComSegmentacaoObrigatoria(
   storage: IStorage,
   classData: Pick<Class, "sector" | "businessType" | "name" | "createdAt"> | null | undefined,
-  round: Pick<Round, "productCount"> | null | undefined,
+  round: Round | null | undefined,
+  /** Com a equipe, inclui as segundas versões que ela tem em venda (versoesProduto.ts). */
+  teamId?: string,
 ): Promise<string[] | null> {
   if (!classData?.sector || !round) return null;
   if (classData.businessType === "b2b") return null;
   if (!setorComSegmentacaoPorProduto(classData.sector, classData)) return null;
   const produtos = await storage.getProductsBySector(classData.sector);
-  const ids = [...produtos]
+  const daRodada = [...produtos]
     .sort((a, b) => a.orderIndex - b.orderIndex)
-    .slice(0, Math.max(1, round.productCount ?? 1))
-    .map((p) => p.id);
+    .slice(0, Math.max(1, round.productCount ?? 1));
+  const ids = (teamId ? await comVersoesDaEquipe(storage, daRodada, teamId, round) : daRodada).map((p) => p.id);
   return ids.length > 0 ? ids : null;
 }

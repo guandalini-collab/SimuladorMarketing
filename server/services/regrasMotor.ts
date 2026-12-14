@@ -106,7 +106,7 @@ export const VARIANTES: VarianteRegra[] = [
     id: "alinhamento-sem-preenchimento",
     nome: "Alinhamento sem a parte de preenchimento",
     descricao:
-      "O alinhamento passa a vir só da coerência entre as decisões e as análises (SWOT, 5 Forças, BCG, PESTEL e Segmentação). Hoje 30% dele vem do preenchimento das análises, que fica perto do máximo quando as análises são entregues prontas.",
+      "O alinhamento passa a vir só da coerência entre as decisões e as análises (SWOT, 5 Forças, BCG, PESTEL e Segmentação). Antes, 30% dele vinha do preenchimento das análises, que é obrigatório para enviar a decisão. Regra em produção para turmas criadas a partir de 13/12/2026.",
     base: "Pendência 6 (10/11/2026) e complemento de 07/12/2026. O peso de 30% é parâmetro do simulador [Sem literatura].",
     regras: { pesoPreenchimentoAlinhamento: 0 },
   },
@@ -206,7 +206,7 @@ export const VARIANTES: VarianteRegra[] = [
   },
 ];
 
-import { INICIO_REGRAS_DEZ2026, modoNotaDaTurma, turmaComClv, turmaComNpsDoMercado, turmaComQuatroPsDetalhados, turmaComRegrasDez2026, turmaComMercadoPorZonas, turmaComConcorrentesPorSetor } from "@shared/regrasTurma";
+import { INICIO_REGRAS_DEZ2026, modoNotaDaTurma, turmaComClv, turmaComNpsDoMercado, turmaSemPesoDePreenchimento, turmaComQuatroPsDetalhados, turmaComRegrasDez2026, turmaComMercadoPorZonas, turmaComConcorrentesPorSetor } from "@shared/regrasTurma";
 export { INICIO_REGRAS_DEZ2026 };
 
 /** Regras em produção para uma turma, conforme a data de criação dela (shared/regrasTurma.ts). */
@@ -227,7 +227,7 @@ function turmaDeDemonstracao(classData: { name?: string | null }): boolean {
 
 export function regrasDaTurma(classData: { createdAt?: Date | string | null; name?: string | null }): RegrasMotor {
   return turmaComRegrasDez2026(classData)
-    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: modoNotaDaTurma(classData), coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: (MERCADO_POR_ZONAS_LIBERADO || turmaDeDemonstracao(classData)) && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData), quatroPs: turmaComQuatroPsDetalhados(classData), clv: turmaComClv(classData), npsDoMercado: turmaComNpsDoMercado(classData) }
+    ? { ...REGRAS_ATUAIS, rivalidadePreco: "preco-alto-sem-diferenciacao", verbaPorProdutos: "proporcional", modificadorAlinhamento: "continuo", notaRelativa: modoNotaDaTurma(classData), coerenciaSegmentoMix: "dez2026", marketplaces: "escolha", mercadoPorZonas: (MERCADO_POR_ZONAS_LIBERADO || turmaDeDemonstracao(classData)) && turmaComMercadoPorZonas(classData), concorrentesPorSetor: turmaComConcorrentesPorSetor(classData), quatroPs: turmaComQuatroPsDetalhados(classData), clv: turmaComClv(classData), npsDoMercado: turmaComNpsDoMercado(classData), ...(turmaSemPesoDePreenchimento(classData) ? { pesoPreenchimentoAlinhamento: 0 } : {}) }
     : { ...REGRAS_ATUAIS };
 }
 

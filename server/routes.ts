@@ -3528,7 +3528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const hasBcg = bcgList.some(isBcgComplete);
     const hasPestel = pestelList.some(isPestelComplete);
     const { produtosComSegmentacaoObrigatoria } = await import("./services/segmentacaoObrigatoria");
-    const produtosSegChecklist = await produtosComSegmentacaoObrigatoria(storage, classData, currentRound);
+    const produtosSegChecklist = await produtosComSegmentacaoObrigatoria(storage, classData, currentRound, team.id);
     const hasSegmentation = isSegmentationComplete(segmentationList, classData?.businessType, produtosSegChecklist);
     const hasMarketingMixDraft = mixList.length > 0;
     const isSubmitted = mixList.some(m => m.submittedAt !== null);
@@ -4794,7 +4794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!bcgList || bcgList.length === 0) missingAnalyses.push("Matriz BCG");
     if (!pestel) missingAnalyses.push("Análise PESTEL");
     const { produtosComSegmentacaoObrigatoria } = await import("./services/segmentacaoObrigatoria");
-    const produtosSegRascunho = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, activeRound);
+    const produtosSegRascunho = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, activeRound, team.id);
     if (!isSegmentationComplete(segmentationList, classDataForGate?.businessType, produtosSegRascunho)) {
       missingAnalyses.push(produtosSegRascunho ? "Segmentação de Mercado de todos os produtos" : "Segmentação de Mercado");
     }
@@ -5014,7 +5014,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // businessType da turma (as duas, em turma híbrida), cada uma com
       // pelo menos 1 item válido em cada categoria do seu formulário.
       const { produtosComSegmentacaoObrigatoria } = await import("./services/segmentacaoObrigatoria");
-      const produtosSegSubmit = await produtosComSegmentacaoObrigatoria(storage, classData, activeRound);
+      const produtosSegSubmit = await produtosComSegmentacaoObrigatoria(storage, classData, activeRound, team.id);
       if (!isSegmentationComplete(segmentationList, classData?.businessType, produtosSegSubmit)) {
         missingTools.push(produtosSegSubmit
           ? "Segmentação de Mercado de cada produto (mínimo 1 opção em cada critério)"
@@ -6690,7 +6690,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ps = await import("./services/posicionamento");
       const { produtosDaRodada } = await import("./services/analisesDaIA");
       const { categoriaDoProduto } = await import("./services/marketBulletin");
-      const produtos = (await produtosDaRodada(storage, classData, round)).map((p) => ({
+      const produtos = (await produtosDaRodada(storage, classData, round, team.id)).map((p) => ({
         id: p.id, nome: p.name, categoriaId: categoriaDoProduto(classData.sector, p)?.id ?? null,
       }));
       const { declaracoes, herdadoDaRodada } = await ps.declaracoesComHeranca(storage, team, round);
@@ -6723,7 +6723,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const v = ps.validarDeclaracao(req.body);
       if (!v.ok) return res.status(400).json({ error: v.erro });
       const { produtosDaRodada } = await import("./services/analisesDaIA");
-      if (!(await produtosDaRodada(storage, classData, round)).some((p) => p.id === v.d.productId)) {
+      if (!(await produtosDaRodada(storage, classData, round, team.id)).some((p) => p.id === v.d.productId)) {
         return res.status(400).json({ error: "Produto inválido para esta rodada" });
       }
       await ps.gravarDeclaracao(team.id, round.id, req.session.userId, v.d);
@@ -6733,6 +6733,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao gravar o posicionamento:", error);
       res.status(500).json({ error: "Não foi possível gravar o posicionamento." });
+    }
+  });
+
+  // Linhas de produtos (professor, 14/12/2026): 2ª versão de um produto (services/versoesProduto.ts).
+  app.get("/api/team/versoes/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const team = await storage.getTeamByUser(req.session.userId);
+      const round = team ? await storage.getRound(req.params.roundId) : undefined;
+      const classData = team ? await storage.getClass(team.classId) : undefined;
+      if (!team || !classData || !round || round.classId !== team.classId) return res.status(404).json({ error: "Rodada não encontrada" });
+      const { situacaoDasVersoes } = await import("./services/versoesProduto");
+      res.json({ versoes: await situacaoDasVersoes(storage, classData, team, round) });
+    } catch (error) {
+      console.error("Erro ao listar as versões:", error);
+      res.status(500).json({ error: "Não foi possível carregar as versões dos produtos." });
+    }
+  });
+
+  app.post("/api/team/versoes/:roundId", async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: "Não autenticado" });
+    try {
+      const team = await storage.getTeamByUser(req.session.userId);
+      const round = team ? await storage.getRound(req.params.roundId) : undefined;
+      const classData = team ? await storage.getClass(team.classId) : undefined;
+      if (!team || !classData || !round || round.classId !== team.classId) return res.status(404).json({ error: "Rodada não encontrada" });
+      if (recusaSeNaoLider(team, req.session.userId, res)) return;
+      if (round.status !== "active") return res.status(400).json({ error: "As versões dos produtos só mudam com a rodada aberta." });
+      const { alterarVersao } = await import("./services/versoesProduto");
+      const erro = await alterarVersao(storage, classData, team, round, req.session.userId, String(req.body?.produtoId ?? ""), String(req.body?.acao ?? ""));
+      if (erro) return res.status(400).json({ error: erro });
+      await storage.logRoundAccess(round.id, team.classId, req.session.userId, "equipe", `versao_${req.body.acao}:${req.body.produtoId}`);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Erro ao alterar a versão:", error);
+      res.status(500).json({ error: "Não foi possível gravar a mudança." });
     }
   });
 
@@ -7026,7 +7062,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const [porProduto, produtos, catalogo] = await Promise.all([
           storage.getProductResultsByTeamAndRound(team.id, anterior.id),
           storage.getTeamProductsByTeamAndRound(team.id, anterior.id),
-          storage.getProductsByClass(team.classId),
+          storage.getAllProducts(),
         ]);
         // Nome: o que a equipe deu ao produto ou, na falta, o do catálogo da turma.
         receitas = porProduto.map((p) => ({
@@ -8328,7 +8364,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (roundId) {
         const round = await storage.getRound(roundId);
         if (round && round.classId === req.params.classId) {
-          res.json(orderedProducts.slice(0, round.productCount));
+          const daRodada = orderedProducts.slice(0, round.productCount);
+          // Linhas de produtos (dez/2026): a equipe vê também as segundas versões que tem em venda.
+          const equipe = user.role === "professor" ? undefined : await storage.getTeamByUser(req.session.userId);
+          res.json(equipe ? await (await import("./services/versoesProduto")).comVersoesDaEquipe(storage, daRodada, equipe.id, round) : daRodada);
           return;
         }
       }
@@ -8599,7 +8638,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!analisesProntas && !dasEquipes && (!bcgList || bcgList.length === 0)) missingAnalyses.push("Matriz BCG");
         if (!analisesProntas && !pestel) missingAnalyses.push("Análise PESTEL");
         const { produtosComSegmentacaoObrigatoria } = await import("./services/segmentacaoObrigatoria");
-        const produtosSegEnvio = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, round);
+        const produtosSegEnvio = await produtosComSegmentacaoObrigatoria(storage, classDataForGate, round, team.id);
         if (!isSegmentationComplete(segmentationList, classDataForGate?.businessType, produtosSegEnvio)) {
           missingAnalyses.push(produtosSegEnvio ? "Segmentação de Mercado de todos os produtos" : "Segmentação de Mercado");
         }
@@ -8662,6 +8701,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { erroDeCoberturaNoEnvio } = await import("./services/coberturaZonas");
         const erroCobertura = await erroDeCoberturaNoEnvio(storage, classDataForGate, team, round, productId, mixData.distributionCoverage);
         if (erroCobertura) return res.status(400).json({ error: "Cobertura não permitida nesta rodada", details: erroCobertura });
+
+        // Linhas de produtos (dez/2026): 2ª versão em venda e diferente da primeira.
+        const { erroDeVersaoNoEnvio } = await import("./services/versoesProduto");
+        const erroVersao = await erroDeVersaoNoEnvio(storage, team, round, productId, mixData);
+        if (erroVersao) return res.status(400).json({ error: "Versões do produto", details: erroVersao });
       }
 
       const data = insertMarketingMixSchema.parse({

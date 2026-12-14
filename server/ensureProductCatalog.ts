@@ -33,6 +33,15 @@ export async function ensureProductCatalog(): Promise<void> {
              active = true`,
           [cat.name, sector.id, slug, cat.description, ordem++],
         );
+        // Linhas de produtos (dez/2026): a 2ª versão de cada produto fica
+        // inativa no catálogo e só aparece para a equipe que a lança
+        // (services/versoesProduto.ts).
+        await pool.query(
+          `INSERT INTO products (name, sector, slug, description, order_index, active)
+           VALUES ($1, $2, $3, $4, $5, false)
+           ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, active = false`,
+          [`${cat.name} (2ª versão)`, sector.id, `${slug}-v2`, cat.description, 100 + ordem],
+        );
         atualizados++;
       }
       await pool.query(

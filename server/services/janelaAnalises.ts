@@ -64,10 +64,9 @@ export async function herdarParaAJanela(storage: IStorage, janela: Janela): Prom
     // Antes da Rodada 1 não há mercado para a BCG; ela sai na preparação da rodada.
     if (classData && janela.rodadaFechada > 0) {
       const { calcularBcgDaEquipe, produtosDaRodada } = await import("./analisesDaIA");
-      const produtos = await produtosDaRodada(storage, classData, janela.round);
       for (const team of await storage.getTeamsByClass(classData.id)) {
         if ((await storage.getBcgAnalyses(team.id, janela.round.id)).length > 0) continue;
-        try { await calcularBcgDaEquipe(storage, classData, janela.round, team, produtos); }
+        try { await calcularBcgDaEquipe(storage, classData, janela.round, team, await produtosDaRodada(storage, classData, janela.round, team.id)); }
         catch (e) { console.error(`[JANELA] Falha ao calcular a BCG de ${team.name}:`, e); }
       }
     }

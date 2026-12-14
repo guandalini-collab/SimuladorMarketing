@@ -93,3 +93,15 @@ export function turmaComClv(classData: { createdAt?: Date | string | null; name?
 export function turmaComNpsDoMercado(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
   return turmaComFuncoesNaEquipe(classData);
 }
+
+/**
+ * Linhas de produtos (services/versoesProduto.ts) e alinhamento sem a parte do
+ * preenchimento das análises, autorizados em 14/12/2026. Mesmo corte das
+ * demais regras de 13/12 (nenhuma turma real criada desde então) e turmas DEMO.
+ */
+export function turmaComLinhasDeProdutos(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}
+export function turmaSemPesoDePreenchimento(classData: { createdAt?: Date | string | null; name?: string | null } | null | undefined): boolean {
+  return turmaComFuncoesNaEquipe(classData);
+}
