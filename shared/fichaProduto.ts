@@ -104,63 +104,6 @@ export const FICHAS_PETS: Record<string, FichaCategoria> = {
   },
 };
 
-/**
- * Saúde e Bem-estar (dez/2026). Exemplos ilustrativos. Suplemento alimentar só
- * pode trazer alegações autorizadas (Anvisa, RDC 243/2018 e IN 28/2018); por
- * isso os níveis diferem em ingrediente, dose, forma, sabor e embalagem, sem
- * promessa de efeito terapêutico.
- */
-export const FICHAS_SAUDE: Record<string, FichaCategoria> = {
-  "vitamina-c": {
-    qualidade: {
-      basico: "Entrada: ácido ascórbico comum, comprimido simples e embalagem econômica",
-      medio: "Intermediário: matéria-prima e controle de qualidade no padrão mais vendido em farmácias",
-      premium: "Topo de linha: matéria-prima de maior pureza, com laudo por lote e menos aditivos",
-    },
-    recursos: {
-      basico: "Só vitamina C, em comprimido",
-      intermediario: "Comprimido efervescente ou mastigável, com sabor",
-      completo: "Vitamina C combinada com zinco e vitamina D, em mais de uma forma e sabor",
-    },
-  },
-  "whey-protein": {
-    qualidade: {
-      basico: "Entrada: proteína concentrada, com mais carboidrato e gordura por dose",
-      medio: "Intermediário: concentrada de maior teor de proteína, padrão mais vendido do mercado",
-      premium: "Topo de linha: isolada ou hidrolisada, com alto teor de proteína por dose e laudo por lote",
-    },
-    recursos: {
-      basico: "Um ou dois sabores, embalagem simples",
-      intermediario: "Vários sabores e melhor dissolução na água",
-      completo: "Vários sabores, versão sem lactose, opção em dose individual e em pote",
-    },
-  },
-  "omega-3": {
-    qualidade: {
-      basico: "Entrada: óleo de peixe comum, com menor concentração de EPA e DHA por cápsula",
-      medio: "Intermediário: concentração de EPA e DHA no padrão mais vendido do mercado",
-      premium: "Topo de linha: óleo de alta concentração de EPA e DHA, com certificação de pureza",
-    },
-    recursos: {
-      basico: "Cápsula grande, frasco com menos unidades",
-      intermediario: "Cápsula menor, com vitamina E e frasco para mais dias",
-      completo: "Cápsula sem odor, versões para crianças e adultos e dose diária em uma só cápsula",
-    },
-  },
-  probiotico: {
-    qualidade: {
-      basico: "Entrada: uma cepa, com menor contagem de microrganismos vivos (UFC) por dose",
-      medio: "Intermediário: cepa identificada e contagem no padrão mais vendido do mercado",
-      premium: "Topo de linha: cepas identificadas, contagem alta e garantida até o fim da validade",
-    },
-    recursos: {
-      basico: "Cápsula ou sachê, uma única versão",
-      intermediario: "Cápsula que dispensa geladeira, com embalagem para o mês",
-      completo: "Várias cepas com fibras prebióticas, em cápsula, sachê e gotas",
-    },
-  },
-};
-
 /** Demais produtos de Pet Care (dez/2026). Exemplos ilustrativos. */
 Object.assign(FICHAS_PETS, {
   petisco: {
@@ -204,7 +147,6 @@ Object.assign(FICHAS_PETS, {
 export function fichaDaCategoria(setorId: string | undefined, categoriaId: string | undefined): FichaCategoria | null {
   if (!categoriaId) return null;
   if (setorId === "eletronicos") return FICHAS_ELETRONICOS[categoriaId] ?? null;
-  if (setorId === "saude") return FICHAS_SAUDE[categoriaId] ?? null;
   if (setorId === "pets") return FICHAS_PETS[categoriaId] ?? null;
   return null;
 }

@@ -82,7 +82,6 @@ const CATEGORY_ELASTICITY: Record<string, number> = {
   "bebidas": 1.1,
   "eletronicos": 1.8,
   "moda": 1.5,
-  "saude": 0.6,
   "educacao": 0.5,
   "servicos": 1.0,
   "tecnologia": 1.6,

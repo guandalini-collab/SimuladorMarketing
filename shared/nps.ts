@@ -8,13 +8,11 @@
  *
  * Médias [Prática de mercado]: NPS Benchmarking 2026, Opinion Box e Meio &
  * Mensagem (18/05/2026), 590 mil avaliações, 642 marcas, 50 segmentos:
- * Informática e Eletrônicos 68; Produtos para Pet 61; Farmácias 61.
- * Suplementos não têm segmento próprio: Farmácias é aproximação.
+ * Informática e Eletrônicos 68; Produtos para Pet 61.
  * A inclinação de 1,6 é parâmetro do modelo [Sem literatura].
  */
 export const NPS_MEDIO_SETOR: Readonly<Record<string, number>> = {
   eletronicos: 68,
-  saude: 61,
   pets: 61,
 };
 

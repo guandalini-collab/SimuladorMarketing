@@ -170,8 +170,8 @@ export const VARIANTES: VarianteRegra[] = [
     id: "nps-do-mercado",
     nome: "NPS a partir da média real do setor",
     descricao:
-      "A empresa com satisfação 50 fica com o NPS médio do setor no Brasil (Eletrônicos 68; Saúde 61; Pet Care 61), e não com zero; acima e abaixo dela, o NPS varia 1,6 ponto a cada ponto de satisfação. Regra em produção para turmas criadas a partir de 13/12/2026.",
-    base: "Decisão do professor (13/12/2026). NPS Benchmarking 2026, Opinion Box e Meio & Mensagem (18/05/2026) [Prática de mercado]; suplementos aproximados por Farmácias. A inclinação de 1,6 é parâmetro do simulador [Sem literatura].",
+      "A empresa com satisfação 50 fica com o NPS médio do setor no Brasil (Eletrônicos 68; Pet Care 61), e não com zero; acima e abaixo dela, o NPS varia 1,6 ponto a cada ponto de satisfação. Regra em produção para turmas criadas a partir de 13/12/2026.",
+    base: "Decisão do professor (13/12/2026). NPS Benchmarking 2026, Opinion Box e Meio & Mensagem (18/05/2026) [Prática de mercado]. A inclinação de 1,6 é parâmetro do simulador [Sem literatura].",
     regras: { npsDoMercado: true },
   },
   {
@@ -200,8 +200,8 @@ export const VARIANTES: VarianteRegra[] = [
   {
     id: "concorrentes-por-setor",
     nome: "Concorrentes com a estrutura real de cada setor",
-    descricao: "Os concorrentes simulados deixam de ser os mesmos quatro perfis em todos os setores. Eletrônicos: mercado concentrado (líder de linha ampla, vice-líder de custo-benefício, importada on-line de preço baixo e premium global). Saúde e Bem-estar: fragmentado (líder nacional, grupo com marcas importadas premium, marca nativa digital, popular de farmácia). Pet Care: multinacional, super premium de pet shop, popular de supermercado e regional do RS. Regra em produção para turmas criadas a partir de 11/12/2026.",
-    base: "Pedido do professor (10/12/2026), pendência 27. Counterpoint (smartphones no Brasil, 1º sem. 2025); BRASNUTRI/Euromonitor e Bloomberg Línea (suplementos, 2025); Mordor Intelligence (pet food no Brasil, 2025) [Prática de mercado]. Preço relativo, comunicação e lembrança iniciais: parâmetros calibrados [Sem literatura].",
+    descricao: "Os concorrentes simulados deixam de ser os mesmos quatro perfis em todos os setores. Eletrônicos: mercado concentrado (líder de linha ampla, vice-líder de custo-benefício, importada on-line de preço baixo e premium global). Pet Care: multinacional, super premium de pet shop, popular de supermercado e regional do RS. Regra em produção para turmas criadas a partir de 11/12/2026.",
+    base: "Pedido do professor (10/12/2026), pendência 27. Counterpoint (smartphones no Brasil, 1º sem. 2025); Mordor Intelligence (pet food no Brasil, 2025) [Prática de mercado]. Preço relativo, comunicação e lembrança iniciais: parâmetros calibrados [Sem literatura].",
     regras: { concorrentesPorSetor: true },
   },
 ];

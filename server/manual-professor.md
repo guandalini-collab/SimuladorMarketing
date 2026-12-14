@@ -330,7 +330,6 @@ A partir da Rodada 1, as equipes da turma disputam **o mesmo mercado**, ao mesmo
 - **Participação de mercado:** modelo de atratividade (Cooper e Nakanishi, 1988). Pesam o preço em relação ao valor percebido do produto, a lembrança de marca construída pela comunicação, a distribuição, a fidelidade e o alinhamento estratégico. As fatias de equipes e concorrentes somam 100%.
 - **Concorrentes simulados:** empresas fictícias. Nas turmas criadas até 10/12/2026, os mesmos quatro perfis em todos os setores (Alfa, líder premium; Beta, popular de volume; Gama, intermediário; Delta, regional). Nas turmas criadas a partir de 11/12/2026, os perfis seguem a estrutura do mercado real de cada setor:
   - **Eletrônicos e Tecnologia** (mercado concentrado): Alfa, líder de linha ampla; Beta, vice-líder de custo-benefício; Gama, importada de preço baixo vendida on-line; Delta, premium global.
-  - **Saúde e Bem-estar** (mercado fragmentado): Alfa, líder nacional de linha ampla; Beta, grupo nacional com marcas importadas premium; Gama, marca nativa digital; Delta, popular de farmácia e atacado.
   - **Pet Care:** Alfa, multinacional de supermercado e pet shop; Beta, nacional super premium de pet shop; Gama, popular de volume (supermercado e atacado); Delta, regional forte no RS.
   
   Os concorrentes reagem a cortes de preço e a aumentos de comunicação das equipes e, desde novembro de 2026, também à equipe que lidera a categoria (Seção 10.4). O campo **Número de Concorrentes** da turma define quantos entram (de 1 a 12; acima de 4, os perfis se repetem com numeração).
@@ -348,10 +347,10 @@ Nessas turmas, a Praça deixa de ser só o Rio Grande do Sul. O mercado é o Bra
 - **Marca fora do RS:** a equipe começa conhecida só no RS. Em SC, PR e no restante do Brasil, a lembrança de marca começa em 2%.
 - **Presença nas lojas:** ao entrar em SC/PR ou no restante do Brasil, a equipe começa com presença em 10% dos pontos de venda da região, que cresce 5 pontos por rodada em que ela continua cobrindo a região, até 100%. Quem deixa de cobrir a região perde a presença conquistada. Parâmetros do modelo; a ideia de presença que cresce com o tempo é a distribuição numérica da prática de mercado (Bendle et al., 2016).
 - **Mídias por abrangência:** mídias digitais e de display alcançam todas as regiões que a equipe cobre; TV, rádio, jornal, revista, cinema, painéis digitais e product placement do catálogo alcançam o RS; carro de som, panfletos, busdoor, front light, outdoor, mobiliário urbano, empena, envelopamento de frota, telas em elevadores, táxis e metrô, mala direta, brindes e telemarketing alcançam Frederico Westphalen. O catálogo traz também TV, rádio e jornal **— Região Sul** e **— Nacional**, com preço proporcional à audiência (Kantar IBOPE Media, 2026): Região Sul ≈ 2,14 vezes o preço do RS e Nacional ≈ 17,4 vezes. Esses formatos só aparecem para as turmas com mercado por regiões. O mesmo investimento rende menos lembrança numa região maior.
-- **Frete:** sai das vendas, como percentual da receita vendida em cada região, crescendo com a distância (proporções da tabela de contrato dos Correios, 2025) e calibrado para que uma empresa nacional tenha o custo logístico médio do ILOS (2026): Eletrônicos 0,48% em FW, 0,76% no restante do RS, 2,31% em SC/PR e 3,22% no restante do Brasil; Saúde e Bem-estar e Pet Care 1,50%, 2,41%, 7,33% e 10,18%. A despesa administrativa foi recalibrada para que a empresa média de cobertura estadual mantenha a margem líquida real do setor.
+- **Frete:** sai das vendas, como percentual da receita vendida em cada região, crescendo com a distância (proporções da tabela de contrato dos Correios, 2025) e calibrado para que uma empresa nacional tenha o custo logístico médio do ILOS (2026): Eletrônicos 0,48% em FW, 0,76% no restante do RS, 2,31% em SC/PR e 3,22% no restante do Brasil; Pet Care 1,50%, 2,41%, 7,33% e 10,18%. A despesa administrativa foi recalibrada para que a empresa média de cobertura estadual mantenha a margem líquida real do setor.
 - **Canais e estrutura por região:** a cobertura não tem custo fixo próprio. O custo dos canais e a parte fixa da despesa administrativa são cobrados uma vez por região atendida (estadual 1, Região Sul 2, Nacional 3). A aba **Praça** mostra essa regra, e a conferência da verba no envio já considera o custo multiplicado.
 - **Escala:** o custo unitário cai 10% a cada vez que o volume vendido dobra em relação ao volume de referência (participação justa no mercado do RS) e sobe quando o volume é menor, entre 95% e 125% do custo-base.
-- **Tipo de produto e canais:** produtos de conveniência (Vitamina C, Whey Protein, Ômega 3, Probiótico, Ração seca, Petisco, Brinquedo) precisam de mais canais para alcançar o mercado; produtos de compra comparada (Smartphone, Notebook, Tablet, Smartwatch, Caminha) alcançam o mercado com menos canais (Kotler e Armstrong, 2015, Tabela 8.1). O alcance dos canais é 1 − e^(−k × nº de canais), com k = 0,35 na conveniência e 0,9 na compra comparada (parâmetros do modelo).
+- **Tipo de produto e canais:** produtos de conveniência (Ração seca, Petisco, Brinquedo) precisam de mais canais para alcançar o mercado; produtos de compra comparada (Smartphone, Notebook, Tablet, Smartwatch, Caminha) alcançam o mercado com menos canais (Kotler e Armstrong, 2015, Tabela 8.1). O alcance dos canais é 1 − e^(−k × nº de canais), com k = 0,35 na conveniência e 0,9 na compra comparada (parâmetros do modelo).
 - **Participação de mercado:** medida no Rio Grande do Sul (FW e restante do RS), mercado em que todas as empresas atuam; por isso a soma dá 100% e a participação relativa da Matriz BCG continua comparável entre as empresas. As vendas fora do RS entram na receita e no lucro.
 - **Relatório gerencial:** a seção 4 traz, por produto, as vendas de cada região atendida: unidades, receita, frete, lembrança da marca e presença nas lojas.
 - **Telas:** a Análise de concorrentes e as Rodadas anteriores mostram a cobertura com os nomes Estadual, Região Sul e Nacional.
@@ -408,27 +407,22 @@ Estas regras foram incluídas para aumentar a dificuldade do jogo: repetir a dec
 - **Desgaste da propaganda (H3):** Repetir a mesma combinação de mídias (75% ou mais das mídias em comum) reduz a eficácia da comunicação em 15 pontos percentuais por semana seguida, até o mínimo de 55%. O custo das mídias não muda. No Manual do Aluno: A.5.
 - **Custo com dólar e inflação (H4):** O custo unitário dos produtos acompanha o dólar (PTAX) e o IPCA reais: multiplicador = [1 + repasse × (dólar atual ÷ dólar da 1ª rodada − 1)] × (1 + IPCA 12 meses)^(semanas ÷ 52), limitado entre 0,7 e 1,5. Repasse cambial: 0,6 em Eletrônicos e 0,25 nos demais setores (parâmetro do modelo). No Manual do Aluno: A.7.
 - **Custo por canal (D):** Cada canal de distribuição tem custo próprio (Seção 10.2). No Manual do Aluno: 7.3 e Apêndice B.
-- **Segmentação por produto (E1):** Nas turmas B2C e híbridas do setor Eletrônicos (e, nas turmas criadas a partir de 13/12/2026, também de Saúde e Bem-estar e de Pet Care), a equipe define o público-alvo de cada produto marcando opções prontas em tópicos dos quatro critérios (até 2 opções por tópico; pelo menos 3 tópicos por critério). A demanda de cada produto se divide entre cinco segmentos de consumidores (Jovem conectado, Profissional exigente, Família prática, Econômico e Sênior), com pesos próprios por categoria. Cada segmento reage de modo diferente ao preço, à qualidade, aos canais e às mídias; a oferta ganha atratividade no segmento que a equipe mirou, na proporção da aderência da segmentação (coerência interna, completude e nitidez do público), e perde um pouco nos demais. Os concorrentes também têm público: Alfa, Profissional exigente; Beta, Econômico; Gama, Jovem conectado; Delta, Família prática. Nas turmas B2B e nas turmas de Saúde e de Pet Care criadas antes de 13/12/2026, a segmentação é em texto livre e não entra no cálculo da demanda. No Manual do Aluno: 6.5, A.3 e Apêndice B.
-- **Segmentos de Saúde e Bem-estar e de Pet Care (turmas criadas a partir de 13/12/2026):** o funcionamento é o mesmo, com tópicos do setor (interesses, benefício buscado, frequência e ocasião de compra, forma de pagamento) e cinco segmentos próprios.
+- **Segmentação por produto (E1):** Nas turmas B2C e híbridas do setor Eletrônicos (e, nas turmas criadas a partir de 13/12/2026, também de Pet Care), a equipe define o público-alvo de cada produto marcando opções prontas em tópicos dos quatro critérios (até 2 opções por tópico; pelo menos 3 tópicos por critério). A demanda de cada produto se divide entre cinco segmentos de consumidores (Jovem conectado, Profissional exigente, Família prática, Econômico e Sênior), com pesos próprios por categoria. Cada segmento reage de modo diferente ao preço, à qualidade, aos canais e às mídias; a oferta ganha atratividade no segmento que a equipe mirou, na proporção da aderência da segmentação (coerência interna, completude e nitidez do público), e perde um pouco nos demais. Os concorrentes também têm público: Alfa, Profissional exigente; Beta, Econômico; Gama, Jovem conectado; Delta, Família prática. Nas turmas B2B e nas turmas de Pet Care criadas antes de 13/12/2026, a segmentação é em texto livre e não entra no cálculo da demanda. No Manual do Aluno: 6.5, A.3 e Apêndice B.
+- **Segmentos de Pet Care (turmas criadas a partir de 13/12/2026):** o funcionamento é o mesmo, com tópicos do setor (interesses, benefício buscado, frequência e ocasião de compra, forma de pagamento) e cinco segmentos próprios.
 
 | Setor | Segmento | Participação na demanda de cada produto |
 |---|---|---|
-| Saúde | Praticante de treino | Vitamina C 15%; Whey 50%; Ômega 3 20%; Probiótico 14% |
-| Saúde | Bem-estar exigente | Vitamina C 15%; Whey 22%; Ômega 3 27%; Probiótico 30% |
-| Saúde | Família cuidadosa | Vitamina C 35%; Whey 12%; Ômega 3 18%; Probiótico 28% |
-| Saúde | Econômico | Vitamina C 20%; Whey 10%; Ômega 3 10%; Probiótico 10% |
-| Saúde | Sênior | Vitamina C 15%; Whey 6%; Ômega 3 25%; Probiótico 18% |
 | Pet Care | Tutor jovem conectado | Ração 18%; Petisco 24%; Brinquedo 28%; Caminha 22% |
 | Pet Care | Tutor exigente | Ração 17%; Petisco 22%; Brinquedo 25%; Caminha 28% |
 | Pet Care | Família com pet | Ração 30%; Petisco 28%; Brinquedo 30%; Caminha 27% |
 | Pet Care | Econômico | Ração 25%; Petisco 14%; Brinquedo 9%; Caminha 11% |
 | Pet Care | Sênior | Ração 10%; Petisco 12%; Brinquedo 8%; Caminha 12% |
 
-  Público dos concorrentes em Saúde: Alfa, Família cuidadosa; Beta, Bem-estar exigente; Gama, Praticante de treino; Delta, Econômico. Em Pet Care: Alfa e Delta, Família com pet; Beta, Tutor exigente; Gama, Econômico. Perfis e pesos são parâmetros do simulador; nenhuma fonte aberta mede a demanda por segmento em cada produto. A direção dos números vem de pesquisas. Em suplementos, 62,9% dos consumidores compram pela internet, a farmácia é o principal ponto físico (66,5%) e custo-benefício é o critério mais citado (61%) (ATLASINTEL, 2026). Para pets, o alimento é comprado em pet shop (46%), loja de alimentação animal (45%), loja on-line (27%) e supermercado (25%) (OPINION BOX, 2026), e 71% das classes C, D e E preferem lojas físicas (PWC, 2023).
+  Público dos concorrentes: Alfa e Delta, Família com pet; Beta, Tutor exigente; Gama, Econômico. Perfis e pesos são parâmetros do simulador; nenhuma fonte aberta mede a demanda por segmento em cada produto. A direção dos números vem de pesquisas. Para pets, o alimento é comprado em pet shop (46%), loja de alimentação animal (45%), loja on-line (27%) e supermercado (25%) (OPINION BOX, 2026), e 71% das classes C, D e E preferem lojas físicas (PWC, 2023).
 - **Ficha do produto (G):** na aba **Produto**, as opções de qualidade e de características passam a descrever o que cada nível representa naquele produto (exemplos de mercado, como "aparelho de entrada, corpo em plástico" ou "câmeras múltiplas com zoom óptico"), e um quadro mostra o preço médio de referência, com a fonte, e o **custo unitário estimado** da combinação escolhida, antes do efeito do dólar e da inflação. As descrições são ilustrativas e não mudam o cálculo, que continua usando os fatores de valor percebido e de custo. No Manual do Aluno: Apêndice C.
 - **Onde está a explicação de cada número (B):** nas telas de resultados, cada indicador mostra a seção do Manual do Aluno em que está a sua definição e a fórmula (por exemplo, "Manual do Aluno, A.11"); o DRE, o Orçamento e os Insights de Mercado também indicam a seção correspondente. O card de cada produto mostra o que o mercado leu da segmentação (segmento identificado, aderência e número de combinações contraditórias), sem interpretar. O sistema aponta a fonte; a interpretação fica com a equipe. No Manual do Aluno: capítulo 11 e seção A.11.
 - **Preço anterior, custo de produção e rodadas anteriores (novembro de 2026, Rodada 3):** só exibição; nenhum cálculo muda. Na aba **Produto**, um quadro destacado mostra o **custo de produção por unidade** da qualidade e das características escolhidas (antes do dólar e da inflação da semana) e, ao lado, o custo efetivamente cobrado na rodada anterior (já com o multiplicador de custo daquela semana) e as unidades vendidas. Na aba **Preço**, abaixo do campo de valor, aparece o preço praticado pela equipe na rodada anterior. No menu de consulta, a tela **Rodadas anteriores** mostra, para cada rodada encerrada (a rodada de teste não aparece), as decisões de cada produto (qualidade, características, posicionamento, estratégia de preço, preço, canais, cobertura e mídias com valores) e o resultado (unidades vendidas, custo de produção por unidade, receita bruta, custos totais, lucro e participação). O Manual do Aluno ganhou um exemplo resolvido de como calcular o custo da unidade vendida e o preço mínimo sem prejuízo (C.5) e explicita que o IR e a CSLL incidem sobre o resultado da empresa (A.7).
-- **Análise de concorrentes (novembro de 2026, Rodada 3):** só exibição; nenhum cálculo muda. Nova tela no menu de consulta dos alunos, por produto, com o roteiro de análise da concorrência: (1) concorrentes diretos (equipes, concorrentes simulados e marcas reais), indiretos (substitutos) e novos entrantes; (2) comparação das empresas do jogo na última rodada encerrada (preço, qualidade, canais, cobertura, participação e unidades; o valor investido em comunicação das outras empresas não aparece, como no mercado real); (3) marcas reais no Brasil, com até três dados, sempre com fonte, período e critério: vendas no Brasil (Omdia, 2025, só smartphones), uso no Brasil medido por acessos à internet (StatCounter, smartphones e tablets) e mercado mundial (Omdia para tablets e Counterpoint para smartwatches); onde não há fonte aberta, aparece "não divulgado"; (4) SWOT em relação aos concorrentes, conforme Kotler e Keller (2019, p. 52-55; 15. ed.), com o número e o critério de cada item (forças e fraquezas comparadas com a média dos concorrentes; oportunidades e ameaças do ambiente externo: calendário, preferência da semana, custo, reação ao líder, concorrentes mais baratos com qualidade igual ou superior e novas marcas); (5) pontos cegos dos concorrentes (qualidades, canais e coberturas que nenhuma empresa usou). Tudo é calculado; não há texto livre de IA nem recomendação. Os dados das marcas reais foram pesquisados em 10/11/2026 e ficam em shared/marcasReais.ts; devem ser revisados a cada semestre. Em Saúde e Pet Care (pesquisa de 13/12/2026), o uso no Brasil é a parcela de entrevistados que declaram usar a marca (AtlasIntel, jan. 2026, para whey protein; Opinion Box, fev. 2026, para ração). Vitamina C, ômega 3, probiótico, petisco, brinquedo e caminha trazem só marcas encontradas à venda em grandes redes, sem percentual, porque não há dado aberto. No Manual do Aluno: Apêndice D.
+- **Análise de concorrentes (novembro de 2026, Rodada 3):** só exibição; nenhum cálculo muda. Nova tela no menu de consulta dos alunos, por produto, com o roteiro de análise da concorrência: (1) concorrentes diretos (equipes, concorrentes simulados e marcas reais), indiretos (substitutos) e novos entrantes; (2) comparação das empresas do jogo na última rodada encerrada (preço, qualidade, canais, cobertura, participação e unidades; o valor investido em comunicação das outras empresas não aparece, como no mercado real); (3) marcas reais no Brasil, com até três dados, sempre com fonte, período e critério: vendas no Brasil (Omdia, 2025, só smartphones), uso no Brasil medido por acessos à internet (StatCounter, smartphones e tablets) e mercado mundial (Omdia para tablets e Counterpoint para smartwatches); onde não há fonte aberta, aparece "não divulgado"; (4) SWOT em relação aos concorrentes, conforme Kotler e Keller (2019, p. 52-55; 15. ed.), com o número e o critério de cada item (forças e fraquezas comparadas com a média dos concorrentes; oportunidades e ameaças do ambiente externo: calendário, preferência da semana, custo, reação ao líder, concorrentes mais baratos com qualidade igual ou superior e novas marcas); (5) pontos cegos dos concorrentes (qualidades, canais e coberturas que nenhuma empresa usou). Tudo é calculado; não há texto livre de IA nem recomendação. Os dados das marcas reais foram pesquisados em 10/11/2026 e ficam em shared/marcasReais.ts; devem ser revisados a cada semestre. Em Pet Care (pesquisa de 13/12/2026), o uso no Brasil é a parcela de entrevistados que declaram usar a marca (Opinion Box, fev. 2026, para ração). Petisco, brinquedo e caminha trazem só marcas encontradas à venda em grandes redes, sem percentual, porque não há dado aberto. No Manual do Aluno: Apêndice D.
 - **Comparação com cada concorrente e fatores das 5 Forças (17/11/2026):** só exibição; nenhum cálculo muda. (a) Na Análise de concorrentes, a etapa 2 virou uma tabela no formato da Tabela 10.2 de Kotler e Keller (2019, p. 304): empresas nas colunas (a equipe na primeira) e atributos nas linhas (participação, variação da participação, unidades, preço, qualidade, número de canais e cobertura), alinhados às áreas de forças e fraquezas dos concorrentes de Porter (2008a, p. 81-82, Figura 3-2). Cada célula compara a equipe com aquela empresa: verde (▲) melhor, vermelho (▼) pior, amarelo (●) parecido, isto é, diferença de até 10% nos números ou o mesmo nível nas escalas. Preço e variação da participação ficam sem cor, por decisão do professor: preço alto ou baixo depende do posicionamento. Conscientização, assistência técnica e equipe de vendas não são simuladas e não aparecem. (b) Na aba 5 Forças de Porter, abaixo da nota de cada força, aparecem os fatores de Porter (2008a, cap. 1) com os dados do jogo de cada produto (número de concorrentes, participação da líder e das quatro maiores, crescimento, diferenciação, novas marcas com fonte, canais, lembrança de marca média, substitutos, presença no varejo, custo dos insumos); os fatores sem dado aparecem como "não simulado no jogo". As notas continuam as da IA, porque as regras do alinhamento usam essas notas; calcular as notas a partir dos fatores ficou para dezembro (decisão de 17/11/2026). No Manual do Aluno: Apêndice D.3 e D.7.
 - **Resultados por rodada (novembro de 2026, Rodada 3):** no topo da tela Resultados do aluno, os botões "Ver rodada" mostram os KPIs, os cards dos produtos, o DRE e o balanço de qualquer rodada encerrada (a de teste não aparece), com os valores gravados no fechamento; a última rodada continua aberta por padrão. Nos gráficos de evolução, a rodada escolhida aparece destacada. Só exibição; nada é recalculado. Nas Rodadas 1 e 2, o imposto aparece como foi gravado (cálculo antigo). No Manual do Aluno: Apêndice E.
 - **Textos revistos conforme Kotler e Keller (2019) (novembro de 2026):** só texto; nenhum cálculo muda. A estratégia de **desnatamento** passou a ser descrita como preço que começa alto e é reduzido aos poucos com o tempo (p. 514-515), na tela de decisão, no relatório da rodada e no Manual do Aluno (Quadro 4 e glossário); antes, dizia-se "preço alto para maximizar a margem". A fonte da Matriz BCG (Quadro 2 do Manual do Aluno) registra a ressalva do livro de que os modelos de portfólio caíram em desuso por serem considerados simplistas e subjetivos (p. 45). Penetração (p. 514), preço competitivo, que corresponde ao preço de mercado (p. 527), e preço baseado em valor, que corresponde ao preço de valor percebido (p. 524), já estavam conformes.
@@ -469,7 +463,6 @@ Cada linha traz os principais problemas identificados naquela equipe (por exempl
 O score de alinhamento combina dois blocos: 70% mede a coerência entre as cinco ferramentas de diagnóstico e as decisões de Mix de Marketing realmente tomadas; 30% mede a completude das cinco ferramentas. Nas turmas com análises prontas, quatro delas são entregues pelo sistema, e o score passa a medir a coerência entre as decisões da equipe, o diagnóstico da rodada e a Segmentação feita pela equipe. Como a SWOT e a PESTEL são escritas pela IA, a busca de palavras no texto delas (como "lei", "inflação" ou "digital") não tira pontos da equipe nessas turmas; as inconsistências vêm das 5 Forças, da posição na Matriz BCG e da Segmentação. Se alguma análise da rodada não puder ser gerada (falha da IA), a equipe fica sem score de alinhamento naquela rodada: o motor usa efeito neutro, e o peso do alinhamento na nota é redistribuído. Os detalhes teóricos desse mecanismo estão no Apêndice A.3.
 
 **Segmentação de cada produto no alinhamento (a partir da Rodada 3 da turma Marketing II).** Nas turmas com segmentação por produto, o alinhamento de cada produto lê a segmentação daquele produto, e não mais a Visão geral da equipe. As três regras e as pontuações não mudaram: público premium com preço abaixo de 67% do preço de referência da categoria (−18 na parte da Segmentação, que vale 100), público popular com preço acima de 133% da referência (−18) e consumidor digital sem e-commerce nem marketplace (−15); segmentação incompleta, −30. A parte da Segmentação pesa 20% dos 70% de coerência, ou seja, cada ponto dela vale 0,14 ponto na nota de alinhamento. Mudou só de onde vem a informação, que agora são as opções marcadas: **público premium** = classe A ou B1, valor Status ou benefício Design e marca; **público popular** = classe C2 ou D-E, benefício Preço baixo, valor Economia ou fidelidade Troca por promoção; **consumidor digital** = estilo Conectado ou gamer ou interesse Redes sociais. Rodadas já encerradas não mudam: sem segmentação do produto, vale a Visão geral, como antes. Na simulação feita com os dados da Rodada 2 (10/11/2026), o alinhamento das três equipes que já tinham segmentado cada produto ficou idêntico; a equipe que só tinha a Visão geral passaria de 92 para 72, situação que, nas rodadas novas, o envio da decisão impede ao exigir a segmentação de todos os produtos. Regras novas ligando o segmento a outros elementos do mix ficam para a revisão de dezembro.
-
 
 **Leitura correta da nota de alinhamento (novembro de 2026).** O alinhamento mede a coerência entre as decisões do mix e as análises da rodada; não mede lucro nem resultado no mercado. Uma equipe pode ter coerência alta e prejuízo (por exemplo, vendendo abaixo do custo). Por isso, os níveis passaram a se chamar "Coerência alta" (90 a 100), "Coerência boa" (70 a 89), "Coerência média" (50 a 69), "Coerência baixa" (30 a 49) e "Coerência crítica" (abaixo de 30), no lugar de "Excelente", "Bom", "Médio", "Fraco" e "Crítico"; o card do aluno e este relatório trazem o aviso. As faixas e o cálculo não mudaram. Dois efeitos a conhecer: (1) como as análises da rodada vêm prontas, os 30% referentes ao preenchimento das ferramentas ficam praticamente garantidos, e as notas tendem a ficar acima de 90 para todas as equipes; (2) na nota da rodada, o alinhamento pesa 10% e é comparado entre as equipes, de modo que pequenas diferenças (por exemplo, 92 contra 94) viram 0 contra 100 nesse item. A revisão do cálculo (retirar os 30% garantidos, incluir verificações econômicas e rever a nota relativa) está prevista para dezembro, fora do período de rodadas.
 
@@ -577,7 +570,6 @@ No painel, o botão **Relatório da rodada** abre, para cada rodada encerrada, u
 
 Os números são recalculados, na hora, a partir do que ficou gravado no fechamento, com as fórmulas do motor (Manual do Aluno, A.7 e C.5). A distribuição e as despesas administrativas de cada produto são obtidas por diferença entre os valores gravados. As frases são fixas e preenchidas com os números; não há texto livre da IA. Os limites (10%, 1%, 0,5 e 70%) são parâmetros do relatório, escolhidos para destacar casos claros, e não regras do jogo.
 
-
 ### 11.7 Ver como equipe (somente leitura)
 
 No painel, o botão verde **Ver como equipe** abre as telas do aluno exatamente como a equipe escolhida vê (Resultados, Rodadas anteriores, Análise de concorrentes, Mix de Marketing e as demais). Serve para conferir o que os alunos estão vendo e para explicar um resultado com a tela deles aberta. Uma diferença: entre a preparação (180 minutos antes da abertura) e a abertura, o professor neste modo já vê o Boletim da semana e as análises prontas da próxima rodada, que os alunos só verão quando ela abrir.
@@ -594,7 +586,6 @@ Em cada linha da tabela "Produto a produto" e no quadro "Para onde foi cada R$ 1
 - **Números que aparecem nas telas:** preço praticado (aba Preço e Rodadas anteriores); preço de referência (ficha do produto); custo de produção por unidade (quadro da aba Produto e Rodadas anteriores); unidades vendidas (Rodadas anteriores, aba Preço e Análise de concorrentes); participação por produto (Análise de concorrentes); comunicação (aba Promoção); distribuição (aba Praça); receita e lucro do produto (card do produto em Resultados e Rodadas anteriores); composição de cada R$ 100 e resultado da empresa (DRE); verba (Orçamento); segmentação lida (card do produto).
 - **Números que a equipe calcula (Manual do Aluno, C.5):** quanto recebe por unidade (preço × 0,88); sobra por unidade; despesas por unidade; custo total por unidade; preço mínimo sem prejuízo (custo total ÷ 0,88).
 - **O que não aparece separado na tela do aluno:** despesas administrativas por produto (só o total no DRE; fórmula na A.7); comunicação e distribuição, que o DRE soma em "Despesas com vendas" (separadas nas abas Promoção e Praça). A nota e os alertas do alinhamento estratégico aparecem para o aluno no card "Alinhamento Estratégico" da tela Resultados.
-
 
 #### CLV: valor do cliente ao longo do tempo (turmas criadas a partir de 13/12/2026)
 
@@ -616,9 +607,6 @@ O CLV aparece na tela de Resultados e **não entra na nota**. Ele estima quanto 
 | Tablet | 4 anos | S&P Global/451 Research (mar. 2024), consultado em resumo; valor próximo dos 4,2 anos do consumidor dos Estados Unidos em 2020 (Statista, em resumo). Não é dado brasileiro |
 | Notebook | 5 anos | Idem |
 | Smartwatch | 2,5 anos | Clutch, 379 usuários de dispositivos vestíveis em geral: 59% trocam a cada 2 a 3 anos |
-| Whey Protein e Vitamina C | 1 mês | Duração da embalagem com uma dose por dia |
-| Ômega 3 | 1 mês | Duração da embalagem: 60 cápsulas, com 2 a 3 por dia na instrução dos fabricantes (páginas de produtos da Pague Menos, 13/12/2026) |
-| Probiótico | 1 mês | Duração da embalagem: 30 cápsulas, com 1 por dia na instrução dos fabricantes (páginas de produtos da Pague Menos e da Drogal, 13/12/2026) |
 | Ração seca e Petisco | 1 mês | Sebrae (jun. 2024): 67% compram para o pet a cada 15 a 30 dias; não separa por produto |
 | Brinquedo | 3 meses | GlobalPETS (set. 2026), 7 países com o Brasil; produtos de enriquecimento em geral |
 | Caminha | Não calculado | Sem fonte |
@@ -633,7 +621,6 @@ O CLV aparece na tela de Resultados e **não entra na nota**. Ele estima quanto 
 |---|---|---|
 | Eletrônicos e Tecnologia | 68 | Informática e Eletrônicos |
 | Pet Care | 61 | Produtos para Pet |
-| Saúde e Bem-estar | 61 | Farmácias (aproximação: suplementos não têm segmento próprio) |
 
 **Exemplo:** em Eletrônicos, satisfação 45 dá NPS 68 + (45 − 50) × 1,6 = 60.
 
@@ -781,45 +768,25 @@ A pontuação de Alinhamento Estratégico (Seção 11.2) não é uma ferramenta 
 Os setores disponíveis para configurar uma turma (Seção 3) são:
 
 1. Eletrônicos e Tecnologia
-2. Alimentos e Bebidas
-3. Vestuário e Moda
-4. Cosméticos e Beleza
-5. Móveis e Decoração
-6. Automotivo
-7. Esportes e Fitness
-8. Saúde e Bem-estar
-9. Educação e Cursos
-10. Pet Care
-11. Construção e Materiais (não é oferecido para turmas novas desde out/2026: a verba real de marketing do setor, 1% da receita, não paga nenhuma mídia no jogo; turmas que já usam o setor continuam funcionando)
-12. Entretenimento e Mídia
+2. Pet Care
 
-Cada setor tem quatro categorias de produto associadas e dados de referência de tamanho de mercado e crescimento, com fonte e ano (Seção 3.1). Os números vêm de entidades setoriais e órgãos oficiais (base 2024 na maioria dos setores) e são revisados uma vez por ano. Alguns são estimativas, e isso aparece indicado na tela:
+Cada setor tem quatro categorias de produto associadas e dados de referência de tamanho de mercado e crescimento, com fonte e ano (Seção 3.1). Os números vêm de entidades setoriais (base 2024) e são revisados uma vez por ano:
 
 | Setor | Tamanho de referência | Crescimento | Fonte principal |
 |---|---|---|---|
 | Eletrônicos e Tecnologia | R$ 227 bi | 11% | Abinee (2024) |
-| Alimentos e Bebidas | R$ 918 bi (mercado interno) | 6,1% (real) | ABIA (2024) |
-| Vestuário e Moda | R$ 215 bi | 7% | Abit (2024) |
-| Cosméticos e Beleza | cerca de R$ 200 bi (estimativa) | 7% | Abihpec/Euromonitor (2024) |
-| Móveis e Decoração | R$ 91,5 bi | 12,1% | Abimóvel (2024) |
-| Automotivo (reposição de autopeças) | R$ 43 bi | 3,3% | McKinsey para Sindipeças/Abipeças (2024) |
-| Esportes e Fitness | R$ 183,4 bi (PIB do Esporte, estimativa) | 8% | Sou do Esporte/EY (2023); Abenutri (2024) |
-| Saúde e Bem-estar | R$ 160,7 bi (mercado farmacêutico) | 12,9% | CMED/Anvisa (2024) |
-| Educação e Cursos | R$ 44,7 bi (graduação privada, estimativa) | 3,3% | Censo INEP 2024; Hoper/ABMES |
 | Pet Care | R$ 77 bi | 12,1% | Abinpet/Instituto Pet Brasil (2024) |
-| Construção e Materiais | R$ 318,6 bi | 6,1% | Abramat/Ecconit (2024) |
-| Entretenimento e Mídia | cerca de R$ 279 bi (estimativa) | 6,7% | PwC (2024) |
 
-Atenção: em alguns setores, o dado disponível cobre um recorte diferente dos produtos do jogo. Em Saúde e Bem-estar, por exemplo, o número é do mercado farmacêutico, enquanto as categorias do jogo são suplementos. Ajuste os campos da turma se quiser um recorte mais próximo.
+O dado de cada setor cobre mais do que os produtos do jogo. Ajuste os campos da turma se quiser um recorte mais próximo.
 
 ### B.1 Preço médio de cada categoria
 
 Cada categoria tem um **preço médio real**, usado como referência de preço no cálculo dos resultados e mostrado aos alunos na Análise de Mercado (aba Setor), com a unidade e a fonte. A ordem de preferência das fontes é:
 
-1. **Fonte institucional**, quando existe (IDC, Procon, as próprias empresas, pesquisa Hoper/ABMES).
+1. **Fonte institucional**, quando existe (por exemplo, IDC).
 2. **Levantamento de preços em lojas online**: mediana das ofertas reunidas no comparador Buscapé em 17/10/2026, sem kits nem pacotes. Reflete o mercado de massa e o varejo on-line, que pode ficar acima do preço de gôndola em itens de supermercado.
 
-A coluna Confiança indica **alta** (fonte institucional), **média** (levantamento com muitas ofertas) ou **baixa** (poucas ofertas). Em Educação e Entretenimento, que são **serviços**, o preço é uma mensalidade, assinatura ou ingresso.
+A coluna Confiança indica **alta** (fonte institucional), **média** (levantamento com muitas ofertas) ou **baixa** (poucas ofertas).
 
 | Setor | Categoria | Unidade | Preço médio | Confiança |
 |---|---|---|---|---|
@@ -827,72 +794,22 @@ A coluna Confiança indica **alta** (fonte institucional), **média** (levantame
 | Eletrônicos e Tecnologia | Tablet | unidade | R$ 1.573,00 | média |
 | Eletrônicos e Tecnologia | Notebook | unidade | R$ 3.430,00 | média |
 | Eletrônicos e Tecnologia | Smartwatch | unidade | R$ 1.564,00 | média |
-| Alimentos e Bebidas | Refrigerante | garrafa 2 L | R$ 14,90 | média |
-| Alimentos e Bebidas | Suco Natural | 1 L (integral) | R$ 30,22 | baixa |
-| Alimentos e Bebidas | Snack Saudável | unidade (barra) | R$ 16,99 | média |
-| Alimentos e Bebidas | Chocolate | barra 90 g | R$ 11,83 | alta |
-| Vestuário e Moda | Tênis Esportivo | par | R$ 98,90 | média |
-| Vestuário e Moda | Jaqueta | unidade | R$ 192,95 | média |
-| Vestuário e Moda | Mochila | unidade | R$ 238,25 | média |
-| Vestuário e Moda | Relógio de Pulso | unidade (analógico) | R$ 389,90 | média |
-| Cosméticos e Beleza | Perfume | frasco 100 ml | R$ 123,41 | média |
-| Cosméticos e Beleza | Creme Facial | unidade | R$ 53,90 | média |
-| Cosméticos e Beleza | Shampoo | frasco | R$ 32,99 | média |
-| Cosméticos e Beleza | Batom | unidade | R$ 30,08 | média |
-| Móveis e Decoração | Sofá | unidade (3 lugares) | R$ 1.437,34 | média |
-| Móveis e Decoração | Mesa de Jantar | unidade (4 lugares) | R$ 828,73 | média |
-| Móveis e Decoração | Luminária | unidade (de mesa) | R$ 75,91 | média |
-| Móveis e Decoração | Estante | unidade | R$ 343,77 | média |
-| Automotivo | Óleo de Motor | 1 L (sintético 5W30) | R$ 52,08 | média |
-| Automotivo | Filtro de Ar | unidade | R$ 22,84 | baixa |
-| Automotivo | Pastilha de Freio | jogo (dianteira) | R$ 116,41 | média |
-| Automotivo | Amortecedor | unidade (dianteiro) | R$ 400,50 | média |
-| Esportes e Fitness | Tênis de Corrida | par | R$ 341,24 | média |
-| Esportes e Fitness | Bicicleta | unidade (aro 29) | R$ 1.145,37 | média |
-| Esportes e Fitness | Bola de Futebol | unidade | R$ 132,40 | média |
-| Esportes e Fitness | Smartband | unidade | R$ 354,02 | média |
-| Saúde e Bem-estar | Vitamina C | frasco | R$ 44,26 | média |
-| Saúde e Bem-estar | Whey Protein | pote 900 g | R$ 177,90 | média |
-| Saúde e Bem-estar | Ômega 3 | frasco | R$ 75,91 | média |
-| Saúde e Bem-estar | Probiótico | frasco | R$ 72,89 | média |
-| Educação e Cursos | Curso Técnico | mensalidade | R$ 109,00 | média |
-| Educação e Cursos | Graduação EAD | mensalidade | R$ 214,00 | alta |
-| Educação e Cursos | Graduação Presencial | mensalidade | R$ 835,00 | alta |
-| Educação e Cursos | Pós-graduação (Especialização/MBA) | mensalidade | R$ 550,00 | média |
 | Pet Care | Ração seca | saco 15 kg | R$ 175,89 | média |
 | Pet Care | Petisco | pacote 500 g | R$ 29,00 | média |
 | Pet Care | Brinquedo | unidade (mordedor) | R$ 21,76 | média |
 | Pet Care | Caminha | unidade | R$ 67,85 | média |
-| Construção e Materiais | Cimento | saco 50 kg | R$ 47,37 | média |
-| Construção e Materiais | Tinta Látex | lata 18 L | R$ 337,25 | média |
-| Construção e Materiais | Porcelanato | caixa (60×60) | R$ 77,51 | baixa |
-| Construção e Materiais | Torneira | unidade (cozinha) | R$ 218,80 | média |
-| Entretenimento e Mídia | Streaming de Vídeo | assinatura mensal | R$ 44,90 | alta |
-| Entretenimento e Mídia | Streaming de Música | assinatura mensal | R$ 23,90 | alta |
-| Entretenimento e Mídia | Jogo Digital | unidade (lançamento) | R$ 399,90 | alta |
-| Entretenimento e Mídia | Ingresso de Show | ingresso | R$ 200,00 | média |
 
 ### B.2 Margens e verba de marketing por setor
 
 | Fonte | Uso |
 |---|---|
 | **Margens:** Damodaran (NYU Stern), *Margins by Sector – Emerging Markets*, jan. 2026. Pet Care usa a categoria varejo especializado como aproximação. | Custo dos produtos no novo motor de resultados, a partir da Rodada 1 do jogo |
-| **Verba de marketing:** Gartner CMO Spend Survey 2025 (América do Norte e Europa); para Construção, The CMO Survey (Duke), 2024. Não há pesquisa brasileira por setor; são referências internacionais. | Verba das rodadas, pelo método da porcentagem sobre as vendas (Kotler e Keller), no novo motor |
+| **Verba de marketing:** Gartner CMO Spend Survey 2025 (América do Norte e Europa). Não há pesquisa brasileira por setor; são referências internacionais. | Verba das rodadas, pelo método da porcentagem sobre as vendas (Kotler e Keller), no novo motor |
 
 | Setor | Margem bruta | Margem líquida | Verba de marketing (% da receita) |
 |---|---|---|---|
 | Eletrônicos e Tecnologia | 18,6% | 1,7% | 9,5% |
-| Alimentos e Bebidas | 23,5% | 5,1% | 9,7% |
-| Vestuário e Moda | 22% | 4,2% | 7,7% |
-| Cosméticos e Beleza | 47,5% | 5,5% | 9,7% |
-| Móveis e Decoração | 27,9% | 8,2% | 9,5% |
-| Automotivo | 18,8% | 4,5% | 9,5% |
-| Esportes e Fitness | 31,8% | 3,9% | 7,7% |
-| Saúde e Bem-estar | 45,6% | 10% | 9% |
-| Educação e Cursos | 51,1% | 13,4% | 7,7% |
 | Pet Care | 32,1% | 3,5% | 7,7% |
-| Construção e Materiais | 23,9% | 3,8% | 1% |
-| Entretenimento e Mídia | 58,5% | 12,1% | 7,7% |
 
 ## Apêndice C — Referências Bibliográficas (ABNT)
 
@@ -919,8 +836,6 @@ CHIAVENATO, Idalberto; SAPIRO, Arão. **Planejamento Estratégico: Fundamentos e
 BELL, David E.; KEENEY, Ralph L.; LITTLE, John D. C. A market share theorem. **Journal of Marketing Research**, v. 12, n. 2, p. 136-141, 1975.
 
 ABEP – ASSOCIAÇÃO BRASILEIRA DE EMPRESAS DE PESQUISA. **Evolução das classes econômicas no Brasil**. São Paulo: ABEP, 2026. Disponível em: https://abep.org. Acesso em: 31 out. 2026.
-
-ATLASINTEL. **Consumo de suplementos e prática esportiva no Brasil**. Jan. 2026. Resultados publicados por O Povo, Fortaleza, 29 jan. 2026. Acesso em: 13 dez. 2026.
 
 ABAD – ASSOCIAÇÃO BRASILEIRA DE ATACADISTAS E DISTRIBUIDORES. Faturamento do atacado distribuidor chega a R$ 616,6 bilhões em 2025. São Paulo: ABAD, 13 maio 2026. Disponível em: https://abad.com.br. Acesso em: 31 out. 2026.
 

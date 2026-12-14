@@ -106,7 +106,7 @@ export function fatorPosPromocao(descontoAnteriorPct: number | null | undefined,
   return 1 - Math.min(QUEDA_MAXIMA_POS_PROMOCAO, COMPRA_ADIANTADA * ganho);
 }
 
-/** Garantia estendida só em bens duráveis (compra comparada): não se aplica a ração, petisco, brinquedo e suplementos. */
+/** Garantia estendida só em bens duráveis (compra comparada): não se aplica a ração, petisco e brinquedo. */
 export const aceitaGarantiaEstendida = (categoriaId: string | null | undefined) => !!categoriaId && tipoDoProduto(categoriaId) === "compra-comparada";
 
 /** Garantia extra e juros do parcelamento, em R$ (zero nas decisões sem esses campos). */

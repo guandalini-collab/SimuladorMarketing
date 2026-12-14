@@ -251,14 +251,8 @@ const ALVO_DOS_CONCORRENTES: Record<string, { id: string; aderencia: number }> =
   gama: { id: "jovem_conectado", aderencia: 0.7 },
   delta: { id: "familia_pratica", aderencia: 0.7 },
 };
-/** Dez/2026 (PARÂMETRO DO MODELO): o mesmo para os perfis próprios de Saúde e Pet Care (PERFIS_POR_SETOR). */
+/** Dez/2026 (PARÂMETRO DO MODELO): o mesmo para os perfis próprios de Pet Care (PERFIS_POR_SETOR). */
 const ALVO_DOS_CONCORRENTES_POR_SETOR: Record<string, typeof ALVO_DOS_CONCORRENTES> = {
-  saude: {
-    alfa: { id: "familia_cuidadosa", aderencia: 0.7 },
-    beta: { id: "bem_estar_exigente", aderencia: 0.8 },
-    gama: { id: "treino", aderencia: 0.8 },
-    delta: { id: "economico", aderencia: 0.8 },
-  },
   pets: {
     alfa: { id: "familia_com_pet", aderencia: 0.7 },
     beta: { id: "tutor_exigente", aderencia: 0.8 },
@@ -560,7 +554,7 @@ export async function calcularMercadoCompetitivo(
   // 1) Decisões enviadas de cada equipe, agrupadas por categoria
   interface ItemEquipe { team: Team; mix: MarketingMix; categoriaId: string; alinhamento: ReturnType<typeof calculateStrategicAlignment>; alinhamentoNeutro?: boolean; segmentacao?: IdentificacaoSegmento | null }
   // E1 (nov/2026): segmentação por produto só nas turmas com consumidor (B2C/híbrida)
-  // de setores que têm segmentos definidos (Saúde e Pet Care: só turmas novas).
+  // de setores que têm segmentos definidos (Pet Care: só turmas novas).
   const usaSegmentos = classData.businessType !== "b2b" && setorComSegmentacaoPorProduto(setor.id, classData) && segmentosDaCategoria(setor.id, setor.categories[0]?.id ?? "") !== null;
   const todasAsMidias = usaSegmentos || zonas ? await storage.getAllMidias() : [];
   const nomesDasMidias: Record<string, string> = Object.fromEntries(todasAsMidias.map((m: any) => [m.id, m.nome]));

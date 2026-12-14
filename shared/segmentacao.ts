@@ -4,7 +4,7 @@
  * Usado pela tela (tópicos que o aluno marca) e pelo motor competitivo
  * (segmentos de consumidores de cada categoria). Vale para turmas B2C e
  * híbridas do setor Eletrônicos e, nas turmas criadas a partir de 13/12/2026,
- * também para Saúde e Bem-estar e Pet Care.
+ * também para Pet Care.
  *
  * A equipe marca opções de tópicos nos quatro critérios. Cada opção é gravada
  * como o código "topico:opcao" nas listas que já existem na tabela
@@ -25,14 +25,6 @@
  *   compraram aparelho por menos de R$ 1 mil.
  * - Conceitos: Kotler e Keller (critérios, ciclo de vida familiar); Rogers,
  *   Diffusion of Innovations (categorias de adotantes).
- * Saúde e Bem-estar (dez/2026):
- * - AtlasIntel, consumo de suplementos (jan/2026, 1.289 adultos, via O POVO):
- *   62,9% compram pela internet; farmácia é o principal ponto físico (66,5%);
- *   pesa na compra: custo-benefício 61%, confiança na marca 34,1%, preço
- *   28,4%, indicação médica ou nutricional 22,2%, qualidade 21,8%, sabor 19,4%.
- * - Impulso/RD Saúde (2026, via Viva): geração Z e millennials fazem 65% das
- *   compras de suplementos e vitaminas nas farmácias da rede.
- * - Minds & Hearts (via Giro News): custo é barreira para 29% (40% dos idosos).
  * Pet Care (dez/2026):
  * - Opinion Box, Mercado Pet no Brasil (abr/2026, 1.078 tutores): alimento
  *   comprado em pet shop 46%, loja de alimentação pet 45%, loja on-line 27%,
@@ -55,8 +47,8 @@ export function setorComSegmentacaoPorProduto(
   classData?: { createdAt?: Date | string | null; name?: string | null } | null,
 ): boolean {
   if (setorId === "eletronicos") return true;
-  // Saúde e Pet Care: só turmas novas (a regra entra no cálculo).
-  return (setorId === "saude" || setorId === "pets") && turmaComFuncoesNaEquipe(classData);
+  // Pet Care: só turmas novas (a regra entra no cálculo).
+  return setorId === "pets" && turmaComFuncoesNaEquipe(classData);
 }
 
 /**
@@ -126,19 +118,12 @@ export const TOPICOS_B2C: Record<CriterioSegmentacao, TopicoSegmentacao[]> = {
   ],
 };
 
-/** Dez/2026: frequência de compra, no lugar da troca de aparelho (Saúde e Pet Care). */
+/** Dez/2026: frequência de compra, no lugar da troca de aparelho (Pet Care). */
 const FREQUENCIA_DE_COMPRA: TopicoSegmentacao = { id: "frequencia", label: "Frequência de compra", opcoes: [o("quinzenal", "A cada 15 dias"), o("mensal", "Todo mês"), o("trimestral", "A cada 2 ou 3 meses"), o("ocasional", "De vez em quando")] };
 const PAGAMENTO_CONSUMO: TopicoSegmentacao = { id: "pagamento", label: "Forma de pagamento", opcoes: [o("pix", "À vista ou Pix"), o("cartao_vista", "Cartão em uma vez"), o("sem_juros", "Parcelado sem juros"), o("assinatura", "Assinatura com entrega programada")] };
 
 /** Tópicos que mudam de um setor para outro; os demais são iguais. */
 const TOPICOS_PROPRIOS: Record<string, Record<string, TopicoSegmentacao>> = {
-  saude: {
-    interesses: { id: "interesses", label: "Interesses", opcoes: [o("academia", "Academia e treino"), o("alimentacao", "Alimentação saudável"), o("esportes", "Esportes"), o("beleza", "Beleza e estética"), o("trabalho_estudo", "Trabalho e estudo"), o("redes_sociais", "Redes sociais")] },
-    beneficio: { id: "beneficio", label: "Benefício buscado", opcoes: [o("preco", "Preço baixo"), o("qualidade", "Qualidade do ingrediente"), o("marca", "Confiança na marca"), o("indicacao", "Indicação de médico ou nutricionista"), o("sabor", "Sabor")] },
-    troca: FREQUENCIA_DE_COMPRA,
-    ocasiao: { id: "ocasiao", label: "Ocasião de compra", opcoes: [o("acabou", "Reposição do que acabou"), o("objetivo", "Início de um novo objetivo (treino ou alimentação)"), o("consulta", "Depois de consulta com profissional de saúde"), o("estacao", "Mudança de estação"), o("black_friday", "Promoção ou Black Friday")] },
-    pagamento: PAGAMENTO_CONSUMO,
-  },
   pets: {
     interesses: { id: "interesses", label: "Interesses", opcoes: [o("passeios", "Passeios e viagens com o animal"), o("casa", "Casa e decoração"), o("causa_animal", "Adoção e causa animal"), o("esportes", "Esportes"), o("trabalho_estudo", "Trabalho e estudo"), o("redes_sociais", "Redes sociais")] },
     beneficio: { id: "beneficio", label: "Benefício buscado", opcoes: [o("preco", "Preço baixo"), o("qualidade", "Qualidade dos ingredientes ou do material"), o("marca", "Confiança na marca"), o("bem_estar", "Bem-estar do animal"), o("durabilidade", "Durabilidade ou rendimento")] },
@@ -157,7 +142,7 @@ export function topicosDoSetor(setorId: string | null | undefined): Record<Crite
   ) as Record<CriterioSegmentacao, TopicoSegmentacao[]>;
 }
 
-const TODOS_OS_TOPICOS: Record<CriterioSegmentacao, TopicoSegmentacao[]>[] = [TOPICOS_B2C, topicosDoSetor("saude"), topicosDoSetor("pets")];
+const TODOS_OS_TOPICOS: Record<CriterioSegmentacao, TopicoSegmentacao[]>[] = [TOPICOS_B2C, topicosDoSetor("pets")];
 
 /** Código gravado no banco para uma opção marcada. */
 export const codigoOpcao = (topico: string, opcao: string) => `${topico}:${opcao}`;
@@ -317,85 +302,6 @@ export const PESOS_SEGMENTOS_ELETRONICOS: Record<string, Record<string, number>>
   smartwatch: { jovem_conectado: 25, profissional_exigente: 35, familia_pratica: 15, economico: 10, senior: 15 },
 };
 
-/** PARÂMETRO DO MODELO: segmentos de consumidores de Saúde e Bem-estar (direção dos números: fontes no início do arquivo). */
-export const SEGMENTOS_SAUDE: SegmentoConsumidor[] = [
-  {
-    id: "treino",
-    nome: "Praticante de treino",
-    descricao: "16 a 34 anos, classes B2 e C1, frequenta academia; compra todo mês pela internet e acompanha redes sociais.",
-    perfil: {
-      porte: ["capital", "metropolitana", "media"], zona: ["central", "periferica"], internet: ["fibra5g", "4g"],
-      idade: ["16_24", "25_34"], classe: ["b2", "c1"], renda: ["1a2", "2a5"], ocupacao: ["estudante", "clt", "autonomo"], escolaridade: ["medio", "sup_curso", "sup_completo"], ciclo: ["solteiro", "casal"],
-      estilo: ["saude", "conectado"], inovacao: ["adotante_inicial", "maioria_inicial"], valores: ["status", "praticidade", "economia"], interesses: ["academia", "esportes", "redes_sociais"], personalidade: ["sociavel", "impulsivo", "racional"],
-      beneficio: ["preco", "sabor", "marca"], frequencia: ["mensal", "quinzenal"], usuario: ["regular", "concorrente"], fidelidade: ["promocao", "duas_marcas"], ocasiao: ["acabou", "objetivo", "black_friday"], pagamento: ["pix", "sem_juros"],
-    },
-    sensibilidadePreco: 1.2,
-    preferenciaQualidade: { basico: 0.9, medio: 1.06, premium: 1.0 },
-    canais: { ecommerce: 0.4, marketplace: 0.25, varejo: 0.2, franquias: 0.08, direto: 0.05, atacado: 0.02 },
-    midias: ["Influenciador", "Meta Ads", "Google Ads", "Podcast", "Cinema", "Painéis Digitais", "Marketing de Conteúdo"],
-  },
-  {
-    id: "bem_estar_exigente",
-    nome: "Bem-estar exigente",
-    descricao: "25 a 59 anos, classes A e B1, superior completo; busca qualidade do ingrediente e indicação profissional.",
-    perfil: {
-      porte: ["capital", "metropolitana"], zona: ["central"], internet: ["fibra5g"],
-      idade: ["25_34", "35_44", "45_59"], classe: ["a", "b1"], renda: ["5a10", "mais10"], ocupacao: ["clt", "servidor", "autonomo"], escolaridade: ["sup_completo", "pos"], ciclo: ["solteiro", "casal", "filhos_peq", "filhos_adol"],
-      estilo: ["saude", "ocupado", "viajante"], inovacao: ["inovador", "adotante_inicial"], valores: ["status", "seguranca", "sustentabilidade", "praticidade"], interesses: ["alimentacao", "beleza", "esportes", "trabalho_estudo"], personalidade: ["racional", "cauteloso"],
-      beneficio: ["qualidade", "indicacao", "marca"], frequencia: ["mensal", "trimestral"], usuario: ["regular", "concorrente"], fidelidade: ["fiel", "duas_marcas"], ocasiao: ["acabou", "consulta", "objetivo"], pagamento: ["cartao_vista", "assinatura", "sem_juros"],
-    },
-    sensibilidadePreco: 0.6,
-    preferenciaQualidade: { basico: 0.7, medio: 0.95, premium: 1.2 },
-    canais: { ecommerce: 0.4, varejo: 0.3, franquias: 0.12, marketplace: 0.1, direto: 0.08, atacado: 0 },
-    midias: ["Google Ads", "Podcast", "Revista", "Marketing de Conteúdo", "E-mail Marketing", "Meta Ads", "Assessoria de Imprensa"],
-  },
-  {
-    id: "familia_cuidadosa",
-    nome: "Família cuidadosa",
-    descricao: "25 a 59 anos, classes B2 e C1, com filhos; busca confiança na marca e compra na farmácia.",
-    perfil: {
-      porte: ["metropolitana", "media", "pequena"], zona: ["central", "periferica"], internet: ["fibra5g", "4g"],
-      idade: ["25_34", "35_44", "45_59"], classe: ["b2", "c1"], renda: ["1a2", "2a5"], ocupacao: ["clt", "servidor", "autonomo"], escolaridade: ["medio", "sup_completo"], ciclo: ["filhos_peq", "filhos_adol"],
-      estilo: ["caseiro", "ocupado"], inovacao: ["maioria_inicial", "maioria_tardia"], valores: ["seguranca", "praticidade", "economia"], interesses: ["alimentacao", "trabalho_estudo", "redes_sociais"], personalidade: ["cauteloso", "racional"],
-      beneficio: ["marca", "preco", "indicacao", "sabor"], frequencia: ["mensal", "trimestral"], usuario: ["regular", "concorrente", "primeira"], fidelidade: ["duas_marcas", "promocao", "fiel"], ocasiao: ["estacao", "acabou", "consulta"], pagamento: ["cartao_vista", "pix"],
-    },
-    sensibilidadePreco: 1.05,
-    preferenciaQualidade: { basico: 0.95, medio: 1.08, premium: 0.92 },
-    canais: { varejo: 0.5, ecommerce: 0.2, marketplace: 0.15, franquias: 0.08, atacado: 0.05, direto: 0.02 },
-    midias: ["TV", "Meta Ads", "Rádio", "Influenciador", "Panfletos e Flyers", "Outdoor", "Brindes"],
-  },
-  {
-    id: "economico",
-    nome: "Econômico",
-    descricao: "Classes C2 e D-E; compra de vez em quando, pelo preço, na farmácia de bairro e no pequeno varejo abastecido pelo atacado.",
-    perfil: {
-      porte: ["media", "pequena", "metropolitana"], zona: ["periferica", "rural"], internet: ["4g", "limitada"],
-      idade: ["16_24", "25_34", "35_44", "45_59"], classe: ["c2", "de"], renda: ["ate1", "1a2"], ocupacao: ["clt", "autonomo", "estudante"], escolaridade: ["fundamental", "medio"], ciclo: ["solteiro", "filhos_peq", "filhos_adol"],
-      estilo: ["caseiro", "conectado"], inovacao: ["maioria_tardia", "retardatario"], valores: ["economia", "praticidade"], interesses: ["redes_sociais", "beleza"], personalidade: ["cauteloso", "impulsivo"],
-      beneficio: ["preco"], frequencia: ["ocasional", "trimestral"], usuario: ["primeira", "ex_usuario"], fidelidade: ["promocao", "sem_preferencia"], ocasiao: ["black_friday", "estacao"], pagamento: ["pix", "sem_juros"],
-    },
-    sensibilidadePreco: 1.65,
-    preferenciaQualidade: { basico: 1.15, medio: 0.97, premium: 0.75 },
-    canais: { varejo: 0.5, atacado: 0.22, marketplace: 0.15, direto: 0.08, ecommerce: 0.05, franquias: 0 },
-    midias: ["Rádio", "TV", "Panfletos e Flyers", "Carro de Som", "SMS Marketing", "Busdoor", "Outdoor"],
-  },
-  {
-    id: "senior",
-    nome: "Sênior",
-    descricao: "60 anos ou mais, classes B e C1; compra na farmácia, por indicação profissional, e sente o peso do custo.",
-    perfil: {
-      porte: ["capital", "metropolitana", "media", "pequena"], zona: ["central", "periferica"], internet: ["4g", "fibra5g", "limitada"],
-      idade: ["60_mais"], classe: ["b1", "b2", "c1"], renda: ["1a2", "2a5"], ocupacao: ["aposentado", "autonomo"], escolaridade: ["fundamental", "medio", "sup_completo"], ciclo: ["ninho_vazio", "casal"],
-      estilo: ["caseiro", "saude", "viajante"], inovacao: ["maioria_tardia", "retardatario"], valores: ["seguranca", "praticidade"], interesses: ["alimentacao", "esportes"], personalidade: ["cauteloso", "racional"],
-      beneficio: ["indicacao", "marca"], frequencia: ["mensal"], usuario: ["regular", "primeira"], fidelidade: ["fiel"], ocasiao: ["consulta", "acabou"], pagamento: ["pix", "cartao_vista"],
-    },
-    sensibilidadePreco: 1.1,
-    preferenciaQualidade: { basico: 0.95, medio: 1.05, premium: 0.98 },
-    canais: { varejo: 0.6, direto: 0.12, ecommerce: 0.1, franquias: 0.1, marketplace: 0.08, atacado: 0 },
-    midias: ["TV", "Rádio", "Jornal", "Revista", "Mala Direta", "Telemarketing"],
-  },
-];
-
 /** PARÂMETRO DO MODELO: segmentos de consumidores de Pet Care (direção dos números: fontes no início do arquivo). */
 export const SEGMENTOS_PETS: SegmentoConsumidor[] = [
   {
@@ -476,12 +382,6 @@ export const SEGMENTOS_PETS: SegmentoConsumidor[] = [
 ];
 
 /** PARÂMETRO DO MODELO: participação de cada segmento na demanda (%). As fontes não medem esses pesos por produto. */
-const PESOS_SEGMENTOS_SAUDE: Record<string, Record<string, number>> = {
-  "vitamina-c": { treino: 15, bem_estar_exigente: 15, familia_cuidadosa: 35, economico: 20, senior: 15 },
-  "whey-protein": { treino: 50, bem_estar_exigente: 22, familia_cuidadosa: 12, economico: 10, senior: 6 },
-  "omega-3": { treino: 20, bem_estar_exigente: 27, familia_cuidadosa: 18, economico: 10, senior: 25 },
-  probiotico: { treino: 14, bem_estar_exigente: 30, familia_cuidadosa: 28, economico: 10, senior: 18 },
-};
 const PESOS_SEGMENTOS_PETS: Record<string, Record<string, number>> = {
   "racao-premium": { tutor_jovem: 18, tutor_exigente: 17, familia_com_pet: 30, economico: 25, senior: 10 },
   petisco: { tutor_jovem: 24, tutor_exigente: 22, familia_com_pet: 28, economico: 14, senior: 12 },
@@ -491,7 +391,6 @@ const PESOS_SEGMENTOS_PETS: Record<string, Record<string, number>> = {
 
 const SEGMENTOS_POR_SETOR: Record<string, { segmentos: SegmentoConsumidor[]; pesos: Record<string, Record<string, number>> }> = {
   eletronicos: { segmentos: SEGMENTOS_ELETRONICOS, pesos: PESOS_SEGMENTOS_ELETRONICOS },
-  saude: { segmentos: SEGMENTOS_SAUDE, pesos: PESOS_SEGMENTOS_SAUDE },
   pets: { segmentos: SEGMENTOS_PETS, pesos: PESOS_SEGMENTOS_PETS },
 };
 

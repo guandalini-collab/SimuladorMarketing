@@ -10,8 +10,8 @@
  * - vendasBrasil: participação nas remessas/vendas no Brasil (fonte de mercado).
  * - usoBrasil: participação nos ACESSOS À INTERNET feitos por aparelhos da
  *   marca no Brasil (StatCounter). Mede aparelhos em uso, não vendas.
- *   Em Saúde e Pet Care (pesquisa de 13/12/2026), é a parcela de entrevistados
- *   que declaram usar a marca (AtlasIntel; Opinion Box). Também não mede vendas.
+ *   Em Pet Care (pesquisa de 13/12/2026), é a parcela de entrevistados
+ *   que declaram usar a marca (Opinion Box). Também não mede vendas.
  * - mundial: participação no mercado mundial (remessas).
  * Estes números NÃO entram no cálculo do jogo (o motor é o mesmo de antes).
  */
@@ -135,76 +135,13 @@ export const CONCORRENCIA_ELETRONICOS: Record<string, ConcorrenciaDaCategoria> =
   },
 };
 
-const ATLAS = (valor: number): DadoComFonte => ({ valor, fonte: "AtlasIntel (via O POVO, 29/01/2026)", periodo: "janeiro de 2026", criterio: "entrevistados que declaram usar a marca de suplementos, em qualquer produto, e não só whey (pesquisa com 1.289 adultos; mais de uma resposta possível; não mede vendas)" });
 const OPINION_CAES = (valor: number): DadoComFonte => ({ valor, fonte: "Opinion Box, Mercado Pet no Brasil 2026", periodo: "coleta em fevereiro de 2026", criterio: "tutores de cães que declaram usar a marca de ração (mais de uma resposta possível; não mede vendas)" });
 const OPINION_GATOS = (valor: number): DadoComFonte => ({ valor, fonte: "Opinion Box, Mercado Pet no Brasil 2026", periodo: "coleta em fevereiro de 2026", criterio: "nas marcas só para gatos, tutores de gatos que declaram usar a marca de ração (mais de uma resposta possível; não mede vendas)" });
 const semDado = (nome: string, observacao?: string): MarcaReal => ({ nome, vendasBrasil: null, usoBrasil: null, mundial: null, observacao });
-const CATALOGO_FARMACIAS = "À venda em redes de farmácias (Pague Menos, Drogal ou Drogaria São Paulo, consulta em 13/12/2026).";
 const CATALOGO_COBASI = "À venda na Cobasi (consulta em 13/12/2026).";
-const LACUNA_FARMA = "A participação de cada marca nas vendas no Brasil é publicada apenas em relatórios pagos (IQVIA, Close-Up, Euromonitor, NielsenIQ); onde não há fonte aberta, a tela mostra \"não divulgado\".";
 const LACUNA_PET = "A participação de cada marca nas vendas no Brasil é publicada apenas em relatórios pagos (Euromonitor, NielsenIQ, Kantar); onde não há fonte aberta, a tela mostra \"não divulgado\".";
 const ORDEM_SEM_RANKING = "A ordem da lista não é classificação: as marcas foram encontradas à venda em lojas, sem dado de vendas.";
-const FONTE_FARMACIAS = "PAGUE MENOS; DROGAL; DROGARIA SÃO PAULO. Catálogos das lojas on-line. Acesso em: 13 dez. 2026.";
 const FONTE_COBASI = "COBASI. Catálogo da loja on-line. Disponível em: https://www.cobasi.com.br. Acesso em: 13 dez. 2026.";
-
-export const CONCORRENCIA_SAUDE: Record<string, ConcorrenciaDaCategoria> = {
-  "vitamina-c": {
-    marcas: [
-      semDado("Redoxon", "Bayer. " + CATALOGO_FARMACIAS),
-      semDado("Cewin (Targifor)", CATALOGO_FARMACIAS),
-      semDado("Cenevit", "Legrand. " + CATALOGO_FARMACIAS),
-      semDado("Aceviton", CATALOGO_FARMACIAS),
-      semDado("Viter C", CATALOGO_FARMACIAS),
-    ],
-    substitutos: ["Frutas ricas em vitamina C (laranja, acerola, kiwi)", "Polivitamínico"],
-    novosEntrantes: [],
-    lacunas: [LACUNA_FARMA, ORDEM_SEM_RANKING],
-    fontes: [FONTE_FARMACIAS],
-  },
-  "whey-protein": {
-    marcas: [
-      { nome: "Integralmédica", vendasBrasil: null, usoBrasil: ATLAS(33.6), mundial: null },
-      { nome: "Max Titanium", vendasBrasil: null, usoBrasil: ATLAS(27.8), mundial: null },
-      { nome: "Growth Supplements", vendasBrasil: null, usoBrasil: ATLAS(26.74), mundial: null },
-      { nome: "Vitafor", vendasBrasil: null, usoBrasil: ATLAS(10.9), mundial: null },
-      { nome: "Dux Nutrition", vendasBrasil: null, usoBrasil: ATLAS(10.5), mundial: null },
-      { nome: "Essential Nutrition", vendasBrasil: null, usoBrasil: ATLAS(6.5), mundial: null },
-      { nome: "Pura Vida", vendasBrasil: null, usoBrasil: ATLAS(5), mundial: null },
-      { nome: "Atlhetica Nutrition", vendasBrasil: null, usoBrasil: ATLAS(4.3), mundial: null },
-    ],
-    substitutos: ["Alimentos ricos em proteína (ovo, leite, carnes)", "Bebida láctea proteica pronta", "Barra de proteína"],
-    novosEntrantes: [],
-    lacunas: [LACUNA_FARMA],
-    fontes: ["O POVO. Creatina supera whey como suplemento mais consumido no Brasil; veja marcas (pesquisa AtlasIntel). 29 jan. 2026. Acesso em: 13 dez. 2026."],
-  },
-  "omega-3": {
-    marcas: [
-      semDado("Catarinense", CATALOGO_FARMACIAS),
-      semDado("Vitafor (Omegafor)", CATALOGO_FARMACIAS),
-      semDado("Equaliv", CATALOGO_FARMACIAS),
-      semDado("Neo Química", CATALOGO_FARMACIAS),
-      semDado("Marca própria de farmácia", "Ex.: Ômega 3 Drogaria São Paulo (consulta em 13/12/2026)."),
-    ],
-    substitutos: ["Peixes (sardinha, salmão, atum)", "Sementes (linhaça e chia)"],
-    novosEntrantes: [],
-    lacunas: [LACUNA_FARMA, ORDEM_SEM_RANKING],
-    fontes: [FONTE_FARMACIAS],
-  },
-  probiotico: {
-    marcas: [
-      semDado("Enterogermina", "Sanofi. " + CATALOGO_FARMACIAS),
-      semDado("Floratil", "FQM. " + CATALOGO_FARMACIAS),
-      semDado("Culturelle", CATALOGO_FARMACIAS),
-      semDado("Repoflor", CATALOGO_FARMACIAS),
-      semDado("Florastor", CATALOGO_FARMACIAS),
-      semDado("Probid", "Apsen. " + CATALOGO_FARMACIAS),
-    ],
-    substitutos: ["Iogurte", "Leite fermentado", "Kefir"],
-    novosEntrantes: [],
-    lacunas: [LACUNA_FARMA, ORDEM_SEM_RANKING, "Algumas marcas desta lista são registradas como medicamento, e não como suplemento alimentar."],
-    fontes: [FONTE_FARMACIAS],
-  },
-};
 
 const FONTE_OPINION_PET = "OPINION BOX. Mercado Pet no Brasil 2026 (1.078 tutores; margem de erro de 3 pontos). Abr. 2026. Acesso em: 13 dez. 2026.";
 export const CONCORRENCIA_PETS: Record<string, ConcorrenciaDaCategoria> = {
@@ -254,7 +191,6 @@ export const CONCORRENCIA_PETS: Record<string, ConcorrenciaDaCategoria> = {
 
 export function concorrenciaDaCategoria(setorId: string | undefined, categoriaId: string | undefined): ConcorrenciaDaCategoria | null {
   if (!categoriaId) return null;
-  if (setorId === "saude") return CONCORRENCIA_SAUDE[categoriaId] ?? null;
   if (setorId === "pets") return CONCORRENCIA_PETS[categoriaId] ?? null;
   return setorId === "eletronicos" ? CONCORRENCIA_ELETRONICOS[categoriaId] ?? null : null;
 }
